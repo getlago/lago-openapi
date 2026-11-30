@@ -2666,7 +2666,7 @@ paths:
         - name: status[]
           in: query
           required: false
-          description: Statuses to include. Also accepts scalar status. Defaults to active.
+          description: Statuses to include. Also accepts scalar status. Defaults to every status.
           schema:
             type: array
             description: Contract statuses.
@@ -2793,7 +2793,7 @@ paths:
         - contracts
       summary: Retrieve contract
       description: |-
-        Without status, retrieves the live pending or active contract. A status can select a historical terminated or canceled contract.
+        Without status, retrieves the live draft, pending or active contract. A status can select a historical terminated or canceled contract.
         Requires the product catalog to be enabled and contract read permission on the API key.
       operationId: findContract
       parameters:
@@ -2849,7 +2849,7 @@ paths:
       summary: Update contract
       description: |-
         PUT and PATCH both accept partial updates. Omitted fields are unchanged.
-        Identifiers and customer are immutable. Lifecycle status determines which other fields can change.
+        Identifiers and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
         Requires the product catalog to be enabled and contract write permission on the API key.
       operationId: updateContract
       requestBody:
@@ -2885,7 +2885,7 @@ paths:
       summary: Update contract
       description: |-
         PUT and PATCH both accept partial updates. Omitted fields are unchanged.
-        Identifiers and customer are immutable. Lifecycle status determines which other fields can change.
+        Identifiers and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
         Requires the product catalog to be enabled and contract write permission on the API key.
       operationId: patchContract
       requestBody:
@@ -10588,7 +10588,7 @@ components:
               example: Annual agreement
             status:
               type: string
-              description: Accepted only when it equals the contract's current status, as when sending back a contract read from the API. Any other value answers 422 value_is_invalid. A status changes only by publishing or deleting the contract.
+              description: Accepted only when it equals the contract's current status, as when sending back a contract read from the API. Any other value answers 422 value_is_invalid, and so does null. A status changes only by publishing or deleting the contract.
               example: draft
               enum:
                 - draft
@@ -10620,7 +10620,7 @@ components:
               type:
                 - string
                 - 'null'
-              description: Start timestamp. Editable only on a pending contract, where a start of today or earlier activates it. An active contract accepts only its stored value.
+              description: Start timestamp. Editable on a draft or pending contract. On a pending contract, a start of today or earlier activates it; a draft stays a draft until it is published. An active contract accepts only its stored value.
               example: null
               format: date-time
             ended_at:
