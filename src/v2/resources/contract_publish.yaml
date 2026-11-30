@@ -26,14 +26,26 @@ post:
 
     Errors (422): cannot_publish on contract for a terminated or canceled
     contract, value_is_mandatory on started_at, already_ended on ended_at,
-    customer_deleted on customer, and active_contract_exists or
+    customer_deleted on customer, active_contract_exists or
     value_already_exists on external_id when another active or pending contract
-    uses the external id.
+    uses the external id, value_is_mandatory on contract_code when several
+    contracts share the external id and none is given, and value_is_invalid on
+    contract_code when it is blank.
 
     Requires Lago v1.58.0 or later, the product catalog to be enabled and
     contract write permission on the API key.
   operationId: publishContract
   parameters:
+    - name: contract_code
+      in: query
+      required: false
+      description: Code of the contract to publish. Required when several contracts,
+        canceled and terminated ones included, share the external id, as when a
+        canceled draft is replaced by a new one.
+      schema:
+        type: string
+        description: Contract code.
+        example: default
     - name: expands[]
       in: query
       required: false
