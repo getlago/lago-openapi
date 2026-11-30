@@ -3130,7 +3130,7 @@ paths:
       tags:
         - wallets
       summary: List wallet alerts
-      description: This endpoint enables the retrieval of all alerts for a wallet.
+      description: This endpoint enables the retrieval of all alerts for a wallet. Alerts are returned from the most recent to the oldest. The endpoint takes no sort parameter.
       operationId: getCustomerWalletAlerts
       parameters:
         - $ref: '#/components/parameters/page'
@@ -3152,7 +3152,7 @@ paths:
       tags:
         - wallets
       summary: Create wallet alert(s)
-      description: This endpoint allows you to create new alerts for a wallet. Send a single alert object wrapped in `alert` key to create one alert, or an array of alert objects wrapped in `alerts` key to create multiple alerts atomically.
+      description: This endpoint allows you to create new alerts for a wallet. Send a single alert object wrapped in `alert` key to create one alert, or an array of alert objects wrapped in `alerts` key to create multiple alerts atomically. A wallet accepts one alert per alert type, and a second one returns a `422` error with `alert_already_exists` on `base`. The code of the alert must be unique among the alerts of the wallet, and a code already taken returns a `422` error with `value_already_exist` on `code`.
       operationId: createCustomerWalletAlert
       requestBody:
         description: Create a new alert for a wallet
@@ -6999,7 +6999,7 @@ paths:
       tags:
         - subscriptions
       summary: List subscription alerts
-      description: This endpoint enables the retrieval of all alerts for a subscription.
+      description: This endpoint enables the retrieval of all alerts for a subscription. Alerts are returned from the most recent to the oldest. The endpoint takes no sort parameter.
       operationId: getSubscriptionAlerts
       parameters:
         - $ref: '#/components/parameters/subscription_status'
@@ -7024,7 +7024,7 @@ paths:
       summary: Create subscription alert(s)
       parameters:
         - $ref: '#/components/parameters/subscription_status'
-      description: This endpoint allows you to create alerts for a subscription. Send a single alert object wrapped in `alert` key to create one alert, or an array of alert objects wrapped in `alerts` key to create multiple alerts atomically.
+      description: This endpoint allows you to create alerts for a subscription. Send a single alert object wrapped in `alert` key to create one alert, or an array of alert objects wrapped in `alerts` key to create multiple alerts atomically. A subscription accepts one alert per alert type, and one alert per pair of alert type and billable metric for the types based on a billable metric. A second one returns a `422` error with `alert_already_exists` on `base`. The code of the alert must be unique among the alerts of the subscription, and a code already taken returns a `422` error with `value_already_exist` on `code`.
       operationId: createSubscriptionAlert
       requestBody:
         description: Create one or more alerts for a subscription
@@ -27338,7 +27338,9 @@ components:
               properties:
                 alert_type:
                   type: string
-                  description: The type of alert.
+                  description: |-
+                    The type of alert.
+                    `lifetime_usage_amount` needs lifetime usage or progressive billing on the organization, and `billable_metric_lifetime_usage_units` needs granular lifetime usage. Without them the endpoint returns a `422` error with `feature_not_available` on `alert_type`.
                   enum:
                     - current_usage_amount
                     - billable_metric_current_usage_amount
@@ -27375,7 +27377,9 @@ components:
                 properties:
                   alert_type:
                     type: string
-                    description: The type of alert.
+                    description: |-
+                      The type of alert.
+                      `lifetime_usage_amount` needs lifetime usage or progressive billing on the organization, and `billable_metric_lifetime_usage_units` needs granular lifetime usage. Without them the endpoint returns a `422` error with `feature_not_available` on `alert_type`.
                     enum:
                       - current_usage_amount
                       - billable_metric_current_usage_amount
