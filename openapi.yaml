@@ -179,7 +179,10 @@ paths:
       tags:
         - billing_entities
       summary: Create a billing entity
-      description: This endpoint is used to create a new billing entity
+      description: |-
+        This endpoint is used to create a new billing entity.
+
+        The number of active billing entities an organization may hold is capped. Without the multi-entity add-on the cap is one, so an organization that already has a billing entity gets a `403` answer here. The add-on raises the cap to two, and its enterprise version removes it.
       operationId: createBillingEntity
       requestBody:
         description: The billing entity payload
@@ -13521,12 +13524,17 @@ components:
       allOf:
         - $ref: '#/components/schemas/BillingEntityObject'
         - type: object
+          required:
+            - taxes
+            - selected_invoice_custom_sections
           properties:
             taxes:
+              description: The taxes applied to the billing entity. They are the default taxes of the customers and the invoices attached to it.
               type: array
               items:
                 $ref: '#/components/schemas/TaxObject'
             selected_invoice_custom_sections:
+              description: The invoice custom sections applied to the billing entity. They are added to the invoices it issues.
               type: array
               items:
                 $ref: '#/components/schemas/InvoiceCustomSectionObject'
@@ -13733,7 +13741,7 @@ components:
                 - 'null'
               format: uri
               example: data:image/png;base64,...
-              description: The base64 encoded logo image for the billing entity. Accepted formats are PNG, JPG and JPEG, up to 800 kB. Sending "null" removes the current logo.
+              description: The base64 encoded logo image for the billing entity. Accepted formats are PNG, JPG and JPEG, up to 800 kB. Sending `null` removes the current logo.
             invoice_custom_section_codes:
               type: array
               items:
@@ -13741,7 +13749,7 @@ components:
               example:
                 - custom_section_1
                 - custom_section_2
-              description: The codes of the invoice custom section that should be associated with this billing entity
+              description: The codes of the invoice custom sections to apply to this billing entity. The list replaces the current selection, so a section missing from it is removed and an empty array removes them all. A code that matches no invoice custom section of the organization is ignored, without an error.
     ActivityLogObject:
       type: object
       required:
