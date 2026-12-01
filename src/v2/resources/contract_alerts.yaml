@@ -2,19 +2,23 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: External contract identifier shared by all contract versions.
+    description: External identifier of the contract.
     schema:
       type: string
-      description: External contract identifier shared by all contract versions.
-      example: contract_123
+      description: External identifier of the contract.
+      example: ctr_123
 get:
   tags:
     - contract_alerts
   summary: List all contract alerts
-  description: Returns a cursor-paginated list of alerts shared by all versions of
-    this external contract identifier. Requires the product catalog to be
-    enabled and alert read or write permission on the API key, according to the
-    HTTP method.
+  description: >-
+    Returns a cursor-paginated list of the alerts of the contract, ordered by
+    creation time, newest first. Use after or before to navigate. The page and
+    per_page parameters are rejected. Alerts stay readable after the contract
+    is terminated.
+
+
+    Requires the product catalog to be enabled and alert read permission on the API key.
   operationId: findAllContractAlerts
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -33,30 +37,6 @@ get:
         application/json:
           schema:
             $ref: ../schemas/ContractAlertsPaginated.yaml
-          example:
-            alerts:
-              - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
-                external_contract_id: contract_123
-                code: usage_warning
-                name: null
-                alert_type: usage_amount
-                scope: []
-                direction: increasing
-                thresholds:
-                  - code: warning
-                    value: "100.0"
-                    recurring: false
-                    notify_on:
-                      - triggered
-                      - resolved
-                previous_value: "0.0"
-                last_processed_at: null
-                created_at: 2022-04-29T08:59:51.123456Z
-                updated_at: 2022-04-29T08:59:51.123456Z
-                deleted_at: null
-            meta:
-              ? next_cursor
-              ? prev_cursor
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":
@@ -71,22 +51,53 @@ post:
   tags:
     - contract_alerts
   summary: Create a contract alert
-  description: Creates an alert for a live contract. Requires a premium license
-    and the contract alerts feature. Use an empty scope array to monitor all
-    metered products for a usage_amount alert. Requires the product catalog to
-    be enabled and alert read or write permission on the API key, according to
-    the HTTP method.
+  description: >-
+    Creates a usage alert on the contract. The alert watches the whole contract,
+    one product or one product filter, and sends `alert.triggered` when usage
+    crosses one of its thresholds. The contract must be draft, pending or
+    active (403 `contract_not_live`), and the product and product filter must be
+    priced on it (404 `resource_not_found`).
+
+
+    Validation errors name the field of the request, such as
+    `scope[0].product_filter_codes` or `thresholds[1].value`.
+
+
+    Requires a premium license, the contract alerts feature (403
+    `feature_unavailable`), the product catalog and alert write permission on
+    the API key.
   operationId: createContractAlert
   requestBody:
     required: true
-    description: Request payload
+    description: Contract alert payload
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractAlertCreateInput.yaml
+        example:
+          alert:
+            alert_type: usage_units
+            code: opus_tokens
+            name: Opus tokens
+            scope:
+              - type: contract
+                product_code: llm_tokens
+                product_filter_codes:
+                  - opus
+            thresholds:
+              - code: warn
+                value: "1000000"
+              - code: high
+                value: "2000000"
+                notify_on:
+                  - triggered
+                  - resolved
+              - code: every_500k
+                value: "500000"
+                recurring: true
   responses:
     "200":
-      description: Successful response
+      description: Contract alert created
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -1,46 +1,27 @@
 type: object
-description: Request payload.
+description: Create a contract alert.
 required:
   - alert
 properties:
   alert:
-    type: object
-    description: Resource attributes.
-    required:
-      - code
-      - alert_type
-      - scope
-      - thresholds
-    properties:
-      code:
-        type: string
-        description: Unique alert code for the external contract identifier.
-        example: usage_warning
-      name:
-        type:
-          - string
-          - "null"
-        description: Alert name.
-        example: Usage warning
-      alert_type:
-        type: string
-        description: Metric to monitor. usage_units requires a metered product scope.
-        example: usage_amount
-        enum:
-          - usage_amount
-          - usage_units
-      scope:
-        type: array
-        description: Alert scope. An empty array monitors all metered products for
-          usage_amount; usage_units requires one product scope.
-        items:
-          $ref: ./ContractAlertScopeInput.yaml
-        maxItems: 1
-      thresholds:
-        type: array
-        description: Complete threshold list, in cents for usage_amount or product units
-          for usage_units. At most one recurring threshold is allowed.
-        items:
-          $ref: ./AlertThresholdInput.yaml
-        minItems: 1
-        maxItems: 20
+    allOf:
+      - $ref: ./ContractAlertBaseInput.yaml
+      - type: object
+        required:
+          - alert_type
+          - code
+          - scope
+          - thresholds
+        properties:
+          alert_type:
+            $ref: ./ContractAlertTypeEnum.yaml
+          code:
+            type: string
+            description: Code of the alert, unique among the alerts of the contract. It cannot be changed after creation.
+            example: opus_tokens
+          scope:
+            type: array
+            description: Part of the contract the alert watches. Send an empty list to watch the whole contract, which only `usage_amount` alerts support. Send one entry to watch one product or one product filter, which `usage_units` alerts require. A contract accepts one alert per type and scope. It cannot be changed after creation.
+            maxItems: 1
+            items:
+              $ref: ./ContractAlertScopeInput.yaml

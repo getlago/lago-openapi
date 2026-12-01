@@ -1,43 +1,34 @@
-description: Product scope of a contract alert.
+type: object
+description: Part of the contract the alert watches.
+required:
+  - type
+  - product_code
+properties:
+  type:
+    type: string
+    description: What the alert reads. Always `contract`, the usage Lago bills on the contract.
+    enum:
+      - contract
+    example: contract
+  product_code:
+    type: string
+    description: Code of the product the alert watches.
+    example: llm_tokens
+  product_filter_codes:
+    type: array
+    description: Code of the product filter the alert watches. Present only when the alert watches one product filter. The list holds one code.
+    minItems: 1
+    maxItems: 1
+    items:
+      type: string
+      description: Code of the product filter.
+      example: opus
+  with_product_filters:
+    type: boolean
+    description: Present only when the alert watches the whole product. When true, the alert adds the usage of the product's filters to the usage of the product. When false, it reads the product's own usage only.
+    example: false
 oneOf:
-  - type: object
-    required:
-      - type
-      - product_code
+  - required:
       - product_filter_codes
-    properties:
-      type:
-        &a1
-        type: string
-        description: Scope type.
-        example: contract
-        enum:
-          - contract
-      product_code:
-        &a2
-        type: string
-        description: Metered product code.
-        example: api_requests
-      product_filter_codes:
-        type: array
-        description: One product filter code. Cannot be combined with with_product_filters.
-        items:
-          type: string
-          description: Product filter code.
-          example: eu
-        minItems: 1
-        maxItems: 1
-  - type: object
-    required:
-      - type
-      - product_code
+  - required:
       - with_product_filters
-    properties:
-      type: *a1
-      product_code: *a2
-      with_product_filters:
-        type: boolean
-        description: Includes all filter rate cards of the selected product. Cannot be
-          combined with product_filter_codes.
-        example: false
-        default: false

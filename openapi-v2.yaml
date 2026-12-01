@@ -9204,16 +9204,19 @@ paths:
       - name: contract_external_id
         in: path
         required: true
-        description: External contract identifier shared by all contract versions.
+        description: External identifier of the contract.
         schema:
           type: string
-          description: External contract identifier shared by all contract versions.
-          example: contract_123
+          description: External identifier of the contract.
+          example: ctr_123
     get:
       tags:
         - contract_alerts
       summary: List all contract alerts
-      description: Returns a cursor-paginated list of alerts shared by all versions of this external contract identifier. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Returns a cursor-paginated list of the alerts of the contract, ordered by creation time, newest first. Use after or before to navigate. The page and per_page parameters are rejected. Alerts stay readable after the contract is terminated.
+
+        Requires the product catalog to be enabled and alert read permission on the API key.
       operationId: findAllContractAlerts
       parameters:
         - $ref: '#/components/parameters/limit'
@@ -9232,30 +9235,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ContractAlertsPaginated'
-              example:
-                alerts:
-                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
-                    external_contract_id: contract_123
-                    code: usage_warning
-                    name: null
-                    alert_type: usage_amount
-                    scope: []
-                    direction: increasing
-                    thresholds:
-                      - code: warning
-                        value: '100.0'
-                        recurring: false
-                        notify_on:
-                          - triggered
-                          - resolved
-                    previous_value: '0.0'
-                    last_processed_at: null
-                    created_at: '2022-04-29T08:59:51.123456Z'
-                    updated_at: '2022-04-29T08:59:51.123456Z'
-                    deleted_at: null
-                meta:
-                  next_cursor: null
-                  prev_cursor: null
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -9270,18 +9249,44 @@ paths:
       tags:
         - contract_alerts
       summary: Create a contract alert
-      description: Creates an alert for a live contract. Requires a premium license and the contract alerts feature. Use an empty scope array to monitor all metered products for a usage_amount alert. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Creates a usage alert on the contract. The alert watches the whole contract, one product or one product filter, and sends `alert.triggered` when usage crosses one of its thresholds. The contract must be draft, pending or active (403 `contract_not_live`), and the product and product filter must be priced on it (404 `resource_not_found`).
+
+        Validation errors name the field of the request, such as `scope[0].product_filter_codes` or `thresholds[1].value`.
+
+        Requires a premium license, the contract alerts feature (403 `feature_unavailable`), the product catalog and alert write permission on the API key.
       operationId: createContractAlert
       requestBody:
         required: true
-        description: Request payload
+        description: Contract alert payload
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ContractAlertCreateInput'
+            example:
+              alert:
+                alert_type: usage_units
+                code: opus_tokens
+                name: Opus tokens
+                scope:
+                  - type: contract
+                    product_code: llm_tokens
+                    product_filter_codes:
+                      - opus
+                thresholds:
+                  - code: warn
+                    value: '1000000'
+                  - code: high
+                    value: '2000000'
+                    notify_on:
+                      - triggered
+                      - resolved
+                  - code: every_500k
+                    value: '500000'
+                    recurring: true
       responses:
         '200':
-          description: Successful response
+          description: Contract alert created
           headers:
             X-Lago-Endpoint-Status:
               $ref: '#/components/headers/EndpointStatus'
@@ -9304,24 +9309,27 @@ paths:
       - name: contract_external_id
         in: path
         required: true
-        description: External contract identifier shared by all contract versions.
+        description: External identifier of the contract.
         schema:
           type: string
-          description: External contract identifier shared by all contract versions.
-          example: contract_123
+          description: External identifier of the contract.
+          example: ctr_123
       - name: code
         in: path
         required: true
-        description: Alert code.
+        description: Code of the alert.
         schema:
           type: string
-          description: Alert code.
-          example: usage_warning
+          description: Code of the alert.
+          example: opus_tokens
     get:
       tags:
         - contract_alerts
       summary: Retrieve a contract alert
-      description: Returns an alert shared by all contract versions with the external identifier. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Returns one alert of the contract, also after the contract is terminated.
+
+        Requires the product catalog to be enabled and alert read permission on the API key.
       operationId: findContractAlert
       responses:
         '200':
@@ -9345,18 +9353,29 @@ paths:
       tags:
         - contract_alerts
       summary: Update a contract alert
-      description: PUT and PATCH accept partial updates to name and thresholds. Sending code, alert_type or scope is rejected. Requires at least one live contract with the external identifier. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      description: |-
+        PUT and PATCH both accept partial updates. Only `name` and `thresholds` can change: sending `code`, `alert_type` or `scope` returns a `value_cannot_be_changed` validation error. Thresholds are replaced as a whole. An opted-in threshold that was crossed and is no longer crossed after the change sends `alert.resolved`.
+
+        The contract must be draft, pending or active (403 `contract_not_live`).
+
+        Requires the product catalog to be enabled and alert write permission on the API key.
       operationId: updateContractAlert
       requestBody:
         required: true
-        description: Request payload
+        description: Contract alert payload
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ContractAlertUpdateInput'
+            example:
+              alert:
+                name: Opus tokens (monthly)
+                thresholds:
+                  - code: warn
+                    value: '1500000'
       responses:
         '200':
-          description: Successful response
+          description: Contract alert updated
           headers:
             X-Lago-Endpoint-Status:
               $ref: '#/components/headers/EndpointStatus'
@@ -9378,18 +9397,29 @@ paths:
       tags:
         - contract_alerts
       summary: Update a contract alert
-      description: PUT and PATCH accept partial updates to name and thresholds. Sending code, alert_type or scope is rejected. Requires at least one live contract with the external identifier. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      description: |-
+        PUT and PATCH both accept partial updates. Only `name` and `thresholds` can change: sending `code`, `alert_type` or `scope` returns a `value_cannot_be_changed` validation error. Thresholds are replaced as a whole. An opted-in threshold that was crossed and is no longer crossed after the change sends `alert.resolved`.
+
+        The contract must be draft, pending or active (403 `contract_not_live`).
+
+        Requires the product catalog to be enabled and alert write permission on the API key.
       operationId: patchContractAlert
       requestBody:
         required: true
-        description: Request payload
+        description: Contract alert payload
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ContractAlertUpdateInput'
+            example:
+              alert:
+                name: Opus tokens (monthly)
+                thresholds:
+                  - code: warn
+                    value: '1500000'
       responses:
         '200':
-          description: Successful response
+          description: Contract alert updated
           headers:
             X-Lago-Endpoint-Status:
               $ref: '#/components/headers/EndpointStatus'
@@ -9411,12 +9441,15 @@ paths:
       tags:
         - contract_alerts
       summary: Delete a contract alert
-      description: Soft-deletes the alert and deletes its thresholds. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Deletes the alert. It sends no more webhooks, and the webhooks already sent are kept. The response returns the deleted alert, with its deletion time and no thresholds.
+
+        Requires the product catalog to be enabled and alert write permission on the API key.
       operationId: destroyContractAlert
       x-lago-cli-action: delete
       responses:
         '200':
-          description: Successful response
+          description: Contract alert deleted
           headers:
             X-Lago-Endpoint-Status:
               $ref: '#/components/headers/EndpointStatus'
@@ -9841,6 +9874,105 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+webhooks:
+  alert_resolved:
+    post:
+      operationId: alertResolved
+      summary: A contract alert was resolved
+      description: |-
+        One or more thresholds of a contract alert are no longer crossed.
+
+        Contract alerts send the `alert.resolved` event with this body. Alerts on subscriptions and wallets send the same event with the body described in the v1 API reference. Use `external_contract_id` or `alert_type` to tell them apart.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the resolved contract alert
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - resolved_alert
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook.
+                  enum:
+                    - alert.resolved
+                  example: alert.resolved
+                object_type:
+                  type: string
+                  description: Type of the object sent.
+                  enum:
+                    - resolved_alert
+                  example: resolved_alert
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                resolved_alert:
+                  $ref: '#/components/schemas/ContractResolvedAlertObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  alert_triggered:
+    post:
+      operationId: alertTriggered
+      summary: A contract alert was triggered
+      description: |-
+        One or more thresholds of a contract alert were crossed.
+
+        Contract alerts send the `alert.triggered` event with this body. Alerts on subscriptions and wallets send the same event with the body described in the v1 API reference. Use `external_contract_id` or `alert_type` to tell them apart.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the triggered contract alert
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - triggered_alert
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook.
+                  enum:
+                    - alert.triggered
+                  example: alert.triggered
+                object_type:
+                  type: string
+                  description: Type of the object sent.
+                  enum:
+                    - triggered_alert
+                  example: triggered_alert
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                triggered_alert:
+                  $ref: '#/components/schemas/ContractTriggeredAlertObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
 components:
   securitySchemes:
     bearerAuth:
@@ -9909,6 +10041,69 @@ components:
         minLength: 1
         description: Exact contract code.
         example: initial
+    webhook_signature:
+      name: X-Lago-Signature
+      in: header
+      description: |-
+        Signature of the webhook payload, sent only to endpoints that use the `jwt` or `hmac` signature algorithm.
+        The format depends on `X-Lago-Signature-Algorithm`:
+        `hmac` is the Base64 encoding of an HMAC-SHA256 digest of the payload,
+        `jwt` is an RS256 JSON Web Token (a string starting with `eyJ`).
+      required: false
+      schema:
+        type: string
+        example: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
+    webhook_signature_algorithm:
+      name: X-Lago-Signature-Algorithm
+      in: header
+      description: Algorithm used to generate the `X-Lago-Signature` header, sent only to endpoints that use the `jwt` or `hmac` signature algorithm.
+      required: false
+      schema:
+        type: string
+        enum:
+          - jwt
+          - hmac
+        example: hmac
+    webhook_unique_key:
+      name: X-Lago-Unique-Key
+      in: header
+      description: Unique identifier of the webhook, which can be used for idempotency. Sent only to endpoints that use the `jwt` or `hmac` signature algorithm.
+      required: false
+      schema:
+        type: string
+        format: uuid
+        example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    standard_webhooks_id:
+      name: webhook-id
+      in: header
+      description: Unique identifier of the webhook, which can be used for idempotency. A retry of the webhook keeps the same value. Sent only to endpoints that use the `standard_webhooks` signature algorithm.
+      required: false
+      schema:
+        type: string
+        format: uuid
+        example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    standard_webhooks_timestamp:
+      name: webhook-timestamp
+      in: header
+      description: Time the webhook was sent, in seconds since the Unix epoch. Each retry carries its own send time. Sent only to endpoints that use the `standard_webhooks` signature algorithm.
+      required: false
+      schema:
+        type: string
+        pattern: ^[0-9]+$
+        example: '1651222791'
+    standard_webhooks_signature:
+      name: webhook-signature
+      in: header
+      description: |-
+        Standard Webhooks signature of the webhook, sent only to endpoints that use the `standard_webhooks` signature algorithm.
+        The value is `v1,` followed by the Base64 encoding of the HMAC-SHA256 digest of `{webhook-id}.{webhook-timestamp}.{body}`,
+        keyed with the endpoint's signing key (the Base64 part of its `whsec_` secret key, decoded).
+        Any Standard Webhooks library verifies it with the endpoint's `whsec_` secret key.
+      required: false
+      schema:
+        type: string
+        pattern: ^v1,
+        example: v1,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
   headers:
     EndpointStatus:
       description: Indicates that the endpoint is in beta.
@@ -19045,58 +19240,91 @@ components:
               minItems: 1
               maxItems: 20
           minProperties: 1
+    ContractAlertTypeEnum:
+      type: string
+      description: |-
+        Type of the contract alert.
+
+        - `usage_amount`: usage amount, before taxes, in cents of the contract currency.
+        - `usage_units`: usage units of one product or product filter.
+      enum:
+        - usage_amount
+        - usage_units
+      example: usage_units
     ContractAlertScopeObject:
-      description: Product scope of a contract alert.
+      type: object
+      description: Part of the contract the alert watches.
+      required:
+        - type
+        - product_code
+      properties:
+        type:
+          type: string
+          description: What the alert reads. Always `contract`, the usage Lago bills on the contract.
+          enum:
+            - contract
+          example: contract
+        product_code:
+          type: string
+          description: Code of the product the alert watches.
+          example: llm_tokens
+        product_filter_codes:
+          type: array
+          description: Code of the product filter the alert watches. Present only when the alert watches one product filter. The list holds one code.
+          minItems: 1
+          maxItems: 1
+          items:
+            type: string
+            description: Code of the product filter.
+            example: opus
+        with_product_filters:
+          type: boolean
+          description: Present only when the alert watches the whole product. When true, the alert adds the usage of the product's filters to the usage of the product. When false, it reads the product's own usage only.
+          example: false
       oneOf:
-        - type: object
-          required:
-            - type
-            - product_code
+        - required:
             - product_filter_codes
-          properties:
-            type:
-              type: string
-              description: Scope type.
-              example: contract
-              enum:
-                - contract
-            product_code:
-              type: string
-              description: Metered product code.
-              example: api_requests
-            product_filter_codes:
-              type: array
-              description: One product filter code. Cannot be combined with with_product_filters.
-              items:
-                type: string
-                description: Product filter code.
-                example: eu
-              minItems: 1
-              maxItems: 1
-        - type: object
-          required:
-            - type
-            - product_code
+        - required:
             - with_product_filters
-          properties:
-            type:
-              type: string
-              description: Scope type.
-              example: contract
-              enum:
-                - contract
-            product_code:
-              type: string
-              description: Metered product code.
-              example: api_requests
-            with_product_filters:
-              type: boolean
-              description: Includes all filter rate cards of the selected product. Cannot be combined with product_filter_codes.
-              example: false
-              default: false
+    ContractAlertThresholdObject:
+      type: object
+      description: Threshold of a contract alert.
+      required:
+        - code
+        - value
+        - recurring
+        - notify_on
+      properties:
+        code:
+          type:
+            - string
+            - 'null'
+          description: Code identifying the threshold inside the alert. Null when the threshold has no code.
+          example: warn
+        value:
+          type: string
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          description: Value that triggers the alert, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts. For the recurring threshold, it is the step repeated after the highest one-time threshold.
+          example: '1000000.0'
+        recurring:
+          type: boolean
+          description: True for the recurring threshold. An alert has at most one.
+          example: false
+        notify_on:
+          type: array
+          description: Events sent for this threshold. `triggered` is always present. `resolved` means the threshold also sends `alert.resolved` when it is no longer crossed.
+          items:
+            type: string
+            description: Event sent for this threshold.
+            enum:
+              - triggered
+              - resolved
+            example: triggered
+          example:
+            - triggered
     ContractAlertObject:
       type: object
-      description: Usage alert shared by contracts with the same external identifier.
+      description: Usage alert on a contract.
       required:
         - lago_id
         - external_contract_id
@@ -19114,80 +19342,75 @@ components:
       properties:
         lago_id:
           type: string
-          description: Unique identifier created by Lago.
-          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
           format: uuid
+          description: Unique identifier of the alert, created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         external_contract_id:
           type: string
-          description: External contract identifier monitored by this alert.
-          example: contract_123
+          description: External identifier of the contract. The alert follows this external id, so a new contract with the same external id keeps the alert.
+          example: ctr_123
         code:
           type: string
-          description: Unique alert code for the external contract identifier.
-          example: usage_warning
+          description: Code of the alert, unique among the alerts of the contract.
+          example: opus_tokens
         name:
           type:
             - string
             - 'null'
-          description: Alert name.
-          example: Usage warning
+          description: Name of the alert.
+          example: Opus tokens
         alert_type:
-          type: string
-          description: Metric to monitor. usage_units requires a metered product scope.
-          example: usage_amount
-          enum:
-            - usage_amount
-            - usage_units
+          $ref: '#/components/schemas/ContractAlertTypeEnum'
         scope:
           type: array
-          description: Alert scope. An empty array monitors all metered products for usage_amount; usage_units requires one product scope.
+          description: Part of the contract the alert watches. An empty list means the whole contract, which only `usage_amount` alerts support. Otherwise the list holds one entry, for one product or one product filter.
+          maxItems: 1
           items:
             $ref: '#/components/schemas/ContractAlertScopeObject'
-          maxItems: 1
         direction:
           type: string
-          description: Direction in which the monitored value crosses thresholds.
-          example: increasing
+          description: Direction in which usage crosses the thresholds. Contract alerts are always `increasing`.
           enum:
             - increasing
             - decreasing
+          example: increasing
         thresholds:
           type: array
-          description: Thresholds, ordered by value with the recurring threshold last.
+          description: Thresholds of the alert, one-time thresholds ordered by value, then the recurring threshold. Empty once the alert is deleted.
           items:
-            $ref: '#/components/schemas/AlertThresholdObject'
+            $ref: '#/components/schemas/ContractAlertThresholdObject'
         previous_value:
           type: string
-          description: Last monitored value, in cents for usage_amount or product units for usage_units, sent as a decimal string.
-          example: '12.5'
           pattern: ^-?[0-9]+(\.[0-9]+)?$
+          description: Value read at the last evaluation of the alert, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts.
+          example: '1200000.0'
         last_processed_at:
           type:
             - string
             - 'null'
-          description: Last evaluation timestamp, or null before evaluation.
-          example: null
           format: date-time
+          description: UTC timestamp of the last evaluation of the alert, with microsecond precision. Null until the first evaluation.
+          example: '2026-11-05T10:00:00.123456Z'
         created_at:
           type: string
-          description: UTC creation timestamp, with microsecond precision.
-          example: '2022-04-29T08:59:51.123456Z'
           format: date-time
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2026-11-05T09:00:00.123456Z'
         updated_at:
           type: string
-          description: UTC timestamp of the last update, with microsecond precision.
-          example: '2022-04-29T08:59:51.123456Z'
           format: date-time
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2026-11-05T09:30:00.123456Z'
         deleted_at:
           type:
             - string
             - 'null'
-          description: UTC deletion timestamp, or null until deletion.
-          example: null
           format: date-time
+          description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+          example: null
     ContractAlertsPaginated:
       type: object
-      description: ContractAlertsPaginated response.
+      description: Contract alerts list.
       required:
         - alerts
         - meta
@@ -19199,60 +19422,9 @@ components:
             $ref: '#/components/schemas/ContractAlertObject'
         meta:
           $ref: '#/components/schemas/CursorPaginationMeta'
-    ContractAlertScopeInput:
+    ContractAlertThresholdInput:
       type: object
-      description: Scope of a contract alert. Omit product_filter_codes to select the product default, optionally including all its filters.
-      required:
-        - type
-        - product_code
-      properties:
-        type:
-          type: string
-          description: Scope type.
-          example: contract
-          enum:
-            - contract
-        product_code:
-          type: string
-          description: Metered product code.
-          example: api_requests
-        product_filter_codes:
-          type:
-            - array
-            - 'null'
-          description: One product filter code. Cannot be combined with with_product_filters.
-          items:
-            type: string
-            description: Product filter code.
-            example: eu
-          minItems: 1
-          maxItems: 1
-        with_product_filters:
-          type:
-            - boolean
-            - 'null'
-          description: Includes all filter rate cards of the selected product. Cannot be combined with product_filter_codes.
-          example: false
-          default: false
-      additionalProperties: false
-      allOf:
-        - if:
-            properties:
-              product_filter_codes:
-                type: array
-                items:
-                  type: string
-                  description: Product filter code.
-                  example: eu
-            required:
-              - product_filter_codes
-          then:
-            not:
-              required:
-                - with_product_filters
-    AlertThresholdInput:
-      type: object
-      description: Alert threshold configuration.
+      description: Threshold of a contract alert.
       required:
         - value
       properties:
@@ -19260,80 +19432,117 @@ components:
           type:
             - string
             - 'null'
-          description: Threshold code. Required and unique when resolved notifications are enabled.
-          example: warning
+          description: Code identifying the threshold inside the alert. Required when `notify_on` includes `resolved`, and then unique among those thresholds.
+          example: warn
         value:
-          type:
-            - number
-            - string
-          description: Threshold value, as a number or a decimal string. A recurring threshold requires a positive value.
-          example: '100.0'
-          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          oneOf:
+            - type: number
+              description: Value of the threshold, as a number.
+              example: 1000000
+            - type: string
+              pattern: ^-?[0-9]+(\.[0-9]+)?$
+              description: Value of the threshold, as a decimal string.
+              example: '1000000'
+          description: Value that triggers the alert, as a number or a decimal string, below 10^25. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts. Values are unique among one-time thresholds. The recurring threshold's value is the step repeated after the highest one-time threshold, and must be greater than 0.
+          example: '1000000'
         recurring:
           type: boolean
-          description: Whether this value is a recurring interval. At most one recurring threshold is allowed.
-          example: false
+          description: True for the recurring threshold. An alert accepts at most one.
           default: false
+          example: false
         notify_on:
           type: array
-          description: Notification events. Must include triggered. Resolved is supported only for a non-recurring threshold with a code.
+          description: Events to send for this threshold. It must include `triggered`. Add `resolved` to also send `alert.resolved` when the threshold is no longer crossed, which the recurring threshold does not support. Defaults to `["triggered"]`. On update, a threshold sent without `notify_on` keeps the value of the previous threshold with the same code.
           items:
             type: string
-            description: Notification event.
-            example: triggered
+            description: Event to send for this threshold.
             enum:
               - triggered
               - resolved
-          default:
+            example: triggered
+          example:
             - triggered
+            - resolved
+    ContractAlertBaseInput:
+      type: object
+      properties:
+        name:
+          type:
+            - string
+            - 'null'
+          description: Name of the alert.
+          example: Opus tokens
+        thresholds:
+          type: array
+          description: Thresholds of the alert, from 1 to 20, with at most one recurring threshold. The list replaces all the thresholds of the alert.
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ContractAlertThresholdInput'
+    ContractAlertScopeInput:
+      type: object
+      description: Part of the contract the alert watches. Send `product_filter_codes` to watch one product filter, or nothing or `with_product_filters` to watch the product.
+      additionalProperties: false
+      required:
+        - type
+        - product_code
+      properties:
+        type:
+          type: string
+          description: What the alert reads. Only `contract` is accepted.
+          enum:
+            - contract
+          example: contract
+        product_code:
+          type: string
+          description: Code of a metered product priced by a rate card on a live contract with this external id. A fixed product is rejected.
+          example: llm_tokens
+        product_filter_codes:
+          type: array
+          description: Code of a product filter of the product, priced by a rate card on a live contract with this external id. The list holds exactly one code. Cannot be sent with `with_product_filters`.
+          minItems: 1
+          maxItems: 1
+          items:
+            type: string
+            minLength: 1
+            description: Code of the product filter.
+            example: opus
+        with_product_filters:
+          type: boolean
+          description: When true, the alert adds the usage of the product's filters to the usage of the product. Defaults to false, which reads the product's own usage only. Cannot be sent with `product_filter_codes`.
+          default: false
+          example: false
     ContractAlertCreateInput:
       type: object
-      description: Request payload.
+      description: Create a contract alert.
       required:
         - alert
       properties:
         alert:
-          type: object
-          description: Resource attributes.
-          required:
-            - code
-            - alert_type
-            - scope
-            - thresholds
-          properties:
-            code:
-              type: string
-              description: Unique alert code for the external contract identifier.
-              example: usage_warning
-            name:
-              type:
-                - string
-                - 'null'
-              description: Alert name.
-              example: Usage warning
-            alert_type:
-              type: string
-              description: Metric to monitor. usage_units requires a metered product scope.
-              example: usage_amount
-              enum:
-                - usage_amount
-                - usage_units
-            scope:
-              type: array
-              description: Alert scope. An empty array monitors all metered products for usage_amount; usage_units requires one product scope.
-              items:
-                $ref: '#/components/schemas/ContractAlertScopeInput'
-              maxItems: 1
-            thresholds:
-              type: array
-              description: Complete threshold list, in cents for usage_amount or product units for usage_units. At most one recurring threshold is allowed.
-              items:
-                $ref: '#/components/schemas/AlertThresholdInput'
-              minItems: 1
-              maxItems: 20
+          allOf:
+            - $ref: '#/components/schemas/ContractAlertBaseInput'
+            - type: object
+              required:
+                - alert_type
+                - code
+                - scope
+                - thresholds
+              properties:
+                alert_type:
+                  $ref: '#/components/schemas/ContractAlertTypeEnum'
+                code:
+                  type: string
+                  description: Code of the alert, unique among the alerts of the contract. It cannot be changed after creation.
+                  example: opus_tokens
+                scope:
+                  type: array
+                  description: Part of the contract the alert watches. Send an empty list to watch the whole contract, which only `usage_amount` alerts support. Send one entry to watch one product or one product filter, which `usage_units` alerts require. A contract accepts one alert per type and scope. It cannot be changed after creation.
+                  maxItems: 1
+                  items:
+                    $ref: '#/components/schemas/ContractAlertScopeInput'
     ContractAlert:
       type: object
-      description: ContractAlert response.
+      description: Contract alert response.
       required:
         - alert
       properties:
@@ -19341,30 +19550,29 @@ components:
           $ref: '#/components/schemas/ContractAlertObject'
     ContractAlertUpdateInput:
       type: object
-      description: Request payload.
+      description: Update a contract alert.
       required:
         - alert
       properties:
         alert:
           type: object
-          description: Resource attributes.
+          description: Fields to change. Omitted fields are unchanged. Sending `code`, `alert_type` or `scope` returns a `value_cannot_be_changed` validation error.
           properties:
             name:
               type:
                 - string
                 - 'null'
-              description: Alert name.
-              example: Usage warning
+              description: Name of the alert.
+              example: Opus tokens
             thresholds:
               type:
                 - array
                 - 'null'
-              description: Complete threshold list. Omitted or null preserves existing thresholds; an empty list is rejected.
-              items:
-                $ref: '#/components/schemas/AlertThresholdInput'
+              description: Thresholds of the alert, from 1 to 20, with at most one recurring threshold. The list replaces all the thresholds of the alert. Omitted or null keeps the current thresholds.
               minItems: 1
               maxItems: 20
-          minProperties: 1
+              items:
+                $ref: '#/components/schemas/ContractAlertThresholdInput'
     PlanEntitlementValueObject:
       type: object
       description: Value of a plan entitlement privilege.
@@ -19559,6 +19767,237 @@ components:
       properties:
         entitlement:
           $ref: '#/components/schemas/ContractEntitlementObject'
+    ContractAlertCrossedThresholdObject:
+      type: object
+      description: Threshold line of a contract alert, as it was recorded when the webhook was sent.
+      required:
+        - code
+        - value
+        - recurring
+      properties:
+        code:
+          type:
+            - string
+            - 'null'
+          description: Code of the threshold. Null when the threshold has no code.
+          example: warn
+        value:
+          type: string
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          description: Value of the threshold line, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts.
+          example: '1000000.0'
+        recurring:
+          type: boolean
+          description: True when the line comes from the recurring threshold of the alert. A recurring threshold produces one line per step, so several lines can share the same code.
+          example: false
+    ContractResolvedAlertObject:
+      type: object
+      description: Thresholds of a contract alert no longer crossed.
+      required:
+        - lago_id
+        - lago_alert_id
+        - alert_code
+        - alert_name
+        - alert_type
+        - currency
+        - lago_contract_id
+        - external_contract_id
+        - external_customer_id
+        - current_value
+        - previous_value
+        - scope
+        - recovered_thresholds
+        - in_alarm_thresholds
+        - fully_resolved
+        - reason
+        - resolved_at
+      properties:
+        lago_id:
+          type: string
+          format: uuid
+          description: Unique identifier of this record in the alert history, created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        lago_alert_id:
+          type: string
+          format: uuid
+          description: Unique identifier of the alert, created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        alert_code:
+          type: string
+          description: Code of the alert. A deleted alert keeps its code.
+          example: opus_tokens
+        alert_name:
+          type:
+            - string
+            - 'null'
+          description: Name of the alert.
+          example: Opus tokens
+        alert_type:
+          $ref: '#/components/schemas/ContractAlertTypeEnum'
+        currency:
+          type:
+            - string
+            - 'null'
+          description: Currency of the contract, in which `usage_amount` values are expressed in cents. Null for `usage_units` alerts.
+          example: USD
+        lago_contract_id:
+          type: string
+          format: uuid
+          description: Unique identifier of the contract evaluated, created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        external_contract_id:
+          type: string
+          description: External identifier of the contract.
+          example: ctr_123
+        external_customer_id:
+          type: string
+          description: External identifier of the customer of the contract.
+          example: acme
+        current_value:
+          type: string
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          description: Value read at this evaluation, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts.
+          example: '1200000.0'
+        previous_value:
+          type: string
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          description: Value read at the previous evaluation, sent as a decimal string, in the unit of `current_value`.
+          example: '800000.0'
+        scope:
+          type: array
+          description: Part of the contract the alert watches. An empty list means the whole contract. Otherwise the list holds one entry, for one product or one product filter.
+          maxItems: 1
+          items:
+            $ref: '#/components/schemas/ContractAlertScopeObject'
+        recovered_thresholds:
+          type: array
+          description: Threshold lines no longer crossed. Only thresholds with `resolved` in their `notify_on` are listed.
+          items:
+            $ref: '#/components/schemas/ContractAlertCrossedThresholdObject'
+        in_alarm_thresholds:
+          type:
+            - array
+            - 'null'
+          description: Labels of the threshold lines still crossed, the threshold code or, for a threshold without a code, its value.
+          items:
+            type: string
+            description: Label of a threshold line still crossed.
+            example: warn
+          example:
+            - warn
+        fully_resolved:
+          type:
+            - boolean
+            - 'null'
+          description: True when no threshold line of the alert is still crossed.
+          example: false
+        reason:
+          type:
+            - string
+            - 'null'
+          description: |-
+            Reason the thresholds are no longer crossed.
+
+            - `recovered`: usage went back under the thresholds.
+            - `threshold_updated`: an update moved the thresholds above the current value.
+            - `threshold_removed`: an update removed the thresholds.
+          enum:
+            - recovered
+            - threshold_updated
+            - threshold_removed
+            - null
+          example: recovered
+        resolved_at:
+          type: string
+          format: date-time
+          description: UTC timestamp of the resolution, with second precision.
+          example: '2026-11-22T12:00:00Z'
+    ContractTriggeredAlertObject:
+      type: object
+      description: Thresholds of a contract alert crossed at one evaluation.
+      required:
+        - lago_id
+        - lago_alert_id
+        - alert_code
+        - alert_name
+        - alert_type
+        - currency
+        - lago_contract_id
+        - external_contract_id
+        - external_customer_id
+        - current_value
+        - previous_value
+        - scope
+        - crossed_thresholds
+        - triggered_at
+      properties:
+        lago_id:
+          type: string
+          format: uuid
+          description: Unique identifier of this record in the alert history, created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        lago_alert_id:
+          type: string
+          format: uuid
+          description: Unique identifier of the alert, created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        alert_code:
+          type: string
+          description: Code of the alert. A deleted alert keeps its code.
+          example: opus_tokens
+        alert_name:
+          type:
+            - string
+            - 'null'
+          description: Name of the alert.
+          example: Opus tokens
+        alert_type:
+          $ref: '#/components/schemas/ContractAlertTypeEnum'
+        currency:
+          type:
+            - string
+            - 'null'
+          description: Currency of the contract, in which `usage_amount` values are expressed in cents. Null for `usage_units` alerts.
+          example: USD
+        lago_contract_id:
+          type: string
+          format: uuid
+          description: Unique identifier of the contract evaluated, created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        external_contract_id:
+          type: string
+          description: External identifier of the contract.
+          example: ctr_123
+        external_customer_id:
+          type: string
+          description: External identifier of the customer of the contract.
+          example: acme
+        current_value:
+          type: string
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          description: Value read at this evaluation, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts.
+          example: '1200000.0'
+        previous_value:
+          type: string
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+          description: Value read at the previous evaluation, sent as a decimal string, in the unit of `current_value`.
+          example: '800000.0'
+        scope:
+          type: array
+          description: Part of the contract the alert watches. An empty list means the whole contract. Otherwise the list holds one entry, for one product or one product filter.
+          maxItems: 1
+          items:
+            $ref: '#/components/schemas/ContractAlertScopeObject'
+        crossed_thresholds:
+          type: array
+          description: Threshold lines crossed since the previous evaluation.
+          items:
+            $ref: '#/components/schemas/ContractAlertCrossedThresholdObject'
+        triggered_at:
+          type: string
+          format: date-time
+          description: UTC timestamp of the evaluation that crossed the thresholds, with second precision.
+          example: '2026-11-22T12:00:00Z'
   responses:
     BadRequest:
       description: Invalid request body, pagination or relationship expansion
