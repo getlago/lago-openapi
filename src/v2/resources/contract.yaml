@@ -7,13 +7,14 @@ parameters:
       type: string
       description: External id.
       example: external_123
+  - $ref: ../parameters/contract_code.yaml
 get:
   tags:
     - contracts
   summary: Retrieve contract
   description: >-
-    Without status, retrieves the live pending or active contract. A status can
-    select a historical terminated or canceled contract.
+    Returns the contract identified by its external ID. Use contract_code when
+    multiple contracts share that external ID, including historical contracts.
 
     Requires the product catalog to be enabled and contract read permission on the API key.
   operationId: findContract
@@ -34,19 +35,6 @@ get:
             - customer
             - invoice_custom_sections
           example: applied_rate_cards
-    - name: status
-      in: query
-      required: false
-      description: Selects a lifecycle status. An unknown value falls back to active.
-      schema:
-        type: string
-        description: Lifecycle status.
-        example: pending
-        enum:
-          - pending
-          - active
-          - terminated
-          - canceled
   responses:
     "200":
       description: Successful response
@@ -65,6 +53,8 @@ get:
       $ref: ../responses/Forbidden.yaml
     "404":
       $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
 put:
   tags:
     - contracts
@@ -72,7 +62,7 @@ put:
   description: >-
     PUT and PATCH both accept partial updates. Omitted fields are unchanged.
 
-    Identifiers and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
+    External ID, contract code, and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
 
     Requires the product catalog to be enabled and contract write permission on the API key.
   operationId: updateContract
@@ -110,7 +100,7 @@ patch:
   description: >-
     PUT and PATCH both accept partial updates. Omitted fields are unchanged.
 
-    Identifiers and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
+    External ID, contract code, and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
 
     Requires the product catalog to be enabled and contract write permission on the API key.
   operationId: patchContract

@@ -2215,6 +2215,7 @@ paths:
           type: string
           description: Contract external id.
           example: external_123
+      - $ref: '#/components/parameters/contract_code'
     get:
       tags:
         - contract_applied_rate_cards
@@ -2304,6 +2305,7 @@ paths:
           type: string
           description: Code of the rate card applied to the parent, returned as rate_card_code on the applied rate card.
           example: compute_usd
+      - $ref: '#/components/parameters/contract_code'
     get:
       tags:
         - contract_applied_rate_cards
@@ -2330,6 +2332,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     put:
       tags:
         - contract_applied_rate_cards
@@ -2449,6 +2453,7 @@ paths:
           type: string
           description: Code of the rate card applied to the parent, returned as rate_card_code on the applied rate card.
           example: compute_usd
+      - $ref: '#/components/parameters/contract_code'
     get:
       tags:
         - contract_rate_phases
@@ -2476,6 +2481,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     post:
       tags:
         - contract_rate_phases
@@ -2537,6 +2544,7 @@ paths:
           type: string
           description: Code.
           example: example_code
+      - $ref: '#/components/parameters/contract_code'
     put:
       tags:
         - contract_rate_phases
@@ -2748,6 +2756,7 @@ paths:
       summary: Create contract
       description: |-
         Creates a contract for an existing customer. The plan is optional. One draft, pending or active contract may use an external_id at a time. A plan supplies the initial applied rate cards.
+        A nonblank code is required. It is immutable and must be unique for the external_id within the organization, including canceled and terminated contracts. Reusing the code returns 422 value_already_exist on code.
         With status draft, the contract is prepared without billing, whatever its start date: its rate cards and overrides can be edited until it is published with POST /contracts/{external_id}/publish.
         Requires the product catalog to be enabled and contract write permission on the API key.
       operationId: createContract
@@ -2788,12 +2797,13 @@ paths:
           type: string
           description: External id.
           example: external_123
+      - $ref: '#/components/parameters/contract_code'
     get:
       tags:
         - contracts
       summary: Retrieve contract
       description: |-
-        Without status, retrieves the live pending or active contract. A status can select a historical terminated or canceled contract.
+        Returns the contract identified by its external ID. Use contract_code when multiple contracts share that external ID, including historical contracts.
         Requires the product catalog to be enabled and contract read permission on the API key.
       operationId: findContract
       parameters:
@@ -2812,19 +2822,6 @@ paths:
                 - customer
                 - invoice_custom_sections
               example: applied_rate_cards
-        - name: status
-          in: query
-          required: false
-          description: Selects a lifecycle status. An unknown value falls back to active.
-          schema:
-            type: string
-            description: Lifecycle status.
-            example: pending
-            enum:
-              - pending
-              - active
-              - terminated
-              - canceled
       responses:
         '200':
           description: Successful response
@@ -2843,13 +2840,15 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     put:
       tags:
         - contracts
       summary: Update contract
       description: |-
         PUT and PATCH both accept partial updates. Omitted fields are unchanged.
-        Identifiers and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
+        External ID, contract code, and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
         Requires the product catalog to be enabled and contract write permission on the API key.
       operationId: updateContract
       requestBody:
@@ -2885,7 +2884,7 @@ paths:
       summary: Update contract
       description: |-
         PUT and PATCH both accept partial updates. Omitted fields are unchanged.
-        Identifiers and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
+        External ID, contract code, and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
         Requires the product catalog to be enabled and contract write permission on the API key.
       operationId: patchContract
       requestBody:
@@ -2953,6 +2952,7 @@ paths:
           type: string
           description: External id.
           example: external_123
+      - $ref: '#/components/parameters/contract_code'
     post:
       tags:
         - contracts
@@ -2964,14 +2964,6 @@ paths:
         Requires Lago v1.58.0 or later, the product catalog to be enabled and contract write permission on the API key.
       operationId: publishContract
       parameters:
-        - name: contract_code
-          in: query
-          required: false
-          description: Code of the contract to publish. Required when several contracts, canceled and terminated ones included, share the external id, as when a canceled draft is replaced by a new one.
-          schema:
-            type: string
-            description: Contract code.
-            example: default
         - name: expands[]
           in: query
           required: false
@@ -3017,6 +3009,7 @@ paths:
           type: string
           description: External id.
           example: external_123
+      - $ref: '#/components/parameters/contract_code'
     get:
       tags:
         - contracts
@@ -7629,6 +7622,16 @@ components:
       schema:
         type: string
         example: '2022-04-30T23:59:59Z'
+    contract_code:
+      name: contract_code
+      in: query
+      required: false
+      description: Code of the contract to select. Required when multiple contracts share the external ID, including canceled and terminated contracts. Otherwise, it can be omitted. Omitting it when the external ID is ambiguous returns 422 value_is_mandatory on contract_code; a blank value returns 422 value_is_invalid.
+      schema:
+        type: string
+        minLength: 1
+        description: Exact contract code.
+        example: initial
   headers:
     EndpointStatus:
       description: Indicates that the endpoint is in beta.
@@ -10326,6 +10329,7 @@ components:
       required:
         - lago_id
         - external_id
+        - code
         - lago_customer_id
         - external_customer_id
         - name
@@ -10353,6 +10357,12 @@ components:
           type: string
           description: External id.
           example: example
+        code:
+          type:
+            - string
+            - 'null'
+          description: Immutable contract code. Null for existing contracts created without a code.
+          example: initial
         lago_customer_id:
           type: string
           description: Customer identifier created by Lago.
@@ -10497,6 +10507,11 @@ components:
           type: string
           description: Unique identifier for a live contract in your application.
           example: contract_123
+        code:
+          type: string
+          minLength: 1
+          description: Immutable contract code. Must be unique for this external ID within the organization, including canceled and terminated contracts.
+          example: initial
         external_customer_id:
           type: string
           description: External customer identifier.
@@ -10590,6 +10605,7 @@ components:
               required:
                 - external_id
                 - external_customer_id
+                - code
     Contract:
       type: object
       description: contract response.
