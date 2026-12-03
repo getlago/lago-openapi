@@ -8047,7 +8047,7 @@ paths:
       tags:
         - plan_wallets
       summary: List all wallets
-      description: Returns a cursor-paginated list, newest first. Offset pagination parameters are rejected. Requires the product catalog to be enabled and plan_wallet read or write permission on the API key, according to the HTTP method.
+      description: Returns a cursor-paginated list, newest first. Offset pagination parameters are rejected. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and plan_wallet read or write permission on the API key, according to the HTTP method.
       operationId: findAllPlanWallets
       parameters:
         - $ref: '#/components/parameters/limit'
@@ -8151,7 +8151,7 @@ paths:
       tags:
         - plan_wallets
       summary: Retrieve a wallet
-      description: Returns the requested record. Requires the product catalog to be enabled and plan_wallet read or write permission on the API key, according to the HTTP method.
+      description: Returns the requested record. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and plan_wallet read or write permission on the API key, according to the HTTP method.
       operationId: findPlanWallet
       parameters:
         - name: expands[]
@@ -8292,7 +8292,7 @@ paths:
       tags:
         - contract_wallets
       summary: List all wallets
-      description: Returns a cursor-paginated list, newest first. Offset pagination parameters are rejected. Requires the product catalog to be enabled and contract_wallet read or write permission on the API key, according to the HTTP method.
+      description: Returns a cursor-paginated list, newest first. Offset pagination parameters are rejected. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and contract_wallet read or write permission on the API key, according to the HTTP method.
       operationId: findAllContractWallets
       parameters:
         - $ref: '#/components/parameters/limit'
@@ -8404,7 +8404,7 @@ paths:
       tags:
         - contract_wallets
       summary: Retrieve a wallet
-      description: Returns the requested record. Requires the product catalog to be enabled and contract_wallet read or write permission on the API key, according to the HTTP method.
+      description: Returns the requested record. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and contract_wallet read or write permission on the API key, according to the HTTP method.
       operationId: findContractWallet
       parameters:
         - name: expands[]
@@ -12246,7 +12246,7 @@ components:
               format: date
             billing_scope:
               type: string
-              description: Groups priced segments within a billing cycle or bills each segment separately. Defaults to cycle.
+              description: Groups priced segments within a billing cycle or bills each segment separately. Omit the field to keep the current scope.
               example: cycle
               enum:
                 - cycle
@@ -13019,12 +13019,12 @@ components:
           example: 1000
         from_datetime:
           type: string
-          description: Start of the billing window.
+          description: Start of this segment within the billing window.
           example: '2022-04-29T08:59:51.123456Z'
           format: date-time
         to_datetime:
           type: string
-          description: End of the billing window.
+          description: End of this segment within the billing window.
           example: '2022-04-29T08:59:51.123456Z'
           format: date-time
     RateCardUsageObject:
@@ -17761,7 +17761,7 @@ components:
               example: fee_type
             code:
               type: string
-              description: Target code. A fee_type selector accepts fixed or metered.
+              description: Fee type, fixed or metered.
               example: metered
               enum:
                 - fixed
@@ -17779,8 +17779,8 @@ components:
               example: product_category
             code:
               type: string
-              description: Target code. A fee_type selector accepts fixed or metered.
-              example: metered
+              description: Product category code.
+              example: compute
         - type: object
           required:
             - type
@@ -17795,8 +17795,8 @@ components:
               example: product
             code:
               type: string
-              description: Target code. A fee_type selector accepts fixed or metered.
-              example: metered
+              description: Product code.
+              example: api_requests
             with_product_filters:
               type: boolean
               description: Whether product filter fees are included.
@@ -17815,8 +17815,8 @@ components:
               example: product_filters
             code:
               type: string
-              description: Target code. A fee_type selector accepts fixed or metered.
-              example: metered
+              description: Product filter code, unique within the product named by product_code.
+              example: eu
             product_code:
               type: string
               description: Parent product code. Required for product_filters selectors.
@@ -18109,7 +18109,7 @@ components:
               type:
                 - array
                 - 'null'
-              description: Complete set of tax codes. An empty array clears the taxes; null or omission preserves them.
+              description: Tax codes applied to the wallet. Omitted, null or an empty array applies no tax.
               items:
                 type: string
                 description: Tax code.
@@ -18118,12 +18118,12 @@ components:
               anyOf:
                 - $ref: '#/components/schemas/CatalogWalletAppliesToInput'
                 - type: 'null'
-              description: Complete fee selector set. An empty object or empty include list clears selectors and allows every fee. Null or omission preserves existing selectors.
+              description: Fee selectors that limit which fees the wallet pays. Omitted, null, an empty object or an empty include list allows every fee.
             metadata:
               type:
                 - object
                 - 'null'
-              description: Metadata keys and values. Replaces existing metadata; null clears it. Omission preserves it.
+              description: Metadata keys and values. Omitted or null creates the wallet without metadata.
               additionalProperties:
                 type:
                   - string
@@ -18476,7 +18476,7 @@ components:
               type:
                 - array
                 - 'null'
-              description: Complete set of tax codes. An empty array clears the taxes; null or omission preserves them.
+              description: Tax codes applied to the wallet. Omitted, null or an empty array applies no tax.
               items:
                 type: string
                 description: Tax code.
@@ -18485,12 +18485,12 @@ components:
               anyOf:
                 - $ref: '#/components/schemas/CatalogWalletAppliesToInput'
                 - type: 'null'
-              description: Complete fee selector set. An empty object or empty include list clears selectors and allows every fee. Null or omission preserves existing selectors.
+              description: Fee selectors that limit which fees the wallet pays. Omitted, null, an empty object or an empty include list allows every fee.
             metadata:
               type:
                 - object
                 - 'null'
-              description: Metadata keys and values. Replaces existing metadata; null clears it. Omission preserves it.
+              description: Metadata keys and values. Omitted or null creates the wallet without metadata.
               additionalProperties:
                 type:
                   - string
