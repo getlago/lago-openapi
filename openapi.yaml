@@ -23586,22 +23586,33 @@ components:
               description: How the order is carried out. It is only persisted when it differs from the mode already stored on the order, so restating the current mode never fails. Changing the mode of an order that has already been executed is rejected.
     OrganizationBillingConfiguration:
       type: object
-      description: The custom billing settings for your organization.
+      description: The billing settings shared by the organization update payload and the organization object. The same values are applied to the default billing entity of your organization.
       properties:
         invoice_footer:
           type:
             - string
             - 'null'
+          maxLength: 600
           example: This is my customer footer
           description: The customer invoice message that appears at the bottom of each billing documents. It accepts up to 600 characters.
         invoice_grace_period:
           type: integer
+          minimum: 0
           example: 3
-          description: The grace period, expressed in days, for finalizing the invoice. This period refers to the additional time granted to your customers beyond the invoice due date to adjust usage and line items. Can be overwritten by the customer's grace period. This is a premium feature, the value is ignored without a premium license.
+          description: The grace period, expressed in days, for finalizing the invoice. This period refers to the additional time granted to your customers beyond the invoice due date to adjust usage and line items. It cannot be negative. Can be overwritten by the customer's grace period. This is a premium feature, the value is ignored without a premium license.
         document_locale:
           type: string
           example: en
           description: The locale of the billing documents, expressed in the ISO 639-1 format. This field indicates the language or regional variant used for the documents content issued or the embeddable customer portal.
+    OrganizationBillingConfigurationObject:
+      allOf:
+        - $ref: '#/components/schemas/OrganizationBillingConfiguration'
+        - type: object
+          description: The custom billing settings of your organization. The three fields are always returned.
+          required:
+            - invoice_footer
+            - invoice_grace_period
+            - document_locale
     OrganizationObject:
       type: object
       required:
@@ -23799,7 +23810,7 @@ components:
               - zipcode
               - shipping_address
         billing_configuration:
-          $ref: '#/components/schemas/OrganizationBillingConfiguration'
+          $ref: '#/components/schemas/OrganizationBillingConfigurationObject'
         taxes:
           type: array
           description: List of default organization taxes
@@ -23830,6 +23841,11 @@ components:
       properties:
         organization:
           $ref: '#/components/schemas/OrganizationObject'
+    OrganizationBillingConfigurationInput:
+      allOf:
+        - $ref: '#/components/schemas/OrganizationBillingConfiguration'
+        - type: object
+          description: The custom billing settings to apply to your organization. Every field is optional, and a field left out keeps its current value.
     OrganizationUpdateInput:
       type: object
       required:
@@ -23971,7 +23987,7 @@ components:
                   - zipcode
                   - shipping_address
             billing_configuration:
-              $ref: '#/components/schemas/OrganizationBillingConfiguration'
+              $ref: '#/components/schemas/OrganizationBillingConfigurationInput'
             finalize_zero_amount_invoice:
               type: boolean
               example: false
