@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Lago API v2 documentation
-  description: Lago API v2. Documents native v2 endpoints for the product catalog, billing, customers, organizations, billing entities, billable metrics, events, logs and webhook endpoints. Paginated lists use cursor pagination. Some lists, such as rates and phases, return the complete list without pagination. Native v2 endpoints use opt-in relationship expansions and structured error responses. Only the documented actions and expansions are supported. Some other /api/v2 paths still fall back to v1 controllers and are not described here.
+  description: Lago API v2. Documents native v2 endpoints for the product catalog, billing, customers, organizations, billing entities, billable metrics, events, features, privileges, entitlements, wallets, alerts, logs and webhook endpoints. Paginated lists use cursor pagination. Some lists, such as rates and phases, return the complete list without pagination. Native v2 endpoints use opt-in relationship expansions and structured error responses. Only the documented actions and expansions are supported. Some other /api/v2 paths still fall back to v1 controllers and are not described here.
   version: 2.0.0-beta
   license:
     name: AGPLv3
@@ -70,6 +70,26 @@ tags:
     description: security logs operations
   - name: webhook_endpoints
     description: webhook endpoints operations
+  - name: features
+    description: features operations
+  - name: feature_privileges
+    description: feature privileges operations
+  - name: plan_wallets
+    description: plan wallets operations
+  - name: contract_wallets
+    description: contract wallets operations
+  - name: contract_wallet_transactions
+    description: contract wallet transactions operations
+  - name: plan_wallet_alerts
+    description: plan wallet alerts operations
+  - name: contract_wallet_alerts
+    description: contract wallet alerts operations
+  - name: contract_alerts
+    description: contract alerts operations
+  - name: plan_entitlements
+    description: plan entitlements operations
+  - name: contract_entitlements
+    description: contract entitlements operations
 externalDocs:
   description: Lago documentation
   url: https://getlago.com/docs
@@ -3090,7 +3110,7 @@ paths:
       summary: List invoices
       description: |-
         Returns a cursor-paginated list. Use after or before to navigate. The page and per_page parameters are rejected.
-        Only contract invoices and invoices containing contract fees are returned. The order is issuing_date descending, then created_at and identifier descending.
+        Returns contract invoices, wallet credit purchase invoices and invoices containing catalog fees. The order is issuing_date descending, then created_at and identifier descending.
         Requires the product catalog to be enabled and invoice read permission on the API key.
       operationId: findAllInvoices
       parameters:
@@ -3111,6 +3131,7 @@ paths:
             enum:
               - contract
               - advance_fees
+              - credit_purchase
         - name: billing_entity_codes[]
           in: query
           required: false
@@ -6304,6 +6325,7 @@ paths:
             enum:
               - contract
               - advance_fees
+              - credit_purchase
         - name: billing_entity_codes[]
           in: query
           required: false
@@ -7564,6 +7586,2261 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+  /features:
+    get:
+      tags:
+        - features
+      summary: List all features
+      description: Returns a cursor-paginated list, newest first. Offset pagination parameters are rejected. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: findAllFeatures
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/after'
+        - $ref: '#/components/parameters/before'
+        - $ref: '#/components/parameters/include_total_count'
+        - $ref: '#/components/parameters/created_at_from'
+        - $ref: '#/components/parameters/created_at_to'
+        - name: search_term
+          in: query
+          required: false
+          description: Searches feature names, codes and descriptions.
+          schema:
+            type: string
+            description: Text to search.
+            example: analytics
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturesPaginated'
+              example:
+                features:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    code: analytics
+                    name: null
+                    description: null
+                    created_at: '2022-04-29T08:59:51.123456Z'
+                    updated_at: '2022-04-29T08:59:51.123456Z'
+                    deleted_at: null
+                meta:
+                  next_cursor: null
+                  prev_cursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    post:
+      tags:
+        - features
+      summary: Create a feature
+      description: Creates a feature and optionally up to 50 initial privileges. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: createFeature
+      parameters:
+        - name: expands[]
+          in: query
+          required: false
+          description: Relationships to include. Only the listed expansions are supported.
+          schema:
+            type: array
+            description: Relationship names.
+            items:
+              type: string
+              description: Relationship name.
+              example: privileges
+              enum:
+                - privileges
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureCreateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feature'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /features/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        description: Feature code.
+        schema:
+          type: string
+          description: Feature code.
+          example: example_code
+    get:
+      tags:
+        - features
+      summary: Retrieve a feature
+      description: Returns the requested record. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: findFeature
+      parameters:
+        - name: expands[]
+          in: query
+          required: false
+          description: Relationships to include. Only the listed expansions are supported.
+          schema:
+            type: array
+            description: Relationship names.
+            items:
+              type: string
+              description: Relationship name.
+              example: privileges
+              enum:
+                - privileges
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feature'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - features
+      summary: Update a feature
+      description: Updates the name and description. PUT and PATCH accept partial updates; the code and privileges are not changed. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: updateFeature
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feature'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - features
+      summary: Update a feature
+      description: Updates the name and description. PUT and PATCH accept partial updates; the code and privileges are not changed. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: patchFeature
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feature'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags:
+        - features
+      summary: Delete a feature
+      description: Soft-deletes the feature, its privileges and associated entitlements. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: destroyFeature
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feature'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /features/{feature_code}/privileges:
+    parameters:
+      - name: feature_code
+        in: path
+        required: true
+        description: Code of the parent feature.
+        schema:
+          type: string
+          description: Code of the parent feature.
+          example: analytics
+    get:
+      tags:
+        - feature_privileges
+      summary: List all privileges
+      description: Returns the complete list without pagination metadata. Pagination parameters are rejected. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: findAllFeaturePrivileges
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturePrivilegesCollection'
+              example:
+                privileges:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    feature_code: analytics
+                    code: seats
+                    name: null
+                    value_type: integer
+                    select_options: null
+                    created_at: '2022-04-29T08:59:51.123456Z'
+                    updated_at: '2022-04-29T08:59:51.123456Z'
+                    deleted_at: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - feature_privileges
+      summary: Create a privilege
+      description: Adds a privilege to the feature. At most 50 privileges are allowed per feature. Omitted value_type defaults to string. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: createFeaturePrivilege
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeaturePrivilegeCreateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturePrivilege'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /features/{feature_code}/privileges/{code}:
+    parameters:
+      - name: feature_code
+        in: path
+        required: true
+        description: Code of the parent feature.
+        schema:
+          type: string
+          description: Code of the parent feature.
+          example: analytics
+      - name: code
+        in: path
+        required: true
+        description: Feature Privilege code.
+        schema:
+          type: string
+          description: Feature Privilege code.
+          example: example_code
+    get:
+      tags:
+        - feature_privileges
+      summary: Retrieve a privilege
+      description: Returns the requested record. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: findFeaturePrivilege
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturePrivilege'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - feature_privileges
+      summary: Update a privilege
+      description: Updates the name and select options. PUT and PATCH accept partial updates. Existing select options cannot be removed. The code and value type cannot be changed. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: updateFeaturePrivilege
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeaturePrivilegeUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturePrivilege'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - feature_privileges
+      summary: Update a privilege
+      description: Updates the name and select options. PUT and PATCH accept partial updates. Existing select options cannot be removed. The code and value type cannot be changed. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: patchFeaturePrivilege
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeaturePrivilegeUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturePrivilege'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags:
+        - feature_privileges
+      summary: Delete a privilege
+      description: Soft-deletes the privilege and removes its entitlement values. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      operationId: destroyFeaturePrivilege
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturePrivilege'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /plans/{plan_code}/wallets:
+    parameters:
+      - name: plan_code
+        in: path
+        required: true
+        description: Catalog plan code.
+        schema:
+          type: string
+          description: Catalog plan code.
+          example: standard
+    get:
+      tags:
+        - plan_wallets
+      summary: List all wallets
+      description: Returns a cursor-paginated list, newest first. Offset pagination parameters are rejected. Requires the product catalog to be enabled and plan_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: findAllPlanWallets
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/after'
+        - $ref: '#/components/parameters/before'
+        - $ref: '#/components/parameters/include_total_count'
+        - $ref: '#/components/parameters/created_at_from'
+        - $ref: '#/components/parameters/created_at_to'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWalletsPaginated'
+              example:
+                plan_wallets:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    code: prepaid
+                    name: null
+                    invoice_display_name: null
+                    currency: USD
+                    tax_application: tax_on_consumption
+                    priority: 50
+                    applies_to:
+                      include: []
+                    top_up_min_amount_cents: null
+                    top_up_max_amount_cents: null
+                    created_at: '2022-04-29T08:59:51.123456Z'
+                    updated_at: '2022-04-29T08:59:51.123456Z'
+                    deleted_at: null
+                    plan_code: standard
+                meta:
+                  next_cursor: null
+                  prev_cursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    post:
+      tags:
+        - plan_wallets
+      summary: Create a wallet
+      description: Creates a wallet template copied to new contracts. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and plan_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: createPlanWallet
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanWalletCreateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWallet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /plans/{plan_code}/wallets/{code}:
+    parameters:
+      - name: plan_code
+        in: path
+        required: true
+        description: Catalog plan code.
+        schema:
+          type: string
+          description: Catalog plan code.
+          example: standard
+      - name: code
+        in: path
+        required: true
+        description: Plan Wallet code.
+        schema:
+          type: string
+          description: Plan Wallet code.
+          example: example_code
+    get:
+      tags:
+        - plan_wallets
+      summary: Retrieve a wallet
+      description: Returns the requested record. Requires the product catalog to be enabled and plan_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: findPlanWallet
+      parameters:
+        - name: expands[]
+          in: query
+          required: false
+          description: Relationships to include. Only the listed expansions are supported.
+          schema:
+            type: array
+            description: Relationship names.
+            items:
+              type: string
+              description: Relationship name.
+              example: taxes
+              enum:
+                - taxes
+                - metadata
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWallet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - plan_wallets
+      summary: Update a wallet
+      description: PUT and PATCH accept partial updates. Changes affect new contracts only. The code cannot change after the plan is attached to a contract. Supplied taxes, metadata and selectors replace their corresponding values. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and plan_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: updatePlanWallet
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanWalletUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWallet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - plan_wallets
+      summary: Update a wallet
+      description: PUT and PATCH accept partial updates. Changes affect new contracts only. The code cannot change after the plan is attached to a contract. Supplied taxes, metadata and selectors replace their corresponding values. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and plan_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: patchPlanWallet
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanWalletUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWallet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags:
+        - plan_wallets
+      summary: Delete a wallet
+      description: Soft-deletes the template without changing existing contract wallets. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and plan_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: destroyPlanWallet
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWallet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /contracts/{contract_external_id}/wallets:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External identifier of the contract.
+        schema:
+          type: string
+          description: External identifier of the contract.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+    get:
+      tags:
+        - contract_wallets
+      summary: List all wallets
+      description: Returns a cursor-paginated list, newest first. Offset pagination parameters are rejected. Requires the product catalog to be enabled and contract_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: findAllContractWallets
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/after'
+        - $ref: '#/components/parameters/before'
+        - $ref: '#/components/parameters/include_total_count'
+        - $ref: '#/components/parameters/created_at_from'
+        - $ref: '#/components/parameters/created_at_to'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletsPaginated'
+              example:
+                contract_wallets:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    code: prepaid
+                    name: null
+                    invoice_display_name: null
+                    currency: USD
+                    tax_application: tax_on_consumption
+                    priority: 50
+                    applies_to:
+                      include: []
+                    top_up_min_amount_cents: null
+                    top_up_max_amount_cents: null
+                    created_at: '2022-04-29T08:59:51.123456Z'
+                    updated_at: '2022-04-29T08:59:51.123456Z'
+                    deleted_at: null
+                    lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    external_contract_id: contract_123
+                    contract_code: null
+                    external_customer_id: customer_123
+                    balance_cents: 0
+                    ongoing_balance_cents: 0
+                    last_ongoing_balance_sync_at: null
+                    terminated_at: null
+                meta:
+                  next_cursor: null
+                  prev_cursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    post:
+      tags:
+        - contract_wallets
+      summary: Create a wallet
+      description: Creates a wallet on a live contract (draft, pending or active). Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and contract_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: createContractWallet
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractWalletCreateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWallet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/wallets/{code}:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External identifier of the contract.
+        schema:
+          type: string
+          description: External identifier of the contract.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: code
+        in: path
+        required: true
+        description: Contract Wallet code.
+        schema:
+          type: string
+          description: Contract Wallet code.
+          example: example_code
+    get:
+      tags:
+        - contract_wallets
+      summary: Retrieve a wallet
+      description: Returns the requested record. Requires the product catalog to be enabled and contract_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: findContractWallet
+      parameters:
+        - name: expands[]
+          in: query
+          required: false
+          description: Relationships to include. Only the listed expansions are supported.
+          schema:
+            type: array
+            description: Relationship names.
+            items:
+              type: string
+              description: Relationship name.
+              example: taxes
+              enum:
+                - taxes
+                - metadata
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWallet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    put:
+      tags:
+        - contract_wallets
+      summary: Update a wallet
+      description: PUT and PATCH accept partial updates. Only live contracts can be edited. The wallet code, currency and tax application cannot change. Supplied taxes, metadata and selectors replace their corresponding values. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and contract_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: updateContractWallet
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractWalletUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWallet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - contract_wallets
+      summary: Update a wallet
+      description: PUT and PATCH accept partial updates. Only live contracts can be edited. The wallet code, currency and tax application cannot change. Supplied taxes, metadata and selectors replace their corresponding values. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and contract_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: patchContractWallet
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractWalletUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWallet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags:
+        - contract_wallets
+      summary: Delete a wallet
+      description: Soft-deletes a wallet of a live contract only when it has no positive balance, unsettled inbound transactions or credit allocations. Catalog wallets must also be enabled for the organization. Requires the product catalog to be enabled and contract_wallet read or write permission on the API key, according to the HTTP method.
+      operationId: destroyContractWallet
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWallet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/wallets/{wallet_code}/transactions:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External identifier of the contract.
+        schema:
+          type: string
+          description: External identifier of the contract.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: wallet_code
+        in: path
+        required: true
+        description: Wallet code.
+        schema:
+          type: string
+          description: Wallet code.
+          example: prepaid
+    get:
+      tags:
+        - contract_wallet_transactions
+      summary: List all contract wallet transactions
+      description: Returns a cursor-paginated list, newest first. Requires the product catalog to be enabled and wallet_transaction read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: findAllContractWalletTransactions
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/after'
+        - $ref: '#/components/parameters/before'
+        - $ref: '#/components/parameters/include_total_count'
+        - $ref: '#/components/parameters/created_at_from'
+        - $ref: '#/components/parameters/created_at_to'
+        - name: direction
+          in: query
+          required: false
+          description: Filter by transaction direction.
+          schema:
+            type: string
+            description: Transaction direction.
+            example: inbound
+            enum:
+              - inbound
+              - outbound
+        - name: status
+          in: query
+          required: false
+          description: Filter by transaction status.
+          schema:
+            type: string
+            description: Transaction status.
+            example: settled
+            enum:
+              - pending
+              - settled
+              - failed
+        - name: reason
+          in: query
+          required: false
+          description: Filter by transaction reason.
+          schema:
+            type: string
+            description: Reason for the transaction.
+            example: top_up
+            enum:
+              - top_up
+              - credit_allocation
+              - invoice_void
+              - invoice_application
+              - void
+        - name: credit_allocation_code
+          in: query
+          required: false
+          description: Filter by credit allocation code, including removed allocations.
+          schema:
+            type: string
+            description: Credit allocation code.
+            example: monthly
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletTransactionsPaginated'
+              example:
+                wallet_transactions:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    wallet_code: prepaid
+                    lago_invoice_id: null
+                    lago_credit_allocation_id: null
+                    credit_allocation_code: null
+                    direction: outbound
+                    status: settled
+                    reason: invoice_application
+                    allocation_type: null
+                    currency: USD
+                    purchase_amount_cents: null
+                    credit_amount_cents: 500
+                    remaining_credit_amount_cents: null
+                    priority: null
+                    settled_at: '2022-04-29T08:59:51.123456Z'
+                    failed_at: null
+                    created_at: '2022-04-29T08:59:51.123456Z'
+                    updated_at: '2022-04-29T08:59:51.123456Z'
+                meta:
+                  next_cursor: null
+                  prev_cursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/wallets/{wallet_code}/transactions/{id}:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External identifier of the contract.
+        schema:
+          type: string
+          description: External identifier of the contract.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: wallet_code
+        in: path
+        required: true
+        description: Wallet code.
+        schema:
+          type: string
+          description: Wallet code.
+          example: prepaid
+      - name: id
+        in: path
+        required: true
+        description: Wallet transaction identifier.
+        schema:
+          type: string
+          description: Wallet transaction identifier.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+    get:
+      tags:
+        - contract_wallet_transactions
+      summary: Retrieve a contract wallet transaction
+      description: Returns one transaction belonging to the wallet. Requires the product catalog to be enabled and wallet_transaction read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: findContractWalletTransaction
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletTransaction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /plans/{plan_code}/wallets/{wallet_code}/alerts:
+    parameters:
+      - name: plan_code
+        in: path
+        required: true
+        description: Catalog plan code.
+        schema:
+          type: string
+          description: Catalog plan code.
+          example: standard
+      - name: wallet_code
+        in: path
+        required: true
+        description: Wallet code.
+        schema:
+          type: string
+          description: Wallet code.
+          example: prepaid
+    get:
+      tags:
+        - plan_wallet_alerts
+      summary: List all wallet alerts
+      description: Returns the complete list, newest first, without pagination metadata. Pagination parameters are rejected. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: findAllPlanWalletAlerts
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlertsCollection'
+              example:
+                alerts:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    wallet_code: prepaid
+                    currency: USD
+                    code: low_balance
+                    name: null
+                    alert_type: balance
+                    direction: decreasing
+                    thresholds:
+                      - code: warning
+                        value: '100.0'
+                        recurring: false
+                        notify_on:
+                          - triggered
+                    created_at: '2022-04-29T08:59:51.123456Z'
+                    updated_at: '2022-04-29T08:59:51.123456Z'
+                    plan_code: standard
+                    lago_contract_id: null
+                    external_contract_id: null
+                    contract_code: null
+                    external_customer_id: null
+                    previous_value: null
+                    last_processed_at: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - plan_wallet_alerts
+      summary: Create a wallet alert
+      description: Creates an alert template, copied to new contract wallets. Only one alert per balance type is allowed. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: createPlanWalletAlert
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletAlertCreateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /plans/{plan_code}/wallets/{wallet_code}/alerts/{code}:
+    parameters:
+      - name: plan_code
+        in: path
+        required: true
+        description: Catalog plan code.
+        schema:
+          type: string
+          description: Catalog plan code.
+          example: standard
+      - name: wallet_code
+        in: path
+        required: true
+        description: Wallet code.
+        schema:
+          type: string
+          description: Wallet code.
+          example: prepaid
+      - name: code
+        in: path
+        required: true
+        description: Alert code.
+        schema:
+          type: string
+          description: Alert code.
+          example: low_balance
+    get:
+      tags:
+        - plan_wallet_alerts
+      summary: Retrieve a wallet alert
+      description: Returns the alert. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: findPlanWalletAlert
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - plan_wallet_alerts
+      summary: Update a wallet alert
+      description: PUT and PATCH accept partial updates to the name and thresholds. Sending code or alert_type is rejected. A supplied threshold list replaces the existing list. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: updatePlanWalletAlert
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletAlertUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - plan_wallet_alerts
+      summary: Update a wallet alert
+      description: PUT and PATCH accept partial updates to the name and thresholds. Sending code or alert_type is rejected. A supplied threshold list replaces the existing list. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: patchPlanWalletAlert
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletAlertUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags:
+        - plan_wallet_alerts
+      summary: Delete a wallet alert
+      description: Deletes the alert and its thresholds. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: destroyPlanWalletAlert
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /contracts/{contract_external_id}/wallets/{wallet_code}/alerts:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External identifier of the contract.
+        schema:
+          type: string
+          description: External identifier of the contract.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: wallet_code
+        in: path
+        required: true
+        description: Wallet code.
+        schema:
+          type: string
+          description: Wallet code.
+          example: prepaid
+    get:
+      tags:
+        - contract_wallet_alerts
+      summary: List all wallet alerts
+      description: Returns the complete list, newest first, without pagination metadata. Pagination parameters are rejected. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: findAllContractWalletAlerts
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlertsCollection'
+              example:
+                alerts:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    wallet_code: prepaid
+                    currency: USD
+                    code: low_balance
+                    name: null
+                    alert_type: balance
+                    direction: decreasing
+                    thresholds:
+                      - code: warning
+                        value: '100.0'
+                        recurring: false
+                        notify_on:
+                          - triggered
+                    created_at: '2022-04-29T08:59:51.123456Z'
+                    updated_at: '2022-04-29T08:59:51.123456Z'
+                    plan_code: null
+                    lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    external_contract_id: contract_123
+                    contract_code: default
+                    external_customer_id: customer_123
+                    previous_value: '500.0'
+                    last_processed_at: '2022-04-29T08:59:51.123456Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    post:
+      tags:
+        - contract_wallet_alerts
+      summary: Create a wallet alert
+      description: Creates an alert. Only one alert per balance type is allowed. The contract must be live and the wallet must not be terminated. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: createContractWalletAlert
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletAlertCreateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/wallets/{wallet_code}/alerts/{code}:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External identifier of the contract.
+        schema:
+          type: string
+          description: External identifier of the contract.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: wallet_code
+        in: path
+        required: true
+        description: Wallet code.
+        schema:
+          type: string
+          description: Wallet code.
+          example: prepaid
+      - name: code
+        in: path
+        required: true
+        description: Alert code.
+        schema:
+          type: string
+          description: Alert code.
+          example: low_balance
+    get:
+      tags:
+        - contract_wallet_alerts
+      summary: Retrieve a wallet alert
+      description: Returns the alert. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: findContractWalletAlert
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    put:
+      tags:
+        - contract_wallet_alerts
+      summary: Update a wallet alert
+      description: PUT and PATCH accept partial updates to the name and thresholds. Sending code or alert_type is rejected. A supplied threshold list replaces the existing list. The contract must be live and the wallet must not be terminated. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: updateContractWalletAlert
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletAlertUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - contract_wallet_alerts
+      summary: Update a wallet alert
+      description: PUT and PATCH accept partial updates to the name and thresholds. Sending code or alert_type is rejected. A supplied threshold list replaces the existing list. The contract must be live and the wallet must not be terminated. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: patchContractWalletAlert
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletAlertUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags:
+        - contract_wallet_alerts
+      summary: Delete a wallet alert
+      description: Deletes the alert and its thresholds. The contract must be live and the wallet must not be terminated. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method. Catalog wallets must also be enabled for the organization.
+      operationId: destroyContractWalletAlert
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogWalletAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/alerts:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External contract identifier shared by all contract versions.
+        schema:
+          type: string
+          description: External contract identifier shared by all contract versions.
+          example: contract_123
+    get:
+      tags:
+        - contract_alerts
+      summary: List all contract alerts
+      description: Returns a cursor-paginated list of alerts shared by all versions of this external contract identifier. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      operationId: findAllContractAlerts
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/after'
+        - $ref: '#/components/parameters/before'
+        - $ref: '#/components/parameters/include_total_count'
+        - $ref: '#/components/parameters/created_at_from'
+        - $ref: '#/components/parameters/created_at_to'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractAlertsPaginated'
+              example:
+                alerts:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    external_contract_id: contract_123
+                    code: usage_warning
+                    name: null
+                    alert_type: usage_amount
+                    scope: []
+                    direction: increasing
+                    thresholds:
+                      - code: warning
+                        value: '100.0'
+                        recurring: false
+                        notify_on:
+                          - triggered
+                          - resolved
+                    previous_value: '0.0'
+                    last_processed_at: null
+                    created_at: '2022-04-29T08:59:51.123456Z'
+                    updated_at: '2022-04-29T08:59:51.123456Z'
+                    deleted_at: null
+                meta:
+                  next_cursor: null
+                  prev_cursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    post:
+      tags:
+        - contract_alerts
+      summary: Create a contract alert
+      description: Creates an alert for a live contract. Requires a premium license and the contract alerts feature. Use an empty scope array to monitor all metered products for a usage_amount alert. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      operationId: createContractAlert
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractAlertCreateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/alerts/{code}:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External contract identifier shared by all contract versions.
+        schema:
+          type: string
+          description: External contract identifier shared by all contract versions.
+          example: contract_123
+      - name: code
+        in: path
+        required: true
+        description: Alert code.
+        schema:
+          type: string
+          description: Alert code.
+          example: usage_warning
+    get:
+      tags:
+        - contract_alerts
+      summary: Retrieve a contract alert
+      description: Returns an alert shared by all contract versions with the external identifier. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      operationId: findContractAlert
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - contract_alerts
+      summary: Update a contract alert
+      description: PUT and PATCH accept partial updates to name and thresholds. Sending code, alert_type or scope is rejected. Requires at least one live contract with the external identifier. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      operationId: updateContractAlert
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractAlertUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - contract_alerts
+      summary: Update a contract alert
+      description: PUT and PATCH accept partial updates to name and thresholds. Sending code, alert_type or scope is rejected. Requires at least one live contract with the external identifier. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      operationId: patchContractAlert
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractAlertUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags:
+        - contract_alerts
+      summary: Delete a contract alert
+      description: Soft-deletes the alert and deletes its thresholds. Requires the product catalog to be enabled and alert read or write permission on the API key, according to the HTTP method.
+      operationId: destroyContractAlert
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractAlert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /plans/{plan_code}/entitlements:
+    parameters:
+      - name: plan_code
+        in: path
+        required: true
+        description: Catalog plan code.
+        schema:
+          type: string
+          description: Catalog plan code.
+          example: standard
+    get:
+      tags:
+        - plan_entitlements
+      summary: List all entitlements
+      description: Returns all plan entitlements without pagination metadata. Pagination parameters are rejected on every entitlement action. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      operationId: findAllPlanEntitlements
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanEntitlementsCollection'
+              example:
+                plan_entitlements:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    plan_code: standard
+                    feature_code: analytics
+                    values:
+                      - privilege_code: seats
+                        value: 10
+                    created_at: '2022-04-29T08:59:51.123456Z'
+                    updated_at: '2022-04-29T08:59:51.123456Z'
+                    deleted_at: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - plan_entitlements
+      summary: Replace plan entitlements
+      description: Replaces the feature set. Omitted features are removed; an empty entitlements object removes every entitlement. A nonempty privilege map replaces the values for that feature; an empty feature map preserves its existing values. Pagination and expansions are rejected. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      operationId: replacePlanEntitlements
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntitlementsUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanEntitlementsCollection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - plan_entitlements
+      summary: Update entitlements
+      description: Merges the supplied feature and privilege values, preserving omitted entries. An empty entitlements object changes nothing. Pagination and expansions are rejected. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      operationId: updatePlanEntitlements
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntitlementsUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanEntitlementsCollection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /plans/{plan_code}/entitlements/{code}:
+    parameters:
+      - name: plan_code
+        in: path
+        required: true
+        description: Catalog plan code.
+        schema:
+          type: string
+          description: Catalog plan code.
+          example: standard
+      - name: code
+        in: path
+        required: true
+        description: Feature code.
+        schema:
+          type: string
+          description: Feature code.
+          example: analytics
+    get:
+      tags:
+        - plan_entitlements
+      summary: Retrieve a plan entitlement
+      description: Returns the plan entitlement. Pagination and expansions are rejected. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      operationId: findPlanEntitlement
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanEntitlement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - plan_entitlements
+      summary: Delete an entitlement
+      description: Soft-deletes the plan entitlement and returns its previous values. Pagination and expansions are rejected. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      operationId: destroyPlanEntitlement
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanEntitlement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /plans/{plan_code}/entitlements/{code}/privileges/{privilege_code}:
+    parameters:
+      - name: plan_code
+        in: path
+        required: true
+        description: Catalog plan code.
+        schema:
+          type: string
+          description: Catalog plan code.
+          example: standard
+      - name: code
+        in: path
+        required: true
+        description: Feature code.
+        schema:
+          type: string
+          description: Feature code.
+          example: analytics
+      - name: privilege_code
+        in: path
+        required: true
+        description: Privilege code.
+        schema:
+          type: string
+          description: Privilege code.
+          example: seats
+    delete:
+      tags:
+        - plan_entitlements
+      summary: Delete an entitlement privilege
+      description: Removes one privilege value and returns the entitlement with its remaining values. Pagination and expansions are rejected. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      operationId: destroyPlanEntitlementPrivilege
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanEntitlement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /contracts/{contract_external_id}/entitlements:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External identifier of the contract.
+        schema:
+          type: string
+          description: External identifier of the contract.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+    get:
+      tags:
+        - contract_entitlements
+      summary: List all entitlements
+      description: Returns all effective contract entitlements without pagination metadata. Pagination parameters are rejected on every entitlement action. Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
+      operationId: findAllContractEntitlements
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEntitlementsCollection'
+              example:
+                entitlements:
+                  - lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    feature_code: analytics
+                    source: plan
+                    values:
+                      - privilege_code: seats
+                        value: 20
+                        plan_value: 10
+                        source: contract
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - contract_entitlements
+      summary: Update entitlements
+      description: Merges the supplied feature and privilege values, preserving omitted entries. Only live contracts (draft, pending or active) can be edited. Values equal to the plan value remove the corresponding contract override. An empty entitlements object changes nothing. Pagination and expansions are rejected. Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
+      operationId: updateContractEntitlements
+      requestBody:
+        required: true
+        description: Request payload
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntitlementsUpdateInput'
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEntitlementsCollection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/entitlements/{code}:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External identifier of the contract.
+        schema:
+          type: string
+          description: External identifier of the contract.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: code
+        in: path
+        required: true
+        description: Feature code.
+        schema:
+          type: string
+          description: Feature code.
+          example: analytics
+    delete:
+      tags:
+        - contract_entitlements
+      summary: Delete an entitlement
+      description: Removes the effective feature from the contract and returns the entitlement as it applied before removal. Only live contracts can be edited. Pagination and expansions are rejected. Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
+      operationId: destroyContractEntitlement
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEntitlement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/entitlements/{code}/privileges/{privilege_code}:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: External identifier of the contract.
+        schema:
+          type: string
+          description: External identifier of the contract.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: code
+        in: path
+        required: true
+        description: Feature code.
+        schema:
+          type: string
+          description: Feature code.
+          example: analytics
+      - name: privilege_code
+        in: path
+        required: true
+        description: Privilege code.
+        schema:
+          type: string
+          description: Privilege code.
+          example: seats
+    delete:
+      tags:
+        - contract_entitlements
+      summary: Delete an entitlement privilege
+      description: Removes one privilege value and returns the entitlement with its remaining values. Only live contracts can be edited. Pagination and expansions are rejected. Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
+      operationId: destroyContractEntitlementPrivilege
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Successful response
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEntitlement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 components:
   securitySchemes:
     bearerAuth:
@@ -8063,6 +10340,7 @@ components:
             - unique_count_agg
             - weighted_sum_agg
             - latest_agg
+            - custom_agg
         weighted_interval:
           type:
             - string
@@ -9795,6 +12073,7 @@ components:
         - created_at
         - updated_at
         - deleted_at
+        - billing_scope
       properties:
         lago_id:
           type: string
@@ -9860,6 +12139,13 @@ components:
           description: UTC deletion timestamp, with microsecond precision. Null until deletion.
           example: null
           format: date-time
+        billing_scope:
+          type: string
+          description: Groups priced segments within a billing cycle or bills each segment separately. Defaults to cycle.
+          example: cycle
+          enum:
+            - cycle
+            - segment
     ContractAppliedRateCardsPaginated:
       type: object
       description: applied rate cards list.
@@ -9909,6 +12195,14 @@ components:
           description: Billing anchor for this applied card. Defaults to the contract anchor.
           example: null
           format: date
+        billing_scope:
+          type: string
+          description: Groups priced segments within a billing cycle or bills each segment separately. Defaults to cycle.
+          example: cycle
+          enum:
+            - cycle
+            - segment
+          default: cycle
     ContractAppliedRateCardCreateInput:
       type: object
       description: Create applied rate card.
@@ -9951,6 +12245,13 @@ components:
               description: Billing anchor for this applied card. Null is rejected. Omit the field to keep the current anchor.
               example: '2022-04-29'
               format: date
+            billing_scope:
+              type: string
+              description: Groups priced segments within a billing cycle or bills each segment separately. Defaults to cycle.
+              example: cycle
+              enum:
+                - cycle
+                - segment
     ContractRatePhasesCollection:
       type: object
       description: rate phases list.
@@ -10675,6 +12976,58 @@ components:
                     type: string
                     description: Section code.
                     example: legal_terms
+    RateCardUsageSegmentObject:
+      type: object
+      description: Usage and pricing for one segment of an applied rate card billing window.
+      required:
+        - rate_model
+        - rate_properties
+        - units
+        - events_count
+        - amount_cents
+        - from_datetime
+        - to_datetime
+      properties:
+        rate_model:
+          type: string
+          description: Pricing model. Fixed products support standard, graduated and volume. Volume cannot be billed in advance; dynamic requires a sum metric. Proration and aggregation can impose further restrictions.
+          example: standard
+          enum:
+            - standard
+            - graduated
+            - package
+            - percentage
+            - volume
+            - graduated_percentage
+            - custom
+            - dynamic
+        rate_properties:
+          type: object
+          description: Effective pricing properties used by billing.
+          additionalProperties: true
+        units:
+          type: string
+          description: Quantity billed. Sent as a decimal string.
+          example: '1.5'
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+        events_count:
+          type: integer
+          description: Number of matching events.
+          example: 42
+        amount_cents:
+          type: integer
+          description: Amount excluding tax, in cents.
+          example: 1000
+        from_datetime:
+          type: string
+          description: Start of the billing window.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        to_datetime:
+          type: string
+          description: End of the billing window.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
     RateCardUsageObject:
       type: object
       description: Usage in one applied rate card billing window.
@@ -10694,13 +13047,12 @@ components:
         - rate_phase_code
         - rate_phase_name
         - rate_source
-        - rate_model
-        - rate_properties
         - units
         - events_count
         - amount_cents
         - from_datetime
         - to_datetime
+        - segments
       properties:
         rate_card_code:
           type: string
@@ -10785,23 +13137,6 @@ components:
           enum:
             - rate
             - phase_override
-        rate_model:
-          type: string
-          description: Pricing model. Fixed products support standard, graduated and volume. Volume cannot be billed in advance; dynamic requires a sum metric. Proration and aggregation can impose further restrictions.
-          example: standard
-          enum:
-            - standard
-            - graduated
-            - package
-            - percentage
-            - volume
-            - graduated_percentage
-            - custom
-            - dynamic
-        rate_properties:
-          type: object
-          description: Effective pricing properties used by billing.
-          additionalProperties: true
         units:
           type: string
           description: Quantity billed. Sent as a decimal string.
@@ -10825,6 +13160,11 @@ components:
           description: End of the billing window.
           example: '2022-04-29T08:59:51.123456Z'
           format: date-time
+        segments:
+          type: array
+          description: Pricing segments contributing to the totals for this billing window.
+          items:
+            $ref: '#/components/schemas/RateCardUsageSegmentObject'
     ContractUsageObject:
       type: object
       description: Current usage across the contract open billing windows. This is not a preview of one invoice.
@@ -11041,6 +13381,7 @@ components:
             - credit
             - one_off
             - progressive_billing
+            - credit_purchase
         status:
           type: string
           description: Invoice lifecycle status.
@@ -11265,6 +13606,9 @@ components:
         - created_at
         - updated_at
         - deleted_at
+        - lago_wallet_id
+        - wallet_code
+        - lago_wallet_transaction_id
       properties:
         lago_id:
           type: string
@@ -11280,10 +13624,11 @@ components:
           format: uuid
         fee_type:
           type: string
-          description: Fee type. Only product fees are available from these endpoints.
+          description: Product fee or wallet credit purchase fee. The fees endpoints return product fees; invoice fee expansions can also include credit purchases.
           example: product
           enum:
             - product
+            - credit_purchase
         lago_customer_id:
           type:
             - string
@@ -11608,6 +13953,26 @@ components:
             - $ref: '#/components/schemas/CustomerObject'
             - type: 'null'
           description: Present only with expands[]=customer.
+        lago_wallet_id:
+          type:
+            - string
+            - 'null'
+          description: Identifier of the wallet funded by a credit purchase, or null for a product fee.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        wallet_code:
+          type:
+            - string
+            - 'null'
+          description: Code of the wallet funded by a credit purchase, or null for a product fee.
+          example: prepaid
+        lago_wallet_transaction_id:
+          type:
+            - string
+            - 'null'
+          description: Identifier of the credit purchase wallet transaction, or null for a product fee.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
     InvoiceAppliedTaxObject:
       type: object
       description: Invoice Applied Tax.
@@ -13062,6 +15427,7 @@ components:
             - xero
             - hubspot
             - salesforce
+            - quickbooks
             - null
         integration_code:
           type:
@@ -14896,6 +17262,12 @@ components:
         - wallet_transaction.created
         - wallet_transaction.updated
         - wallet_transaction.payment_failure
+        - plan_entitlement.created
+        - plan_entitlement.updated
+        - plan_entitlement.deleted
+        - contract_entitlement.created
+        - contract_entitlement.updated
+        - contract_entitlement.deleted
     WebhookEndpointSigningKeyObject:
       type: object
       description: Webhook endpoint signing key.
@@ -14952,6 +17324,8 @@ components:
           description: Webhook signature algorithm.
           example: standard_webhooks
           enum:
+            - jwt
+            - hmac
             - standard_webhooks
         event_types:
           type:
@@ -15051,6 +17425,2141 @@ components:
       properties:
         webhook_endpoint:
           $ref: '#/components/schemas/WebhookEndpointBaseInput'
+    FeaturePrivilegeObject:
+      type: object
+      description: Privilege defined by a feature.
+      required:
+        - lago_id
+        - feature_code
+        - code
+        - name
+        - value_type
+        - select_options
+        - created_at
+        - updated_at
+        - deleted_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique identifier created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        feature_code:
+          type: string
+          description: Code of the feature.
+          example: analytics
+        code:
+          type: string
+          description: Privilege code.
+          example: seats
+        name:
+          type:
+            - string
+            - 'null'
+          description: Privilege name.
+          example: Seats
+        value_type:
+          type: string
+          description: Type of entitlement values.
+          example: integer
+          enum:
+            - integer
+            - string
+            - boolean
+            - select
+        select_options:
+          type:
+            - array
+            - 'null'
+          description: Allowed values for a select privilege, or null for other types.
+          items:
+            type: string
+            description: Allowed value.
+            example: premium
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          description: UTC deletion timestamp, or null until deletion.
+          example: null
+          format: date-time
+    FeatureObject:
+      type: object
+      description: Feature in the product catalog.
+      required:
+        - lago_id
+        - code
+        - name
+        - description
+        - created_at
+        - updated_at
+        - deleted_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique identifier created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        code:
+          type: string
+          description: Feature code.
+          example: analytics
+        name:
+          type:
+            - string
+            - 'null'
+          description: Feature name.
+          example: Analytics
+        description:
+          type:
+            - string
+            - 'null'
+          description: Feature description.
+          example: Analytics access.
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          description: UTC deletion timestamp, or null until deletion.
+          example: null
+          format: date-time
+        privileges:
+          type: array
+          description: Privileges of the feature. Present only with expands[]=privileges on retrieval or creation.
+          items:
+            $ref: '#/components/schemas/FeaturePrivilegeObject'
+    FeaturesPaginated:
+      type: object
+      description: FeaturesPaginated response.
+      required:
+        - features
+        - meta
+      properties:
+        features:
+          type: array
+          description: Records in this response.
+          items:
+            $ref: '#/components/schemas/FeatureObject'
+        meta:
+          $ref: '#/components/schemas/CursorPaginationMeta'
+    FeaturePrivilegeBaseInput:
+      type: object
+      description: Attributes of a new feature privilege.
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: Unique privilege code within the feature.
+          example: seats
+          maxLength: 255
+        name:
+          type:
+            - string
+            - 'null'
+          description: Privilege name.
+          example: Seats
+          maxLength: 255
+        value_type:
+          type:
+            - string
+            - 'null'
+          description: Type of entitlement values. Omitted or null defaults to string.
+          example: string
+          enum:
+            - integer
+            - string
+            - boolean
+            - select
+            - null
+          default: string
+        select_options:
+          type:
+            - array
+            - 'null'
+          description: Allowed string values. Required and nonempty for a select privilege; ignored for other types.
+          items:
+            type: string
+            description: Allowed value.
+            example: premium
+      allOf:
+        - if:
+            properties:
+              value_type:
+                const: select
+            required:
+              - value_type
+          then:
+            required:
+              - select_options
+            properties:
+              select_options:
+                type: array
+                minItems: 1
+                items:
+                  type: string
+                  description: Allowed value.
+                  example: premium
+    FeatureCreateInput:
+      type: object
+      description: Request payload.
+      required:
+        - feature
+      properties:
+        feature:
+          type: object
+          description: Resource attributes.
+          required:
+            - code
+          properties:
+            code:
+              type: string
+              description: Unique feature code within the organization.
+              example: analytics
+              maxLength: 255
+            name:
+              type:
+                - string
+                - 'null'
+              description: Feature name.
+              example: Analytics
+              maxLength: 255
+            description:
+              type:
+                - string
+                - 'null'
+              description: Feature description.
+              example: Analytics access.
+              maxLength: 600
+            privileges:
+              type:
+                - array
+                - 'null'
+              description: Initial privileges. At most 50 privileges are allowed.
+              items:
+                $ref: '#/components/schemas/FeaturePrivilegeBaseInput'
+              maxItems: 50
+    Feature:
+      type: object
+      description: Feature response.
+      required:
+        - feature
+      properties:
+        feature:
+          $ref: '#/components/schemas/FeatureObject'
+    FeatureUpdateInput:
+      type: object
+      description: Request payload.
+      required:
+        - feature
+      properties:
+        feature:
+          type: object
+          description: Resource attributes.
+          properties:
+            name:
+              type:
+                - string
+                - 'null'
+              description: Feature name.
+              example: Analytics
+              maxLength: 255
+            description:
+              type:
+                - string
+                - 'null'
+              description: Feature description.
+              example: Analytics access.
+              maxLength: 600
+          minProperties: 1
+    FeaturePrivilegesCollection:
+      type: object
+      description: FeaturePrivilegesCollection response.
+      required:
+        - privileges
+      properties:
+        privileges:
+          type: array
+          description: Records in this response.
+          items:
+            $ref: '#/components/schemas/FeaturePrivilegeObject'
+    FeaturePrivilegeCreateInput:
+      type: object
+      description: Request payload.
+      required:
+        - privilege
+      properties:
+        privilege:
+          $ref: '#/components/schemas/FeaturePrivilegeBaseInput'
+    FeaturePrivilege:
+      type: object
+      description: FeaturePrivilege response.
+      required:
+        - privilege
+      properties:
+        privilege:
+          $ref: '#/components/schemas/FeaturePrivilegeObject'
+    FeaturePrivilegeUpdateInput:
+      type: object
+      description: Request payload.
+      required:
+        - privilege
+      properties:
+        privilege:
+          type: object
+          description: Resource attributes.
+          properties:
+            name:
+              type:
+                - string
+                - 'null'
+              description: Privilege name.
+              example: Seats
+              maxLength: 255
+            select_options:
+              type:
+                - array
+                - 'null'
+              description: Complete list of allowed values for a select privilege. Existing options cannot be removed. Ignored for other privilege types.
+              items:
+                type: string
+                description: Allowed value.
+                example: premium
+          minProperties: 1
+    CatalogWalletSelectorObject:
+      description: Selector identifying fees that a wallet can pay.
+      oneOf:
+        - type: object
+          required:
+            - type
+            - code
+          properties:
+            type:
+              type: string
+              enum:
+                - fee_type
+              description: Selector type.
+              example: fee_type
+            code:
+              type: string
+              description: Target code. A fee_type selector accepts fixed or metered.
+              example: metered
+              enum:
+                - fixed
+                - metered
+        - type: object
+          required:
+            - type
+            - code
+          properties:
+            type:
+              type: string
+              enum:
+                - product_category
+              description: Selector type.
+              example: product_category
+            code:
+              type: string
+              description: Target code. A fee_type selector accepts fixed or metered.
+              example: metered
+        - type: object
+          required:
+            - type
+            - code
+            - with_product_filters
+          properties:
+            type:
+              type: string
+              enum:
+                - product
+              description: Selector type.
+              example: product
+            code:
+              type: string
+              description: Target code. A fee_type selector accepts fixed or metered.
+              example: metered
+            with_product_filters:
+              type: boolean
+              description: Whether product filter fees are included.
+              example: false
+        - type: object
+          required:
+            - type
+            - code
+            - product_code
+          properties:
+            type:
+              type: string
+              enum:
+                - product_filters
+              description: Selector type.
+              example: product_filters
+            code:
+              type: string
+              description: Target code. A fee_type selector accepts fixed or metered.
+              example: metered
+            product_code:
+              type: string
+              description: Parent product code. Required for product_filters selectors.
+              example: api_requests
+    CatalogWalletAppliesToObject:
+      type: object
+      description: Fee selectors attached to the wallet.
+      required:
+        - include
+      properties:
+        include:
+          type: array
+          description: Fee selectors included in the wallet scope. An empty list allows every fee.
+          items:
+            $ref: '#/components/schemas/CatalogWalletSelectorObject'
+    PlanWalletObject:
+      type: object
+      description: Wallet template attached to a plan.
+      required:
+        - lago_id
+        - plan_code
+        - code
+        - name
+        - invoice_display_name
+        - currency
+        - tax_application
+        - priority
+        - top_up_min_amount_cents
+        - top_up_max_amount_cents
+        - applies_to
+        - created_at
+        - updated_at
+        - deleted_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique identifier created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        plan_code:
+          type: string
+          description: Code of the catalog plan.
+          example: standard
+        code:
+          type: string
+          description: Wallet code, unique within its plan or contract.
+          example: prepaid
+        name:
+          type:
+            - string
+            - 'null'
+          description: Wallet name.
+          example: Prepaid credits
+        invoice_display_name:
+          type:
+            - string
+            - 'null'
+          description: Wallet name displayed on invoices.
+          example: Prepaid credits
+        currency:
+          type: string
+          description: Currency as an ISO 4217 code. Must match the plan or contract currency.
+          example: USD
+          pattern: ^[A-Z]{3}$
+        tax_application:
+          type: string
+          description: Whether tax applies when credits are purchased or consumed.
+          example: tax_on_consumption
+          enum:
+            - tax_on_consumption
+            - tax_on_purchase
+          default: tax_on_consumption
+        priority:
+          type: integer
+          description: Spending priority, from 1 (highest) to 50 (lowest).
+          example: 50
+          minimum: 1
+          maximum: 50
+          default: 50
+        top_up_min_amount_cents:
+          type:
+            - integer
+            - 'null'
+          description: Minimum top-up amount in cents, or null for no minimum.
+          example: 100
+          minimum: 0
+        top_up_max_amount_cents:
+          type:
+            - integer
+            - 'null'
+          description: Maximum top-up amount in cents, or null for no maximum. Must be at least the minimum when both are set.
+          example: 10000
+          minimum: 0
+        applies_to:
+          $ref: '#/components/schemas/CatalogWalletAppliesToObject'
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          description: UTC deletion timestamp, or null until deletion.
+          example: null
+          format: date-time
+        taxes:
+          type: array
+          description: Taxes attached to the wallet. Present only with expands[]=taxes on retrieval.
+          items:
+            $ref: '#/components/schemas/TaxObject'
+        metadata:
+          type:
+            - object
+            - 'null'
+          description: Wallet metadata. Present only with expands[]=metadata on retrieval.
+          additionalProperties: true
+    PlanWalletsPaginated:
+      type: object
+      description: PlanWalletsPaginated response.
+      required:
+        - plan_wallets
+        - meta
+      properties:
+        plan_wallets:
+          type: array
+          description: Records in this response.
+          items:
+            $ref: '#/components/schemas/PlanWalletObject'
+        meta:
+          $ref: '#/components/schemas/CursorPaginationMeta'
+    CatalogWalletSelectorInput:
+      type: object
+      description: Selector identifying fees that a wallet can pay. product_filters requires product_code; only product selectors can enable with_product_filters.
+      required:
+        - type
+        - code
+      properties:
+        type:
+          type: string
+          description: Selector type.
+          example: fee_type
+          enum:
+            - fee_type
+            - product_category
+            - product
+            - product_filters
+        code:
+          type: string
+          description: Target code. A fee_type selector accepts fixed or metered.
+          example: metered
+        product_code:
+          type: string
+          description: Parent product code. Required for product_filters selectors.
+          example: api_requests
+        with_product_filters:
+          type:
+            - boolean
+            - 'null'
+          description: Includes the product filter fees as well as default product fees. Only product selectors accept true.
+          example: false
+          default: false
+      allOf:
+        - if:
+            properties:
+              type:
+                const: product_filters
+            required:
+              - type
+          then:
+            required:
+              - product_code
+        - if:
+            properties:
+              type:
+                enum:
+                  - fee_type
+                  - product_category
+                  - product_filters
+            required:
+              - type
+          then:
+            properties:
+              with_product_filters:
+                enum:
+                  - false
+                  - null
+        - if:
+            properties:
+              type:
+                const: fee_type
+            required:
+              - type
+          then:
+            properties:
+              code:
+                enum:
+                  - fixed
+                  - metered
+    CatalogWalletAppliesToInput:
+      type: object
+      description: Fee selectors. Omitted include is an empty list. An empty list allows every fee. Exclusion selectors are not supported.
+      properties:
+        include:
+          type:
+            - array
+            - 'null'
+          description: Fee selectors included in the wallet scope. Omitted or null is an empty list and allows every fee.
+          items:
+            $ref: '#/components/schemas/CatalogWalletSelectorInput'
+      not:
+        required:
+          - exclude
+    PlanWalletCreateInput:
+      type: object
+      description: Request payload.
+      required:
+        - plan_wallet
+      properties:
+        plan_wallet:
+          type: object
+          description: Resource attributes.
+          required:
+            - code
+            - currency
+          properties:
+            code:
+              type: string
+              description: Wallet code, unique within its plan or contract.
+              example: prepaid
+              pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+            name:
+              type:
+                - string
+                - 'null'
+              description: Wallet name.
+              example: Prepaid credits
+            invoice_display_name:
+              type:
+                - string
+                - 'null'
+              description: Wallet name displayed on invoices.
+              example: Prepaid credits
+            currency:
+              type: string
+              description: Currency as an ISO 4217 code. Must match the plan or contract currency.
+              example: USD
+              pattern: ^[A-Z]{3}$
+            tax_application:
+              type:
+                - string
+                - 'null'
+              description: Whether tax applies when credits are purchased or consumed. Omitted or null defaults to tax_on_consumption.
+              example: tax_on_consumption
+              enum:
+                - tax_on_consumption
+                - tax_on_purchase
+                - null
+              default: tax_on_consumption
+            priority:
+              type:
+                - integer
+                - 'null'
+              description: Spending priority, from 1 (highest) to 50 (lowest). Omitted or null defaults to 50.
+              example: 50
+              minimum: 1
+              maximum: 50
+              default: 50
+            top_up_min_amount_cents:
+              type:
+                - integer
+                - 'null'
+              description: Minimum top-up amount in cents, or null for no minimum.
+              example: 100
+              minimum: 0
+            top_up_max_amount_cents:
+              type:
+                - integer
+                - 'null'
+              description: Maximum top-up amount in cents, or null for no maximum. Must be at least the minimum when both are set.
+              example: 10000
+              minimum: 0
+            tax_codes:
+              type:
+                - array
+                - 'null'
+              description: Complete set of tax codes. An empty array clears the taxes; null or omission preserves them.
+              items:
+                type: string
+                description: Tax code.
+                example: vat
+            applies_to:
+              anyOf:
+                - $ref: '#/components/schemas/CatalogWalletAppliesToInput'
+                - type: 'null'
+              description: Complete fee selector set. An empty object or empty include list clears selectors and allows every fee. Null or omission preserves existing selectors.
+            metadata:
+              type:
+                - object
+                - 'null'
+              description: Metadata keys and values. Replaces existing metadata; null clears it. Omission preserves it.
+              additionalProperties:
+                type:
+                  - string
+                  - 'null'
+                description: Metadata value.
+                example: example
+                maxLength: 255
+              maxProperties: 50
+              example:
+                reference: example
+              propertyNames:
+                maxLength: 100
+    PlanWallet:
+      type: object
+      description: PlanWallet response.
+      required:
+        - plan_wallet
+      properties:
+        plan_wallet:
+          $ref: '#/components/schemas/PlanWalletObject'
+    PlanWalletUpdateInput:
+      type: object
+      description: Request payload.
+      required:
+        - plan_wallet
+      properties:
+        plan_wallet:
+          type: object
+          description: Resource attributes.
+          properties:
+            code:
+              type: string
+              description: Wallet code, unique within its plan or contract.
+              example: prepaid
+              pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+            name:
+              type:
+                - string
+                - 'null'
+              description: Wallet name.
+              example: Prepaid credits
+            invoice_display_name:
+              type:
+                - string
+                - 'null'
+              description: Wallet name displayed on invoices.
+              example: Prepaid credits
+            currency:
+              type: string
+              description: Currency as an ISO 4217 code. Must match the plan or contract currency.
+              example: USD
+              pattern: ^[A-Z]{3}$
+            tax_application:
+              type: string
+              description: Whether tax applies when credits are purchased or consumed.
+              example: tax_on_consumption
+              enum:
+                - tax_on_consumption
+                - tax_on_purchase
+              default: tax_on_consumption
+            priority:
+              type: integer
+              description: Spending priority, from 1 (highest) to 50 (lowest).
+              example: 50
+              minimum: 1
+              maximum: 50
+              default: 50
+            top_up_min_amount_cents:
+              type:
+                - integer
+                - 'null'
+              description: Minimum top-up amount in cents, or null for no minimum.
+              example: 100
+              minimum: 0
+            top_up_max_amount_cents:
+              type:
+                - integer
+                - 'null'
+              description: Maximum top-up amount in cents, or null for no maximum. Must be at least the minimum when both are set.
+              example: 10000
+              minimum: 0
+            tax_codes:
+              type:
+                - array
+                - 'null'
+              description: Complete set of tax codes. An empty array clears the taxes; null or omission preserves them.
+              items:
+                type: string
+                description: Tax code.
+                example: vat
+            applies_to:
+              anyOf:
+                - $ref: '#/components/schemas/CatalogWalletAppliesToInput'
+                - type: 'null'
+              description: Complete fee selector set. An empty object or empty include list clears selectors and allows every fee. Null or omission preserves existing selectors.
+            metadata:
+              type:
+                - object
+                - 'null'
+              description: Metadata keys and values. Replaces existing metadata; null clears it. Omission preserves it.
+              additionalProperties:
+                type:
+                  - string
+                  - 'null'
+                description: Metadata value.
+                example: example
+                maxLength: 255
+              maxProperties: 50
+              example:
+                reference: example
+              propertyNames:
+                maxLength: 100
+          minProperties: 1
+    ContractWalletObject:
+      type: object
+      description: Wallet attached to a contract.
+      required:
+        - lago_id
+        - lago_contract_id
+        - external_contract_id
+        - contract_code
+        - external_customer_id
+        - code
+        - name
+        - invoice_display_name
+        - currency
+        - tax_application
+        - priority
+        - top_up_min_amount_cents
+        - top_up_max_amount_cents
+        - applies_to
+        - balance_cents
+        - ongoing_balance_cents
+        - last_ongoing_balance_sync_at
+        - terminated_at
+        - created_at
+        - updated_at
+        - deleted_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique identifier created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        lago_contract_id:
+          type: string
+          description: Identifier of the contract.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        external_contract_id:
+          type: string
+          description: External identifier of the contract.
+          example: contract_123
+        contract_code:
+          type:
+            - string
+            - 'null'
+          description: Code of the contract.
+          example: default
+        external_customer_id:
+          type: string
+          description: External identifier of the customer.
+          example: customer_123
+        code:
+          type: string
+          description: Wallet code, unique within its plan or contract.
+          example: prepaid
+        name:
+          type:
+            - string
+            - 'null'
+          description: Wallet name.
+          example: Prepaid credits
+        invoice_display_name:
+          type:
+            - string
+            - 'null'
+          description: Wallet name displayed on invoices.
+          example: Prepaid credits
+        currency:
+          type: string
+          description: Currency as an ISO 4217 code. Must match the plan or contract currency.
+          example: USD
+          pattern: ^[A-Z]{3}$
+        tax_application:
+          type: string
+          description: Whether tax applies when credits are purchased or consumed.
+          example: tax_on_consumption
+          enum:
+            - tax_on_consumption
+            - tax_on_purchase
+          default: tax_on_consumption
+        priority:
+          type: integer
+          description: Spending priority, from 1 (highest) to 50 (lowest).
+          example: 50
+          minimum: 1
+          maximum: 50
+          default: 50
+        top_up_min_amount_cents:
+          type:
+            - integer
+            - 'null'
+          description: Minimum top-up amount in cents, or null for no minimum.
+          example: 100
+          minimum: 0
+        top_up_max_amount_cents:
+          type:
+            - integer
+            - 'null'
+          description: Maximum top-up amount in cents, or null for no maximum. Must be at least the minimum when both are set.
+          example: 10000
+          minimum: 0
+        applies_to:
+          $ref: '#/components/schemas/CatalogWalletAppliesToObject'
+        balance_cents:
+          type: integer
+          description: Available wallet balance in cents.
+          example: 1000
+        ongoing_balance_cents:
+          type: integer
+          description: Wallet balance after ongoing usage, in cents.
+          example: 900
+        last_ongoing_balance_sync_at:
+          type:
+            - string
+            - 'null'
+          description: Time of the last ongoing balance update, or null before the first update.
+          example: null
+          format: date-time
+        terminated_at:
+          type:
+            - string
+            - 'null'
+          description: Wallet termination timestamp, or null before termination.
+          example: null
+          format: date-time
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          description: UTC deletion timestamp, or null until deletion.
+          example: null
+          format: date-time
+        taxes:
+          type: array
+          description: Taxes attached to the wallet. Present only with expands[]=taxes on retrieval.
+          items:
+            $ref: '#/components/schemas/TaxObject'
+        metadata:
+          type:
+            - object
+            - 'null'
+          description: Wallet metadata. Present only with expands[]=metadata on retrieval.
+          additionalProperties: true
+    ContractWalletsPaginated:
+      type: object
+      description: ContractWalletsPaginated response.
+      required:
+        - contract_wallets
+        - meta
+      properties:
+        contract_wallets:
+          type: array
+          description: Records in this response.
+          items:
+            $ref: '#/components/schemas/ContractWalletObject'
+        meta:
+          $ref: '#/components/schemas/CursorPaginationMeta'
+    ContractWalletCreateInput:
+      type: object
+      description: Request payload.
+      required:
+        - contract_wallet
+      properties:
+        contract_wallet:
+          type: object
+          description: Resource attributes.
+          required:
+            - code
+            - currency
+          properties:
+            code:
+              type: string
+              description: Wallet code, unique within its plan or contract.
+              example: prepaid
+              pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+            name:
+              type:
+                - string
+                - 'null'
+              description: Wallet name.
+              example: Prepaid credits
+            invoice_display_name:
+              type:
+                - string
+                - 'null'
+              description: Wallet name displayed on invoices.
+              example: Prepaid credits
+            currency:
+              type: string
+              description: Currency as an ISO 4217 code. Must match the plan or contract currency.
+              example: USD
+              pattern: ^[A-Z]{3}$
+            tax_application:
+              type:
+                - string
+                - 'null'
+              description: Whether tax applies when credits are purchased or consumed. Omitted or null defaults to tax_on_consumption.
+              example: tax_on_consumption
+              enum:
+                - tax_on_consumption
+                - tax_on_purchase
+                - null
+              default: tax_on_consumption
+            priority:
+              type:
+                - integer
+                - 'null'
+              description: Spending priority, from 1 (highest) to 50 (lowest). Omitted or null defaults to 50.
+              example: 50
+              minimum: 1
+              maximum: 50
+              default: 50
+            top_up_min_amount_cents:
+              type:
+                - integer
+                - 'null'
+              description: Minimum top-up amount in cents, or null for no minimum.
+              example: 100
+              minimum: 0
+            top_up_max_amount_cents:
+              type:
+                - integer
+                - 'null'
+              description: Maximum top-up amount in cents, or null for no maximum. Must be at least the minimum when both are set.
+              example: 10000
+              minimum: 0
+            tax_codes:
+              type:
+                - array
+                - 'null'
+              description: Complete set of tax codes. An empty array clears the taxes; null or omission preserves them.
+              items:
+                type: string
+                description: Tax code.
+                example: vat
+            applies_to:
+              anyOf:
+                - $ref: '#/components/schemas/CatalogWalletAppliesToInput'
+                - type: 'null'
+              description: Complete fee selector set. An empty object or empty include list clears selectors and allows every fee. Null or omission preserves existing selectors.
+            metadata:
+              type:
+                - object
+                - 'null'
+              description: Metadata keys and values. Replaces existing metadata; null clears it. Omission preserves it.
+              additionalProperties:
+                type:
+                  - string
+                  - 'null'
+                description: Metadata value.
+                example: example
+                maxLength: 255
+              maxProperties: 50
+              example:
+                reference: example
+              propertyNames:
+                maxLength: 100
+    ContractWallet:
+      type: object
+      description: ContractWallet response.
+      required:
+        - contract_wallet
+      properties:
+        contract_wallet:
+          $ref: '#/components/schemas/ContractWalletObject'
+    ContractWalletUpdateInput:
+      type: object
+      description: Request payload.
+      required:
+        - contract_wallet
+      properties:
+        contract_wallet:
+          type: object
+          description: Resource attributes.
+          properties:
+            code:
+              type: string
+              description: Wallet code, unique within its plan or contract. Cannot be changed after creation.
+              example: prepaid
+              pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+            name:
+              type:
+                - string
+                - 'null'
+              description: Wallet name.
+              example: Prepaid credits
+            invoice_display_name:
+              type:
+                - string
+                - 'null'
+              description: Wallet name displayed on invoices.
+              example: Prepaid credits
+            currency:
+              type: string
+              description: Currency as an ISO 4217 code. Must match the plan or contract currency. Cannot be changed after creation.
+              example: USD
+              pattern: ^[A-Z]{3}$
+            tax_application:
+              type: string
+              description: Whether tax applies when credits are purchased or consumed. Cannot be changed after creation.
+              example: tax_on_consumption
+              enum:
+                - tax_on_consumption
+                - tax_on_purchase
+              default: tax_on_consumption
+            priority:
+              type: integer
+              description: Spending priority, from 1 (highest) to 50 (lowest).
+              example: 50
+              minimum: 1
+              maximum: 50
+              default: 50
+            top_up_min_amount_cents:
+              type:
+                - integer
+                - 'null'
+              description: Minimum top-up amount in cents, or null for no minimum.
+              example: 100
+              minimum: 0
+            top_up_max_amount_cents:
+              type:
+                - integer
+                - 'null'
+              description: Maximum top-up amount in cents, or null for no maximum. Must be at least the minimum when both are set.
+              example: 10000
+              minimum: 0
+            tax_codes:
+              type:
+                - array
+                - 'null'
+              description: Complete set of tax codes. An empty array clears the taxes; null or omission preserves them.
+              items:
+                type: string
+                description: Tax code.
+                example: vat
+            applies_to:
+              anyOf:
+                - $ref: '#/components/schemas/CatalogWalletAppliesToInput'
+                - type: 'null'
+              description: Complete fee selector set. An empty object or empty include list clears selectors and allows every fee. Null or omission preserves existing selectors.
+            metadata:
+              type:
+                - object
+                - 'null'
+              description: Metadata keys and values. Replaces existing metadata; null clears it. Omission preserves it.
+              additionalProperties:
+                type:
+                  - string
+                  - 'null'
+                description: Metadata value.
+                example: example
+                maxLength: 255
+              maxProperties: 50
+              example:
+                reference: example
+              propertyNames:
+                maxLength: 100
+          minProperties: 1
+    ContractWalletTransactionObject:
+      type: object
+      description: Transaction of a contract wallet.
+      required:
+        - lago_id
+        - lago_wallet_id
+        - wallet_code
+        - lago_invoice_id
+        - lago_credit_allocation_id
+        - credit_allocation_code
+        - direction
+        - status
+        - reason
+        - allocation_type
+        - currency
+        - purchase_amount_cents
+        - credit_amount_cents
+        - remaining_credit_amount_cents
+        - priority
+        - settled_at
+        - failed_at
+        - created_at
+        - updated_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique identifier created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        lago_wallet_id:
+          type: string
+          description: Identifier of the wallet.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        wallet_code:
+          type: string
+          description: Wallet code.
+          example: prepaid
+        lago_invoice_id:
+          type:
+            - string
+            - 'null'
+          description: Related invoice identifier, or null.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        lago_credit_allocation_id:
+          type:
+            - string
+            - 'null'
+          description: Credit allocation identifier, or null for transactions not created by an allocation.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        credit_allocation_code:
+          type:
+            - string
+            - 'null'
+          description: Credit allocation code, or null.
+          example: monthly
+        direction:
+          type: string
+          description: Transaction direction.
+          example: inbound
+          enum:
+            - inbound
+            - outbound
+        status:
+          type: string
+          description: Transaction status.
+          example: settled
+          enum:
+            - pending
+            - settled
+            - failed
+        reason:
+          type: string
+          description: Reason for the transaction.
+          example: top_up
+          enum:
+            - top_up
+            - credit_allocation
+            - invoice_void
+            - invoice_application
+            - void
+        allocation_type:
+          type:
+            - string
+            - 'null'
+          description: Trigger of the credit allocation, or null.
+          example: billing_cycle
+          enum:
+            - billing_cycle
+            - ongoing_balance
+            - null
+        currency:
+          type: string
+          description: Currency as an ISO 4217 code.
+          example: USD
+        purchase_amount_cents:
+          type:
+            - integer
+            - 'null'
+          description: Amount paid to purchase the credit, in cents, or null.
+          example: 1000
+        credit_amount_cents:
+          type: integer
+          description: Credit moved by the transaction, in cents.
+          example: 1000
+        remaining_credit_amount_cents:
+          type:
+            - integer
+            - 'null'
+          description: Unspent credit in cents, or null for an outbound transaction.
+          example: 500
+        priority:
+          type:
+            - integer
+            - 'null'
+          description: Spending priority of an inbound transaction, or null for an outbound transaction.
+          example: 50
+        settled_at:
+          type:
+            - string
+            - 'null'
+          description: Settlement timestamp, or null before settlement.
+          example: null
+          format: date-time
+        failed_at:
+          type:
+            - string
+            - 'null'
+          description: Failure timestamp, or null when no failure occurred.
+          example: null
+          format: date-time
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+    ContractWalletTransactionsPaginated:
+      type: object
+      description: ContractWalletTransactionsPaginated response.
+      required:
+        - wallet_transactions
+        - meta
+      properties:
+        wallet_transactions:
+          type: array
+          description: Records in this response.
+          items:
+            $ref: '#/components/schemas/ContractWalletTransactionObject'
+        meta:
+          $ref: '#/components/schemas/CursorPaginationMeta'
+    ContractWalletTransaction:
+      type: object
+      description: ContractWalletTransaction response.
+      required:
+        - wallet_transaction
+      properties:
+        wallet_transaction:
+          $ref: '#/components/schemas/ContractWalletTransactionObject'
+    AlertThresholdObject:
+      type: object
+      description: Alert threshold.
+      required:
+        - code
+        - value
+        - recurring
+        - notify_on
+      properties:
+        code:
+          type:
+            - string
+            - 'null'
+          description: Threshold code. Required and unique when resolved notifications are enabled.
+          example: warning
+        value:
+          type: string
+          description: Threshold value, sent as a decimal string.
+          example: '12.5'
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+        recurring:
+          type: boolean
+          description: Whether the threshold repeats.
+          example: false
+        notify_on:
+          type: array
+          description: Events that cause a notification.
+          items:
+            type: string
+            description: Notification event.
+            example: triggered
+            enum:
+              - triggered
+              - resolved
+    CatalogWalletAlertObject:
+      type: object
+      description: Wallet alert or plan wallet alert template.
+      required:
+        - lago_id
+        - lago_wallet_id
+        - wallet_code
+        - currency
+        - plan_code
+        - lago_contract_id
+        - external_contract_id
+        - contract_code
+        - external_customer_id
+        - code
+        - name
+        - alert_type
+        - direction
+        - thresholds
+        - previous_value
+        - last_processed_at
+        - created_at
+        - updated_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique identifier created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        lago_wallet_id:
+          type: string
+          description: Identifier of the wallet.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        wallet_code:
+          type: string
+          description: Wallet code.
+          example: prepaid
+        currency:
+          type: string
+          description: Currency as an ISO 4217 code.
+          example: USD
+        plan_code:
+          type:
+            - string
+            - 'null'
+          description: Plan code for a plan wallet template, or null for a contract wallet alert.
+          example: standard
+        lago_contract_id:
+          type:
+            - string
+            - 'null'
+          description: Contract identifier, or null for a plan wallet template.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        external_contract_id:
+          type:
+            - string
+            - 'null'
+          description: External contract identifier, or null for a plan wallet template.
+          example: contract_123
+        contract_code:
+          type:
+            - string
+            - 'null'
+          description: Contract code, or null for a plan wallet template or a contract without a code.
+          example: default
+        external_customer_id:
+          type:
+            - string
+            - 'null'
+          description: External customer identifier, or null for a plan wallet template.
+          example: customer_123
+        code:
+          type: string
+          description: Alert code.
+          example: low_balance
+        name:
+          type:
+            - string
+            - 'null'
+          description: Alert name.
+          example: Low balance
+        alert_type:
+          type: string
+          description: Wallet balance to monitor.
+          example: balance
+          enum:
+            - balance
+            - ongoing_balance
+        direction:
+          type: string
+          description: Direction in which a wallet balance crosses thresholds.
+          example: decreasing
+          enum:
+            - decreasing
+        thresholds:
+          type: array
+          description: Thresholds, ordered by value with the recurring threshold last.
+          items:
+            $ref: '#/components/schemas/AlertThresholdObject'
+        previous_value:
+          type:
+            - string
+            - 'null'
+          description: Last monitored value in cents, sent as a decimal string. Null for a template or an alert not yet evaluated.
+          example: '12.5'
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+        last_processed_at:
+          type:
+            - string
+            - 'null'
+          description: Last evaluation timestamp, or null for a template or before evaluation.
+          example: null
+          format: date-time
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+    CatalogWalletAlertsCollection:
+      type: object
+      description: CatalogWalletAlertsCollection response.
+      required:
+        - alerts
+      properties:
+        alerts:
+          type: array
+          description: Records in this response.
+          items:
+            $ref: '#/components/schemas/CatalogWalletAlertObject'
+    CatalogWalletAlertThresholdInput:
+      type: object
+      description: Wallet alert threshold configuration.
+      required:
+        - value
+      properties:
+        code:
+          type:
+            - string
+            - 'null'
+          description: Threshold code. Required and unique when resolved notifications are enabled.
+          example: warning
+        value:
+          type:
+            - integer
+            - string
+          description: Threshold in whole cents, as an integer or a decimal string with no fractional cents.
+          example: '100.0'
+          pattern: ^-?[0-9]+(\.0+)?$
+        recurring:
+          type: boolean
+          description: Whether this value is a recurring interval. At most one recurring threshold is allowed.
+          example: false
+          default: false
+        notify_on:
+          type: array
+          description: Notification events. Must include triggered. Resolved is supported only for a non-recurring threshold with a code.
+          items:
+            type: string
+            description: Notification event.
+            example: triggered
+            enum:
+              - triggered
+              - resolved
+          default:
+            - triggered
+    CatalogWalletAlertCreateInput:
+      type: object
+      description: Request payload.
+      required:
+        - alert
+      properties:
+        alert:
+          type: object
+          description: Resource attributes.
+          required:
+            - code
+            - alert_type
+            - thresholds
+          properties:
+            code:
+              type: string
+              description: Unique alert code within the wallet.
+              example: low_balance
+              pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+            name:
+              type:
+                - string
+                - 'null'
+              description: Alert name.
+              example: Low balance
+            alert_type:
+              type: string
+              description: Wallet balance to monitor. At most one alert of each type is allowed.
+              example: balance
+              enum:
+                - balance
+                - ongoing_balance
+            thresholds:
+              type: array
+              description: Complete threshold list, in whole cents. balance alerts cannot have negative threshold lines. Ongoing balance thresholds can be negative.
+              items:
+                $ref: '#/components/schemas/CatalogWalletAlertThresholdInput'
+              minItems: 1
+              maxItems: 20
+    CatalogWalletAlert:
+      type: object
+      description: CatalogWalletAlert response.
+      required:
+        - alert
+      properties:
+        alert:
+          $ref: '#/components/schemas/CatalogWalletAlertObject'
+    CatalogWalletAlertUpdateInput:
+      type: object
+      description: Request payload.
+      required:
+        - alert
+      properties:
+        alert:
+          type: object
+          description: Resource attributes.
+          properties:
+            name:
+              type:
+                - string
+                - 'null'
+              description: Alert name.
+              example: Low balance
+            thresholds:
+              type: array
+              description: Complete threshold list, in whole cents. balance alerts cannot have negative threshold lines. Ongoing balance thresholds can be negative.
+              items:
+                $ref: '#/components/schemas/CatalogWalletAlertThresholdInput'
+              minItems: 1
+              maxItems: 20
+          minProperties: 1
+    ContractAlertScopeObject:
+      description: Product scope of a contract alert.
+      oneOf:
+        - type: object
+          required:
+            - type
+            - product_code
+            - product_filter_codes
+          properties:
+            type:
+              type: string
+              description: Scope type.
+              example: contract
+              enum:
+                - contract
+            product_code:
+              type: string
+              description: Metered product code.
+              example: api_requests
+            product_filter_codes:
+              type: array
+              description: One product filter code. Cannot be combined with with_product_filters.
+              items:
+                type: string
+                description: Product filter code.
+                example: eu
+              minItems: 1
+              maxItems: 1
+        - type: object
+          required:
+            - type
+            - product_code
+            - with_product_filters
+          properties:
+            type:
+              type: string
+              description: Scope type.
+              example: contract
+              enum:
+                - contract
+            product_code:
+              type: string
+              description: Metered product code.
+              example: api_requests
+            with_product_filters:
+              type: boolean
+              description: Includes all filter rate cards of the selected product. Cannot be combined with product_filter_codes.
+              example: false
+              default: false
+    ContractAlertObject:
+      type: object
+      description: Usage alert shared by contracts with the same external identifier.
+      required:
+        - lago_id
+        - external_contract_id
+        - code
+        - name
+        - alert_type
+        - scope
+        - direction
+        - thresholds
+        - previous_value
+        - last_processed_at
+        - created_at
+        - updated_at
+        - deleted_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique identifier created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        external_contract_id:
+          type: string
+          description: External contract identifier monitored by this alert.
+          example: contract_123
+        code:
+          type: string
+          description: Unique alert code for the external contract identifier.
+          example: usage_warning
+        name:
+          type:
+            - string
+            - 'null'
+          description: Alert name.
+          example: Usage warning
+        alert_type:
+          type: string
+          description: Metric to monitor. usage_units requires a metered product scope.
+          example: usage_amount
+          enum:
+            - usage_amount
+            - usage_units
+        scope:
+          type: array
+          description: Alert scope. An empty array monitors all metered products for usage_amount; usage_units requires one product scope.
+          items:
+            $ref: '#/components/schemas/ContractAlertScopeObject'
+          maxItems: 1
+        direction:
+          type: string
+          description: Direction in which the monitored value crosses thresholds.
+          example: increasing
+          enum:
+            - increasing
+            - decreasing
+        thresholds:
+          type: array
+          description: Thresholds, ordered by value with the recurring threshold last.
+          items:
+            $ref: '#/components/schemas/AlertThresholdObject'
+        previous_value:
+          type: string
+          description: Last monitored value, in cents for usage_amount or product units for usage_units, sent as a decimal string.
+          example: '12.5'
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+        last_processed_at:
+          type:
+            - string
+            - 'null'
+          description: Last evaluation timestamp, or null before evaluation.
+          example: null
+          format: date-time
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          description: UTC deletion timestamp, or null until deletion.
+          example: null
+          format: date-time
+    ContractAlertsPaginated:
+      type: object
+      description: ContractAlertsPaginated response.
+      required:
+        - alerts
+        - meta
+      properties:
+        alerts:
+          type: array
+          description: Records in this response.
+          items:
+            $ref: '#/components/schemas/ContractAlertObject'
+        meta:
+          $ref: '#/components/schemas/CursorPaginationMeta'
+    ContractAlertScopeInput:
+      type: object
+      description: Scope of a contract alert. Omit product_filter_codes to select the product default, optionally including all its filters.
+      required:
+        - type
+        - product_code
+      properties:
+        type:
+          type: string
+          description: Scope type.
+          example: contract
+          enum:
+            - contract
+        product_code:
+          type: string
+          description: Metered product code.
+          example: api_requests
+        product_filter_codes:
+          type:
+            - array
+            - 'null'
+          description: One product filter code. Cannot be combined with with_product_filters.
+          items:
+            type: string
+            description: Product filter code.
+            example: eu
+          minItems: 1
+          maxItems: 1
+        with_product_filters:
+          type:
+            - boolean
+            - 'null'
+          description: Includes all filter rate cards of the selected product. Cannot be combined with product_filter_codes.
+          example: false
+          default: false
+      additionalProperties: false
+      allOf:
+        - if:
+            properties:
+              product_filter_codes:
+                type: array
+                items:
+                  type: string
+                  description: Product filter code.
+                  example: eu
+            required:
+              - product_filter_codes
+          then:
+            not:
+              required:
+                - with_product_filters
+    AlertThresholdInput:
+      type: object
+      description: Alert threshold configuration.
+      required:
+        - value
+      properties:
+        code:
+          type:
+            - string
+            - 'null'
+          description: Threshold code. Required and unique when resolved notifications are enabled.
+          example: warning
+        value:
+          type:
+            - number
+            - string
+          description: Threshold value, as a number or a decimal string. A recurring threshold requires a positive value.
+          example: '100.0'
+          pattern: ^-?[0-9]+(\.[0-9]+)?$
+        recurring:
+          type: boolean
+          description: Whether this value is a recurring interval. At most one recurring threshold is allowed.
+          example: false
+          default: false
+        notify_on:
+          type: array
+          description: Notification events. Must include triggered. Resolved is supported only for a non-recurring threshold with a code.
+          items:
+            type: string
+            description: Notification event.
+            example: triggered
+            enum:
+              - triggered
+              - resolved
+          default:
+            - triggered
+    ContractAlertCreateInput:
+      type: object
+      description: Request payload.
+      required:
+        - alert
+      properties:
+        alert:
+          type: object
+          description: Resource attributes.
+          required:
+            - code
+            - alert_type
+            - scope
+            - thresholds
+          properties:
+            code:
+              type: string
+              description: Unique alert code for the external contract identifier.
+              example: usage_warning
+            name:
+              type:
+                - string
+                - 'null'
+              description: Alert name.
+              example: Usage warning
+            alert_type:
+              type: string
+              description: Metric to monitor. usage_units requires a metered product scope.
+              example: usage_amount
+              enum:
+                - usage_amount
+                - usage_units
+            scope:
+              type: array
+              description: Alert scope. An empty array monitors all metered products for usage_amount; usage_units requires one product scope.
+              items:
+                $ref: '#/components/schemas/ContractAlertScopeInput'
+              maxItems: 1
+            thresholds:
+              type: array
+              description: Complete threshold list, in cents for usage_amount or product units for usage_units. At most one recurring threshold is allowed.
+              items:
+                $ref: '#/components/schemas/AlertThresholdInput'
+              minItems: 1
+              maxItems: 20
+    ContractAlert:
+      type: object
+      description: ContractAlert response.
+      required:
+        - alert
+      properties:
+        alert:
+          $ref: '#/components/schemas/ContractAlertObject'
+    ContractAlertUpdateInput:
+      type: object
+      description: Request payload.
+      required:
+        - alert
+      properties:
+        alert:
+          type: object
+          description: Resource attributes.
+          properties:
+            name:
+              type:
+                - string
+                - 'null'
+              description: Alert name.
+              example: Usage warning
+            thresholds:
+              type:
+                - array
+                - 'null'
+              description: Complete threshold list. Omitted or null preserves existing thresholds; an empty list is rejected.
+              items:
+                $ref: '#/components/schemas/AlertThresholdInput'
+              minItems: 1
+              maxItems: 20
+          minProperties: 1
+    PlanEntitlementValueObject:
+      type: object
+      description: Value of a plan entitlement privilege.
+      required:
+        - privilege_code
+        - value
+      properties:
+        privilege_code:
+          type: string
+          description: Privilege code.
+          example: seats
+        value:
+          type:
+            - string
+            - integer
+            - boolean
+            - 'null'
+          description: Value cast to the privilege type.
+          example: 10
+    PlanEntitlementObject:
+      type: object
+      description: Feature entitlement attached to a catalog plan.
+      required:
+        - lago_id
+        - plan_code
+        - feature_code
+        - values
+        - created_at
+        - updated_at
+        - deleted_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique identifier created by Lago.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        plan_code:
+          type:
+            - string
+            - 'null'
+          description: Catalog plan code.
+          example: standard
+        feature_code:
+          type: string
+          description: Feature code.
+          example: analytics
+        values:
+          type: array
+          description: Privilege values of this entitlement.
+          items:
+            $ref: '#/components/schemas/PlanEntitlementValueObject'
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2022-04-29T08:59:51.123456Z'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          description: UTC deletion timestamp, or null until deletion.
+          example: null
+          format: date-time
+    PlanEntitlementsCollection:
+      type: object
+      description: PlanEntitlementsCollection response.
+      required:
+        - plan_entitlements
+      properties:
+        plan_entitlements:
+          type: array
+          description: Records in this response.
+          items:
+            $ref: '#/components/schemas/PlanEntitlementObject'
+    EntitlementsUpdateInput:
+      type: object
+      description: Feature codes mapped to privilege codes and values.
+      required:
+        - entitlements
+      properties:
+        entitlements:
+          type: object
+          description: Map of feature codes to maps of privilege codes and values. Empty feature maps grant a feature without adding values.
+          additionalProperties:
+            type: object
+            description: Privilege codes and their values for this feature.
+            additionalProperties:
+              type:
+                - string
+                - integer
+                - boolean
+              description: Value matching the privilege type.
+              example: 10
+          example:
+            analytics:
+              seats: 10
+    PlanEntitlement:
+      type: object
+      description: PlanEntitlement response.
+      required:
+        - plan_entitlement
+      properties:
+        plan_entitlement:
+          $ref: '#/components/schemas/PlanEntitlementObject'
+    ContractEntitlementValueObject:
+      type: object
+      description: Effective value of a contract entitlement privilege.
+      required:
+        - privilege_code
+        - value
+        - plan_value
+        - source
+      properties:
+        privilege_code:
+          type: string
+          description: Privilege code.
+          example: seats
+        value:
+          type:
+            - string
+            - integer
+            - boolean
+            - 'null'
+          description: Value cast to the privilege type.
+          example: 10
+        plan_value:
+          type:
+            - string
+            - integer
+            - boolean
+            - 'null'
+          description: Value inherited from the plan, or null when the plan has no value.
+          example: 10
+        source:
+          type: string
+          description: Source of the effective value.
+          example: plan
+          enum:
+            - plan
+            - contract
+    ContractEntitlementObject:
+      type: object
+      description: Effective feature entitlement of a contract.
+      required:
+        - lago_contract_id
+        - feature_code
+        - source
+        - values
+      properties:
+        lago_contract_id:
+          type: string
+          description: Identifier of the contract.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        feature_code:
+          type: string
+          description: Feature code.
+          example: analytics
+        source:
+          type: string
+          description: Source of the feature entitlement. Individual privilege values can have a different source.
+          example: plan
+          enum:
+            - plan
+            - contract
+        values:
+          type: array
+          description: Effective privilege values, including plan values and contract overrides.
+          items:
+            $ref: '#/components/schemas/ContractEntitlementValueObject'
+    ContractEntitlementsCollection:
+      type: object
+      description: ContractEntitlementsCollection response.
+      required:
+        - entitlements
+      properties:
+        entitlements:
+          type: array
+          description: Records in this response.
+          items:
+            $ref: '#/components/schemas/ContractEntitlementObject'
+    ContractEntitlement:
+      type: object
+      description: ContractEntitlement response.
+      required:
+        - entitlement
+      properties:
+        entitlement:
+          $ref: '#/components/schemas/ContractEntitlementObject'
   responses:
     BadRequest:
       description: Invalid request body, pagination or relationship expansion

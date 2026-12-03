@@ -1,0 +1,142 @@
+parameters:
+  - name: feature_code
+    in: path
+    required: true
+    description: Code of the parent feature.
+    schema:
+      type: string
+      description: Code of the parent feature.
+      example: analytics
+  - name: code
+    in: path
+    required: true
+    description: Feature Privilege code.
+    schema:
+      type: string
+      description: Feature Privilege code.
+      example: example_code
+get:
+  tags:
+    - feature_privileges
+  summary: Retrieve a privilege
+  description: Returns the requested record. Requires the product catalog to be
+    enabled and feature read or write permission on the API key, according to
+    the HTTP method.
+  operationId: findFeaturePrivilege
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/FeaturePrivilege.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+put:
+  tags:
+    - feature_privileges
+  summary: Update a privilege
+  description: Updates the name and select options. PUT and PATCH accept partial
+    updates. Existing select options cannot be removed. The code and value type
+    cannot be changed. Requires the product catalog to be enabled and feature
+    read or write permission on the API key, according to the HTTP method.
+  operationId: updateFeaturePrivilege
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/FeaturePrivilegeUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/FeaturePrivilege.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - feature_privileges
+  summary: Update a privilege
+  description: Updates the name and select options. PUT and PATCH accept partial
+    updates. Existing select options cannot be removed. The code and value type
+    cannot be changed. Requires the product catalog to be enabled and feature
+    read or write permission on the API key, according to the HTTP method.
+  operationId: patchFeaturePrivilege
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/FeaturePrivilegeUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/FeaturePrivilege.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+delete:
+  tags:
+    - feature_privileges
+  summary: Delete a privilege
+  description: Soft-deletes the privilege and removes its entitlement values.
+    Requires the product catalog to be enabled and feature read or write
+    permission on the API key, according to the HTTP method.
+  operationId: destroyFeaturePrivilege
+  x-lago-cli-action: delete
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/FeaturePrivilege.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml

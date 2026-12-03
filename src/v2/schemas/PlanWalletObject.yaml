@@ -1,0 +1,109 @@
+type: object
+description: Wallet template attached to a plan.
+required:
+  - lago_id
+  - plan_code
+  - code
+  - name
+  - invoice_display_name
+  - currency
+  - tax_application
+  - priority
+  - top_up_min_amount_cents
+  - top_up_max_amount_cents
+  - applies_to
+  - created_at
+  - updated_at
+  - deleted_at
+properties:
+  lago_id:
+    type: string
+    description: Unique identifier created by Lago.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    format: uuid
+  plan_code:
+    type: string
+    description: Code of the catalog plan.
+    example: standard
+  code:
+    type: string
+    description: Wallet code, unique within its plan or contract.
+    example: prepaid
+  name:
+    type:
+      - string
+      - "null"
+    description: Wallet name.
+    example: Prepaid credits
+  invoice_display_name:
+    type:
+      - string
+      - "null"
+    description: Wallet name displayed on invoices.
+    example: Prepaid credits
+  currency:
+    type: string
+    description: Currency as an ISO 4217 code. Must match the plan or contract currency.
+    example: USD
+    pattern: ^[A-Z]{3}$
+  tax_application:
+    type: string
+    description: Whether tax applies when credits are purchased or consumed.
+    example: tax_on_consumption
+    enum:
+      - tax_on_consumption
+      - tax_on_purchase
+    default: tax_on_consumption
+  priority:
+    type: integer
+    description: Spending priority, from 1 (highest) to 50 (lowest).
+    example: 50
+    minimum: 1
+    maximum: 50
+    default: 50
+  top_up_min_amount_cents:
+    type:
+      - integer
+      - "null"
+    description: Minimum top-up amount in cents, or null for no minimum.
+    example: 100
+    minimum: 0
+  top_up_max_amount_cents:
+    type:
+      - integer
+      - "null"
+    description: Maximum top-up amount in cents, or null for no maximum. Must be at
+      least the minimum when both are set.
+    example: 10000
+    minimum: 0
+  applies_to:
+    $ref: ./CatalogWalletAppliesToObject.yaml
+  created_at:
+    type: string
+    description: UTC creation timestamp, with microsecond precision.
+    example: 2022-04-29T08:59:51.123456Z
+    format: date-time
+  updated_at:
+    type: string
+    description: UTC timestamp of the last update, with microsecond precision.
+    example: 2022-04-29T08:59:51.123456Z
+    format: date-time
+  deleted_at:
+    type:
+      - string
+      - "null"
+    description: UTC deletion timestamp, or null until deletion.
+    example: null
+    format: date-time
+  taxes:
+    type: array
+    description: Taxes attached to the wallet. Present only with expands[]=taxes on
+      retrieval.
+    items:
+      $ref: ./TaxObject.yaml
+  metadata:
+    type:
+      - object
+      - "null"
+    description: Wallet metadata. Present only with expands[]=metadata on retrieval.
+    additionalProperties: true

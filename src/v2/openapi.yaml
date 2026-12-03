@@ -2,13 +2,13 @@ openapi: 3.1.0
 info:
   title: Lago API v2 documentation
   description: Lago API v2. Documents native v2 endpoints for the product catalog, billing,
-    customers, organizations, billing entities, billable metrics, events, logs
-    and webhook endpoints. Paginated lists use cursor pagination. Some lists,
-    such as rates and phases, return the complete list without pagination.
-    Native v2 endpoints use opt-in relationship expansions and structured error
-    responses. Only the documented actions and expansions are supported. Some
-    other /api/v2 paths still fall back to v1 controllers and are not described
-    here.
+    customers, organizations, billing entities, billable metrics, events,
+    features, privileges, entitlements, wallets, alerts, logs and webhook
+    endpoints. Paginated lists use cursor pagination. Some lists, such as rates
+    and phases, return the complete list without pagination. Native v2 endpoints
+    use opt-in relationship expansions and structured error responses. Only the
+    documented actions and expansions are supported. Some other /api/v2 paths
+    still fall back to v1 controllers and are not described here.
   version: 2.0.0-beta
   license:
     name: AGPLv3
@@ -80,6 +80,26 @@ tags:
     description: security logs operations
   - name: webhook_endpoints
     description: webhook endpoints operations
+  - name: features
+    description: features operations
+  - name: feature_privileges
+    description: feature privileges operations
+  - name: plan_wallets
+    description: plan wallets operations
+  - name: contract_wallets
+    description: contract wallets operations
+  - name: contract_wallet_transactions
+    description: contract wallet transactions operations
+  - name: plan_wallet_alerts
+    description: plan wallet alerts operations
+  - name: contract_wallet_alerts
+    description: contract wallet alerts operations
+  - name: contract_alerts
+    description: contract alerts operations
+  - name: plan_entitlements
+    description: plan entitlements operations
+  - name: contract_entitlements
+    description: contract entitlements operations
 paths:
   /taxes:
     $ref: './resources/taxes.yaml'
@@ -241,6 +261,50 @@ paths:
     $ref: ./resources/webhook_endpoints.yaml
   "/webhook_endpoints/{lago_id}":
     $ref: ./resources/webhook_endpoint.yaml
+  /features:
+    $ref: ./resources/features.yaml
+  "/features/{code}":
+    $ref: ./resources/feature.yaml
+  "/features/{feature_code}/privileges":
+    $ref: ./resources/feature_privileges.yaml
+  "/features/{feature_code}/privileges/{code}":
+    $ref: ./resources/feature_privilege.yaml
+  "/plans/{plan_code}/wallets":
+    $ref: ./resources/plan_wallets.yaml
+  "/plans/{plan_code}/wallets/{code}":
+    $ref: ./resources/plan_wallet.yaml
+  "/contracts/{contract_external_id}/wallets":
+    $ref: ./resources/contract_wallets.yaml
+  "/contracts/{contract_external_id}/wallets/{code}":
+    $ref: ./resources/contract_wallet.yaml
+  "/contracts/{contract_external_id}/wallets/{wallet_code}/transactions":
+    $ref: ./resources/contract_wallet_transactions.yaml
+  "/contracts/{contract_external_id}/wallets/{wallet_code}/transactions/{id}":
+    $ref: ./resources/contract_wallet_transaction.yaml
+  "/plans/{plan_code}/wallets/{wallet_code}/alerts":
+    $ref: ./resources/plan_wallet_alerts.yaml
+  "/plans/{plan_code}/wallets/{wallet_code}/alerts/{code}":
+    $ref: ./resources/plan_wallet_alert.yaml
+  "/contracts/{contract_external_id}/wallets/{wallet_code}/alerts":
+    $ref: ./resources/contract_wallet_alerts.yaml
+  "/contracts/{contract_external_id}/wallets/{wallet_code}/alerts/{code}":
+    $ref: ./resources/contract_wallet_alert.yaml
+  "/contracts/{contract_external_id}/alerts":
+    $ref: ./resources/contract_alerts.yaml
+  "/contracts/{contract_external_id}/alerts/{code}":
+    $ref: ./resources/contract_alert.yaml
+  "/plans/{plan_code}/entitlements":
+    $ref: ./resources/plan_entitlements.yaml
+  "/plans/{plan_code}/entitlements/{code}":
+    $ref: ./resources/plan_entitlement.yaml
+  "/plans/{plan_code}/entitlements/{code}/privileges/{privilege_code}":
+    $ref: ./resources/plan_entitlement_privilege.yaml
+  "/contracts/{contract_external_id}/entitlements":
+    $ref: ./resources/contract_entitlements.yaml
+  "/contracts/{contract_external_id}/entitlements/{code}":
+    $ref: ./resources/contract_entitlement.yaml
+  "/contracts/{contract_external_id}/entitlements/{code}/privileges/{privilege_code}":
+    $ref: ./resources/contract_entitlement_privilege.yaml
 components:
   securitySchemes:
     bearerAuth:

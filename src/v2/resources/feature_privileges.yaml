@@ -1,0 +1,83 @@
+parameters:
+  - name: feature_code
+    in: path
+    required: true
+    description: Code of the parent feature.
+    schema:
+      type: string
+      description: Code of the parent feature.
+      example: analytics
+get:
+  tags:
+    - feature_privileges
+  summary: List all privileges
+  description: Returns the complete list without pagination metadata. Pagination
+    parameters are rejected. Requires the product catalog to be enabled and
+    feature read or write permission on the API key, according to the HTTP
+    method.
+  operationId: findAllFeaturePrivileges
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/FeaturePrivilegesCollection.yaml
+          example:
+            privileges:
+              - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                feature_code: analytics
+                code: seats
+                name: null
+                value_type: integer
+                select_options: null
+                created_at: 2022-04-29T08:59:51.123456Z
+                updated_at: 2022-04-29T08:59:51.123456Z
+                deleted_at: null
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+post:
+  tags:
+    - feature_privileges
+  summary: Create a privilege
+  description: Adds a privilege to the feature. At most 50 privileges are allowed
+    per feature. Omitted value_type defaults to string. Requires the product
+    catalog to be enabled and feature read or write permission on the API key,
+    according to the HTTP method.
+  operationId: createFeaturePrivilege
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/FeaturePrivilegeCreateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/FeaturePrivilege.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml

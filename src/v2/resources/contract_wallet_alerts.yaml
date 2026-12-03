@@ -1,0 +1,110 @@
+parameters:
+  - name: contract_external_id
+    in: path
+    required: true
+    description: External identifier of the contract.
+    schema:
+      type: string
+      description: External identifier of the contract.
+      example: contract_123
+  - $ref: ../parameters/contract_code.yaml
+  - name: wallet_code
+    in: path
+    required: true
+    description: Wallet code.
+    schema:
+      type: string
+      description: Wallet code.
+      example: prepaid
+get:
+  tags:
+    - contract_wallet_alerts
+  summary: List all wallet alerts
+  description: Returns the complete list, newest first, without pagination
+    metadata. Pagination parameters are rejected. Requires the product catalog
+    to be enabled and alert read or write permission on the API key, according
+    to the HTTP method. Catalog wallets must also be enabled for the
+    organization.
+  operationId: findAllContractWalletAlerts
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/CatalogWalletAlertsCollection.yaml
+          example:
+            alerts:
+              - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                wallet_code: prepaid
+                currency: USD
+                code: low_balance
+                name: null
+                alert_type: balance
+                direction: decreasing
+                thresholds:
+                  - code: warning
+                    value: "100.0"
+                    recurring: false
+                    notify_on:
+                      - triggered
+                created_at: 2022-04-29T08:59:51.123456Z
+                updated_at: 2022-04-29T08:59:51.123456Z
+                plan_code: null
+                lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                external_contract_id: contract_123
+                contract_code: default
+                external_customer_id: customer_123
+                previous_value: "500.0"
+                last_processed_at: 2022-04-29T08:59:51.123456Z
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+post:
+  tags:
+    - contract_wallet_alerts
+  summary: Create a wallet alert
+  description: Creates an alert. Only one alert per balance type is allowed. The
+    contract must be live and the wallet must not be terminated. Requires the
+    product catalog to be enabled and alert read or write permission on the API
+    key, according to the HTTP method. Catalog wallets must also be enabled for
+    the organization.
+  operationId: createContractWalletAlert
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/CatalogWalletAlertCreateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/CatalogWalletAlert.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml

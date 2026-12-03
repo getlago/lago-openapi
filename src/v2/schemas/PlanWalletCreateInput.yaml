@@ -1,0 +1,106 @@
+type: object
+description: Request payload.
+required:
+  - plan_wallet
+properties:
+  plan_wallet:
+    type: object
+    description: Resource attributes.
+    required:
+      - code
+      - currency
+    properties:
+      code:
+        type: string
+        description: Wallet code, unique within its plan or contract.
+        example: prepaid
+        pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+      name:
+        type:
+          - string
+          - "null"
+        description: Wallet name.
+        example: Prepaid credits
+      invoice_display_name:
+        type:
+          - string
+          - "null"
+        description: Wallet name displayed on invoices.
+        example: Prepaid credits
+      currency:
+        type: string
+        description: Currency as an ISO 4217 code. Must match the plan or contract currency.
+        example: USD
+        pattern: ^[A-Z]{3}$
+      tax_application:
+        type:
+          - string
+          - "null"
+        description: Whether tax applies when credits are purchased or consumed. Omitted
+          or null defaults to tax_on_consumption.
+        example: tax_on_consumption
+        enum:
+          - tax_on_consumption
+          - tax_on_purchase
+          - null
+        default: tax_on_consumption
+      priority:
+        type:
+          - integer
+          - "null"
+        description: Spending priority, from 1 (highest) to 50 (lowest). Omitted or null
+          defaults to 50.
+        example: 50
+        minimum: 1
+        maximum: 50
+        default: 50
+      top_up_min_amount_cents:
+        type:
+          - integer
+          - "null"
+        description: Minimum top-up amount in cents, or null for no minimum.
+        example: 100
+        minimum: 0
+      top_up_max_amount_cents:
+        type:
+          - integer
+          - "null"
+        description: Maximum top-up amount in cents, or null for no maximum. Must be at
+          least the minimum when both are set.
+        example: 10000
+        minimum: 0
+      tax_codes:
+        type:
+          - array
+          - "null"
+        description: Complete set of tax codes. An empty array clears the taxes; null or
+          omission preserves them.
+        items:
+          type: string
+          description: Tax code.
+          example: vat
+      applies_to:
+        anyOf:
+          - $ref: ./CatalogWalletAppliesToInput.yaml
+          - type: "null"
+        description: Complete fee selector set. An empty object or empty include list
+          clears selectors and allows every fee. Null or omission preserves
+          existing selectors.
+      metadata:
+        type:
+          - object
+          - "null"
+        description: Metadata keys and values. Replaces existing metadata; null clears
+          it. Omission preserves it.
+        additionalProperties:
+          type:
+            - string
+            - "null"
+          description: Metadata value.
+          example: example
+          maxLength: 255
+        maxProperties: 50
+        example:
+          reference: example
+        propertyNames:
+          maxLength: 100

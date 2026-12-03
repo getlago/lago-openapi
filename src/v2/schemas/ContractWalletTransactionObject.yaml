@@ -1,0 +1,144 @@
+type: object
+description: Transaction of a contract wallet.
+required:
+  - lago_id
+  - lago_wallet_id
+  - wallet_code
+  - lago_invoice_id
+  - lago_credit_allocation_id
+  - credit_allocation_code
+  - direction
+  - status
+  - reason
+  - allocation_type
+  - currency
+  - purchase_amount_cents
+  - credit_amount_cents
+  - remaining_credit_amount_cents
+  - priority
+  - settled_at
+  - failed_at
+  - created_at
+  - updated_at
+properties:
+  lago_id:
+    type: string
+    description: Unique identifier created by Lago.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    format: uuid
+  lago_wallet_id:
+    type: string
+    description: Identifier of the wallet.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    format: uuid
+  wallet_code:
+    type: string
+    description: Wallet code.
+    example: prepaid
+  lago_invoice_id:
+    type:
+      - string
+      - "null"
+    description: Related invoice identifier, or null.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    format: uuid
+  lago_credit_allocation_id:
+    type:
+      - string
+      - "null"
+    description: Credit allocation identifier, or null for transactions not created
+      by an allocation.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    format: uuid
+  credit_allocation_code:
+    type:
+      - string
+      - "null"
+    description: Credit allocation code, or null.
+    example: monthly
+  direction:
+    type: string
+    description: Transaction direction.
+    example: inbound
+    enum:
+      - inbound
+      - outbound
+  status:
+    type: string
+    description: Transaction status.
+    example: settled
+    enum:
+      - pending
+      - settled
+      - failed
+  reason:
+    type: string
+    description: Reason for the transaction.
+    example: top_up
+    enum:
+      - top_up
+      - credit_allocation
+      - invoice_void
+      - invoice_application
+      - void
+  allocation_type:
+    type:
+      - string
+      - "null"
+    description: Trigger of the credit allocation, or null.
+    example: billing_cycle
+    enum:
+      - billing_cycle
+      - ongoing_balance
+      - null
+  currency:
+    type: string
+    description: Currency as an ISO 4217 code.
+    example: USD
+  purchase_amount_cents:
+    type:
+      - integer
+      - "null"
+    description: Amount paid to purchase the credit, in cents, or null.
+    example: 1000
+  credit_amount_cents:
+    type: integer
+    description: Credit moved by the transaction, in cents.
+    example: 1000
+  remaining_credit_amount_cents:
+    type:
+      - integer
+      - "null"
+    description: Unspent credit in cents, or null for an outbound transaction.
+    example: 500
+  priority:
+    type:
+      - integer
+      - "null"
+    description: Spending priority of an inbound transaction, or null for an
+      outbound transaction.
+    example: 50
+  settled_at:
+    type:
+      - string
+      - "null"
+    description: Settlement timestamp, or null before settlement.
+    example: null
+    format: date-time
+  failed_at:
+    type:
+      - string
+      - "null"
+    description: Failure timestamp, or null when no failure occurred.
+    example: null
+    format: date-time
+  created_at:
+    type: string
+    description: UTC creation timestamp, with microsecond precision.
+    example: 2022-04-29T08:59:51.123456Z
+    format: date-time
+  updated_at:
+    type: string
+    description: UTC timestamp of the last update, with microsecond precision.
+    example: 2022-04-29T08:59:51.123456Z
+    format: date-time

@@ -1,0 +1,53 @@
+parameters:
+  - name: plan_code
+    in: path
+    required: true
+    description: Catalog plan code.
+    schema:
+      type: string
+      description: Catalog plan code.
+      example: standard
+  - name: code
+    in: path
+    required: true
+    description: Feature code.
+    schema:
+      type: string
+      description: Feature code.
+      example: analytics
+  - name: privilege_code
+    in: path
+    required: true
+    description: Privilege code.
+    schema:
+      type: string
+      description: Privilege code.
+      example: seats
+delete:
+  tags:
+    - plan_entitlements
+  summary: Delete an entitlement privilege
+  description: Removes one privilege value and returns the entitlement with its
+    remaining values. Pagination and expansions are rejected. Requires the
+    product catalog to be enabled and plan read or write permission on the API
+    key, according to the HTTP method.
+  operationId: destroyPlanEntitlementPrivilege
+  x-lago-cli-action: delete
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanEntitlement.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml

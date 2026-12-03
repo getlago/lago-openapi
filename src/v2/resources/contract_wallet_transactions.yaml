@@ -1,0 +1,123 @@
+parameters:
+  - name: contract_external_id
+    in: path
+    required: true
+    description: External identifier of the contract.
+    schema:
+      type: string
+      description: External identifier of the contract.
+      example: contract_123
+  - $ref: ../parameters/contract_code.yaml
+  - name: wallet_code
+    in: path
+    required: true
+    description: Wallet code.
+    schema:
+      type: string
+      description: Wallet code.
+      example: prepaid
+get:
+  tags:
+    - contract_wallet_transactions
+  summary: List all contract wallet transactions
+  description: Returns a cursor-paginated list, newest first. Requires the product
+    catalog to be enabled and wallet_transaction read or write permission on the
+    API key, according to the HTTP method. Catalog wallets must also be enabled
+    for the organization.
+  operationId: findAllContractWalletTransactions
+  parameters:
+    - $ref: ../parameters/limit.yaml
+    - $ref: ../parameters/after.yaml
+    - $ref: ../parameters/before.yaml
+    - $ref: ../parameters/include_total_count.yaml
+    - $ref: ../parameters/created_at_from.yaml
+    - $ref: ../parameters/created_at_to.yaml
+    - name: direction
+      in: query
+      required: false
+      description: Filter by transaction direction.
+      schema:
+        type: string
+        description: Transaction direction.
+        example: inbound
+        enum:
+          - inbound
+          - outbound
+    - name: status
+      in: query
+      required: false
+      description: Filter by transaction status.
+      schema:
+        type: string
+        description: Transaction status.
+        example: settled
+        enum:
+          - pending
+          - settled
+          - failed
+    - name: reason
+      in: query
+      required: false
+      description: Filter by transaction reason.
+      schema:
+        type: string
+        description: Reason for the transaction.
+        example: top_up
+        enum:
+          - top_up
+          - credit_allocation
+          - invoice_void
+          - invoice_application
+          - void
+    - name: credit_allocation_code
+      in: query
+      required: false
+      description: Filter by credit allocation code, including removed allocations.
+      schema:
+        type: string
+        description: Credit allocation code.
+        example: monthly
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractWalletTransactionsPaginated.yaml
+          example:
+            wallet_transactions:
+              - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                wallet_code: prepaid
+                lago_invoice_id: null
+                lago_credit_allocation_id: null
+                credit_allocation_code: null
+                direction: outbound
+                status: settled
+                reason: invoice_application
+                allocation_type: null
+                currency: USD
+                purchase_amount_cents: null
+                credit_amount_cents: 500
+                remaining_credit_amount_cents: null
+                priority: null
+                settled_at: 2022-04-29T08:59:51.123456Z
+                failed_at: null
+                created_at: 2022-04-29T08:59:51.123456Z
+                updated_at: 2022-04-29T08:59:51.123456Z
+            meta:
+              ? next_cursor
+              ? prev_cursor
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml

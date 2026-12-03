@@ -1,0 +1,148 @@
+parameters:
+  - name: code
+    in: path
+    required: true
+    description: Feature code.
+    schema:
+      type: string
+      description: Feature code.
+      example: example_code
+get:
+  tags:
+    - features
+  summary: Retrieve a feature
+  description: Returns the requested record. Requires the product catalog to be
+    enabled and feature read or write permission on the API key, according to
+    the HTTP method.
+  operationId: findFeature
+  parameters:
+    - name: expands[]
+      in: query
+      required: false
+      description: Relationships to include. Only the listed expansions are supported.
+      schema:
+        type: array
+        description: Relationship names.
+        items:
+          type: string
+          description: Relationship name.
+          example: privileges
+          enum:
+            - privileges
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/Feature.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+put:
+  tags:
+    - features
+  summary: Update a feature
+  description: Updates the name and description. PUT and PATCH accept partial
+    updates; the code and privileges are not changed. Requires the product
+    catalog to be enabled and feature read or write permission on the API key,
+    according to the HTTP method.
+  operationId: updateFeature
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/FeatureUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/Feature.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - features
+  summary: Update a feature
+  description: Updates the name and description. PUT and PATCH accept partial
+    updates; the code and privileges are not changed. Requires the product
+    catalog to be enabled and feature read or write permission on the API key,
+    according to the HTTP method.
+  operationId: patchFeature
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/FeatureUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/Feature.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+delete:
+  tags:
+    - features
+  summary: Delete a feature
+  description: Soft-deletes the feature, its privileges and associated
+    entitlements. Requires the product catalog to be enabled and feature read or
+    write permission on the API key, according to the HTTP method.
+  operationId: destroyFeature
+  x-lago-cli-action: delete
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/Feature.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml

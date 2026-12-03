@@ -1,0 +1,52 @@
+type: object
+description: Scope of a contract alert. Omit product_filter_codes to select the
+  product default, optionally including all its filters.
+required:
+  - type
+  - product_code
+properties:
+  type:
+    type: string
+    description: Scope type.
+    example: contract
+    enum:
+      - contract
+  product_code:
+    type: string
+    description: Metered product code.
+    example: api_requests
+  product_filter_codes:
+    type:
+      - array
+      - "null"
+    description: One product filter code. Cannot be combined with with_product_filters.
+    items:
+      type: string
+      description: Product filter code.
+      example: eu
+    minItems: 1
+    maxItems: 1
+  with_product_filters:
+    type:
+      - boolean
+      - "null"
+    description: Includes all filter rate cards of the selected product. Cannot be
+      combined with product_filter_codes.
+    example: false
+    default: false
+additionalProperties: false
+allOf:
+  - if:
+      properties:
+        product_filter_codes:
+          type: array
+          items:
+            type: string
+            description: Product filter code.
+            example: eu
+      required:
+        - product_filter_codes
+    then:
+      not:
+        required:
+          - with_product_filters

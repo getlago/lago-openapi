@@ -1,0 +1,162 @@
+parameters:
+  - name: plan_code
+    in: path
+    required: true
+    description: Catalog plan code.
+    schema:
+      type: string
+      description: Catalog plan code.
+      example: standard
+  - name: code
+    in: path
+    required: true
+    description: Plan Wallet code.
+    schema:
+      type: string
+      description: Plan Wallet code.
+      example: example_code
+get:
+  tags:
+    - plan_wallets
+  summary: Retrieve a wallet
+  description: Returns the requested record. Requires the product catalog to be
+    enabled and plan_wallet read or write permission on the API key, according
+    to the HTTP method.
+  operationId: findPlanWallet
+  parameters:
+    - name: expands[]
+      in: query
+      required: false
+      description: Relationships to include. Only the listed expansions are supported.
+      schema:
+        type: array
+        description: Relationship names.
+        items:
+          type: string
+          description: Relationship name.
+          example: taxes
+          enum:
+            - taxes
+            - metadata
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWallet.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+put:
+  tags:
+    - plan_wallets
+  summary: Update a wallet
+  description: PUT and PATCH accept partial updates. Changes affect new contracts
+    only. The code cannot change after the plan is attached to a contract.
+    Supplied taxes, metadata and selectors replace their corresponding values.
+    Catalog wallets must also be enabled for the organization. Requires the
+    product catalog to be enabled and plan_wallet read or write permission on
+    the API key, according to the HTTP method.
+  operationId: updatePlanWallet
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/PlanWalletUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWallet.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - plan_wallets
+  summary: Update a wallet
+  description: PUT and PATCH accept partial updates. Changes affect new contracts
+    only. The code cannot change after the plan is attached to a contract.
+    Supplied taxes, metadata and selectors replace their corresponding values.
+    Catalog wallets must also be enabled for the organization. Requires the
+    product catalog to be enabled and plan_wallet read or write permission on
+    the API key, according to the HTTP method.
+  operationId: patchPlanWallet
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/PlanWalletUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWallet.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+delete:
+  tags:
+    - plan_wallets
+  summary: Delete a wallet
+  description: Soft-deletes the template without changing existing contract
+    wallets. Catalog wallets must also be enabled for the organization. Requires
+    the product catalog to be enabled and plan_wallet read or write permission
+    on the API key, according to the HTTP method.
+  operationId: destroyPlanWallet
+  x-lago-cli-action: delete
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWallet.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml

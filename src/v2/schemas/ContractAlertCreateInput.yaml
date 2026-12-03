@@ -1,0 +1,46 @@
+type: object
+description: Request payload.
+required:
+  - alert
+properties:
+  alert:
+    type: object
+    description: Resource attributes.
+    required:
+      - code
+      - alert_type
+      - scope
+      - thresholds
+    properties:
+      code:
+        type: string
+        description: Unique alert code for the external contract identifier.
+        example: usage_warning
+      name:
+        type:
+          - string
+          - "null"
+        description: Alert name.
+        example: Usage warning
+      alert_type:
+        type: string
+        description: Metric to monitor. usage_units requires a metered product scope.
+        example: usage_amount
+        enum:
+          - usage_amount
+          - usage_units
+      scope:
+        type: array
+        description: Alert scope. An empty array monitors all metered products for
+          usage_amount; usage_units requires one product scope.
+        items:
+          $ref: ./ContractAlertScopeInput.yaml
+        maxItems: 1
+      thresholds:
+        type: array
+        description: Complete threshold list, in cents for usage_amount or product units
+          for usage_units. At most one recurring threshold is allowed.
+        items:
+          $ref: ./AlertThresholdInput.yaml
+        minItems: 1
+        maxItems: 20

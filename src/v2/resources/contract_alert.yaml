@@ -1,0 +1,144 @@
+parameters:
+  - name: contract_external_id
+    in: path
+    required: true
+    description: External contract identifier shared by all contract versions.
+    schema:
+      type: string
+      description: External contract identifier shared by all contract versions.
+      example: contract_123
+  - name: code
+    in: path
+    required: true
+    description: Alert code.
+    schema:
+      type: string
+      description: Alert code.
+      example: usage_warning
+get:
+  tags:
+    - contract_alerts
+  summary: Retrieve a contract alert
+  description: Returns an alert shared by all contract versions with the external
+    identifier. Requires the product catalog to be enabled and alert read or
+    write permission on the API key, according to the HTTP method.
+  operationId: findContractAlert
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractAlert.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+put:
+  tags:
+    - contract_alerts
+  summary: Update a contract alert
+  description: PUT and PATCH accept partial updates to name and thresholds.
+    Sending code, alert_type or scope is rejected. Requires at least one live
+    contract with the external identifier. Requires the product catalog to be
+    enabled and alert read or write permission on the API key, according to the
+    HTTP method.
+  operationId: updateContractAlert
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/ContractAlertUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractAlert.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - contract_alerts
+  summary: Update a contract alert
+  description: PUT and PATCH accept partial updates to name and thresholds.
+    Sending code, alert_type or scope is rejected. Requires at least one live
+    contract with the external identifier. Requires the product catalog to be
+    enabled and alert read or write permission on the API key, according to the
+    HTTP method.
+  operationId: patchContractAlert
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/ContractAlertUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractAlert.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+delete:
+  tags:
+    - contract_alerts
+  summary: Delete a contract alert
+  description: Soft-deletes the alert and deletes its thresholds. Requires the
+    product catalog to be enabled and alert read or write permission on the API
+    key, according to the HTTP method.
+  operationId: destroyContractAlert
+  x-lago-cli-action: delete
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractAlert.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml

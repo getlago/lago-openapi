@@ -1,0 +1,58 @@
+type: object
+description: Attributes of a new feature privilege.
+required:
+  - code
+properties:
+  code:
+    type: string
+    description: Unique privilege code within the feature.
+    example: seats
+    maxLength: 255
+  name:
+    type:
+      - string
+      - "null"
+    description: Privilege name.
+    example: Seats
+    maxLength: 255
+  value_type:
+    type:
+      - string
+      - "null"
+    description: Type of entitlement values. Omitted or null defaults to string.
+    example: string
+    enum:
+      - integer
+      - string
+      - boolean
+      - select
+      - null
+    default: string
+  select_options:
+    type:
+      - array
+      - "null"
+    description: Allowed string values. Required and nonempty for a select
+      privilege; ignored for other types.
+    items:
+      type: string
+      description: Allowed value.
+      example: premium
+allOf:
+  - if:
+      properties:
+        value_type:
+          const: select
+      required:
+        - value_type
+    then:
+      required:
+        - select_options
+      properties:
+        select_options:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            description: Allowed value.
+            example: premium
