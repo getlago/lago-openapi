@@ -5607,6 +5607,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5615,7 +5617,7 @@ paths:
       tags:
         - plans
       summary: List all plans
-      description: This endpoint retrieves all existing plans.
+      description: This endpoint retrieves all existing plans. Plans are ordered by name, in ascending alphabetical order. Deleted plans are not listed.
       operationId: findAllPlans
       parameters:
         - $ref: '#/components/parameters/page'
@@ -5629,6 +5631,8 @@ paths:
                 $ref: '#/components/schemas/PlansPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /plans/{code}:
     parameters:
       - name: code
@@ -5662,6 +5666,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5681,6 +5687,8 @@ paths:
                 $ref: '#/components/schemas/Plan'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
@@ -5698,6 +5706,8 @@ paths:
                 $ref: '#/components/schemas/Plan'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/entitlements:
@@ -5880,6 +5890,7 @@ paths:
       description: |-
         This endpoint replaces all existing metadata on a plan with the provided key-value pairs.
         Any existing metadata keys not included in the request will be removed.
+        Leaving `metadata` out of the body changes nothing, use the delete endpoint to remove every key.
       parameters:
         - name: code
           in: path
@@ -5894,7 +5905,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PlanMetadataResponse'
+              $ref: '#/components/schemas/PlanMetadataRequest'
       responses:
         '200':
           description: Plan metadata replaced
@@ -5904,6 +5915,8 @@ paths:
                 $ref: '#/components/schemas/PlanMetadataResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5929,7 +5942,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PlanMetadataResponse'
+              $ref: '#/components/schemas/PlanMetadataRequest'
       responses:
         '200':
           description: Plan metadata merged
@@ -5939,6 +5952,8 @@ paths:
                 $ref: '#/components/schemas/PlanMetadataResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5966,6 +5981,8 @@ paths:
                 $ref: '#/components/schemas/PlanMetadataResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/metadata/{key}:
@@ -5999,6 +6016,8 @@ paths:
                 $ref: '#/components/schemas/PlanMetadataResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/charges:
@@ -24805,11 +24824,19 @@ components:
       required:
         - lago_id
         - name
+        - invoice_display_name
         - created_at
         - code
         - interval
+        - description
         - amount_cents
         - amount_currency
+        - trial_period
+        - pay_in_advance
+        - bill_charges_monthly
+        - bill_fixed_charges_monthly
+        - parent_id
+        - pending_deletion
       properties:
         lago_id:
           type: string
@@ -25926,6 +25953,11 @@ components:
             sso:
               provider: okta
           description: Feature entitlements with their privilege values. Each key is a feature code, and the value is an object containing privilege codes with their associated values. The key is optional and defaults to an empty object. On the replacing endpoints (POST) an omitted or empty object removes every entitlement. On the partial update endpoints (PATCH) it changes nothing.
+    PlanMetadataRequest:
+      type: object
+      properties:
+        metadata:
+          $ref: '#/components/schemas/MetadataInput'
     PlanMetadataResponse:
       type: object
       required:
