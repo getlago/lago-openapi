@@ -1,0 +1,88 @@
+parameters:
+  - name: contract_external_id
+    in: path
+    required: true
+    description: External identifier of the contract.
+    schema:
+      type: string
+      description: External identifier of the contract.
+      example: contract_123
+  - $ref: ../parameters/contract_code.yaml
+get:
+  tags:
+    - contract_entitlements
+  summary: List all entitlements
+  description: Returns all effective contract entitlements without pagination
+    metadata. Pagination parameters are rejected on every entitlement action.
+    Requires the product catalog to be enabled and contract read or write
+    permission on the API key, according to the HTTP method.
+  operationId: findAllContractEntitlements
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractEntitlementsCollection.yaml
+          example:
+            entitlements:
+              - lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                feature_code: analytics
+                source: plan
+                values:
+                  - privilege_code: seats
+                    value: 20
+                    plan_value: 10
+                    source: contract
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - contract_entitlements
+  summary: Update entitlements
+  description: Merges the supplied feature and privilege values, preserving
+    omitted entries. Only live contracts (draft, pending or active) can be
+    edited. Values equal to the plan value remove the corresponding contract
+    override. An empty entitlements object changes nothing. Pagination and
+    expansions are rejected. Requires the product catalog to be enabled and
+    contract read or write permission on the API key, according to the HTTP
+    method.
+  operationId: updateContractEntitlements
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/EntitlementsUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractEntitlementsCollection.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml

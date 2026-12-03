@@ -1,0 +1,153 @@
+parameters:
+  - name: plan_code
+    in: path
+    required: true
+    description: Catalog plan code.
+    schema:
+      type: string
+      description: Catalog plan code.
+      example: standard
+  - name: wallet_code
+    in: path
+    required: true
+    description: Wallet code.
+    schema:
+      type: string
+      description: Wallet code.
+      example: prepaid
+  - name: code
+    in: path
+    required: true
+    description: Alert code.
+    schema:
+      type: string
+      description: Alert code.
+      example: low_balance
+get:
+  tags:
+    - plan_wallet_alerts
+  summary: Retrieve a wallet alert
+  description: Returns the alert. Requires the product catalog to be enabled and
+    alert read or write permission on the API key, according to the HTTP method.
+    Catalog wallets must also be enabled for the organization.
+  operationId: findPlanWalletAlert
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/CatalogWalletAlert.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+put:
+  tags:
+    - plan_wallet_alerts
+  summary: Update a wallet alert
+  description: PUT and PATCH accept partial updates to the name and thresholds.
+    Sending code or alert_type is rejected. A supplied threshold list replaces
+    the existing list. Requires the product catalog to be enabled and alert read
+    or write permission on the API key, according to the HTTP method. Catalog
+    wallets must also be enabled for the organization.
+  operationId: updatePlanWalletAlert
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/CatalogWalletAlertUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/CatalogWalletAlert.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - plan_wallet_alerts
+  summary: Update a wallet alert
+  description: PUT and PATCH accept partial updates to the name and thresholds.
+    Sending code or alert_type is rejected. A supplied threshold list replaces
+    the existing list. Requires the product catalog to be enabled and alert read
+    or write permission on the API key, according to the HTTP method. Catalog
+    wallets must also be enabled for the organization.
+  operationId: patchPlanWalletAlert
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/CatalogWalletAlertUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/CatalogWalletAlert.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+delete:
+  tags:
+    - plan_wallet_alerts
+  summary: Delete a wallet alert
+  description: Deletes the alert and its thresholds. Requires the product catalog
+    to be enabled and alert read or write permission on the API key, according
+    to the HTTP method. Catalog wallets must also be enabled for the
+    organization.
+  operationId: destroyPlanWalletAlert
+  x-lago-cli-action: delete
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/CatalogWalletAlert.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml

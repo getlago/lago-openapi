@@ -1,0 +1,49 @@
+parameters:
+  - name: contract_external_id
+    in: path
+    required: true
+    description: External identifier of the contract.
+    schema:
+      type: string
+      description: External identifier of the contract.
+      example: contract_123
+  - $ref: ../parameters/contract_code.yaml
+  - name: code
+    in: path
+    required: true
+    description: Feature code.
+    schema:
+      type: string
+      description: Feature code.
+      example: analytics
+delete:
+  tags:
+    - contract_entitlements
+  summary: Delete an entitlement
+  description: Removes the effective feature from the contract and returns the
+    entitlement as it applied before removal. Only live contracts can be edited.
+    Pagination and expansions are rejected. Requires the product catalog to be
+    enabled and contract read or write permission on the API key, according to
+    the HTTP method.
+  operationId: destroyContractEntitlement
+  x-lago-cli-action: delete
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractEntitlement.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml

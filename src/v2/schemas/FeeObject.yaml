@@ -50,6 +50,9 @@ required:
   - created_at
   - updated_at
   - deleted_at
+  - lago_wallet_id
+  - wallet_code
+  - lago_wallet_transaction_id
 properties:
   lago_id:
     type: string
@@ -65,10 +68,13 @@ properties:
     format: uuid
   fee_type:
     type: string
-    description: Fee type. Only product fees are available from these endpoints.
+    description: Product fee or wallet credit purchase fee. The fees endpoints
+      return product fees; invoice fee expansions can also include credit
+      purchases.
     example: product
     enum:
       - product
+      - credit_purchase
   lago_customer_id:
     type:
       - string
@@ -394,3 +400,25 @@ properties:
       - $ref: ./CustomerObject.yaml
       - type: "null"
     description: Present only with expands[]=customer.
+  lago_wallet_id:
+    type:
+      - string
+      - "null"
+    description: Identifier of the wallet funded by a credit purchase, or null for a
+      product fee.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    format: uuid
+  wallet_code:
+    type:
+      - string
+      - "null"
+    description: Code of the wallet funded by a credit purchase, or null for a product fee.
+    example: prepaid
+  lago_wallet_transaction_id:
+    type:
+      - string
+      - "null"
+    description: Identifier of the credit purchase wallet transaction, or null for a
+      product fee.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    format: uuid

@@ -1,0 +1,169 @@
+parameters:
+  - name: contract_external_id
+    in: path
+    required: true
+    description: External identifier of the contract.
+    schema:
+      type: string
+      description: External identifier of the contract.
+      example: contract_123
+  - $ref: ../parameters/contract_code.yaml
+  - name: code
+    in: path
+    required: true
+    description: Contract Wallet code.
+    schema:
+      type: string
+      description: Contract Wallet code.
+      example: example_code
+get:
+  tags:
+    - contract_wallets
+  summary: Retrieve a wallet
+  description: Returns the requested record. Catalog wallets must also be enabled
+    for the organization. Requires the product catalog to be enabled and
+    contract_wallet read or write permission on the API key, according to the
+    HTTP method.
+  operationId: findContractWallet
+  parameters:
+    - name: expands[]
+      in: query
+      required: false
+      description: Relationships to include. Only the listed expansions are supported.
+      schema:
+        type: array
+        description: Relationship names.
+        items:
+          type: string
+          description: Relationship name.
+          example: taxes
+          enum:
+            - taxes
+            - metadata
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractWallet.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+put:
+  tags:
+    - contract_wallets
+  summary: Update a wallet
+  description: PUT and PATCH accept partial updates. Only live contracts can be
+    edited. The wallet code, currency and tax application cannot change.
+    Supplied taxes, metadata and selectors replace their corresponding values.
+    Catalog wallets must also be enabled for the organization. Requires the
+    product catalog to be enabled and contract_wallet read or write permission
+    on the API key, according to the HTTP method.
+  operationId: updateContractWallet
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/ContractWalletUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractWallet.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - contract_wallets
+  summary: Update a wallet
+  description: PUT and PATCH accept partial updates. Only live contracts can be
+    edited. The wallet code, currency and tax application cannot change.
+    Supplied taxes, metadata and selectors replace their corresponding values.
+    Catalog wallets must also be enabled for the organization. Requires the
+    product catalog to be enabled and contract_wallet read or write permission
+    on the API key, according to the HTTP method.
+  operationId: patchContractWallet
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/ContractWalletUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractWallet.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+delete:
+  tags:
+    - contract_wallets
+  summary: Delete a wallet
+  description: Soft-deletes a wallet of a live contract only when it has no
+    positive balance, unsettled inbound transactions or credit allocations.
+    Catalog wallets must also be enabled for the organization. Requires the
+    product catalog to be enabled and contract_wallet read or write permission
+    on the API key, according to the HTTP method.
+  operationId: destroyContractWallet
+  x-lago-cli-action: delete
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractWallet.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml

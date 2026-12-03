@@ -1,0 +1,101 @@
+parameters:
+  - name: plan_code
+    in: path
+    required: true
+    description: Catalog plan code.
+    schema:
+      type: string
+      description: Catalog plan code.
+      example: standard
+get:
+  tags:
+    - plan_wallets
+  summary: List all wallets
+  description: Returns a cursor-paginated list, newest first. Offset pagination
+    parameters are rejected. Catalog wallets must also be enabled for the
+    organization. Requires the product catalog to be enabled and plan_wallet
+    read or write permission on the API key, according to the HTTP method.
+  operationId: findAllPlanWallets
+  parameters:
+    - $ref: ../parameters/limit.yaml
+    - $ref: ../parameters/after.yaml
+    - $ref: ../parameters/before.yaml
+    - $ref: ../parameters/include_total_count.yaml
+    - $ref: ../parameters/created_at_from.yaml
+    - $ref: ../parameters/created_at_to.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWalletsPaginated.yaml
+          example:
+            plan_wallets:
+              - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                code: prepaid
+                name: null
+                invoice_display_name: null
+                currency: USD
+                tax_application: tax_on_consumption
+                priority: 50
+                applies_to:
+                  include: []
+                top_up_min_amount_cents: null
+                top_up_max_amount_cents: null
+                created_at: 2022-04-29T08:59:51.123456Z
+                updated_at: 2022-04-29T08:59:51.123456Z
+                deleted_at: null
+                plan_code: standard
+            meta:
+              ? next_cursor
+              ? prev_cursor
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+post:
+  tags:
+    - plan_wallets
+  summary: Create a wallet
+  description: Creates a wallet template copied to new contracts. Catalog wallets
+    must also be enabled for the organization. Requires the product catalog to
+    be enabled and plan_wallet read or write permission on the API key,
+    according to the HTTP method.
+  operationId: createPlanWallet
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/PlanWalletCreateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWallet.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml

@@ -1,0 +1,106 @@
+parameters:
+  - name: contract_external_id
+    in: path
+    required: true
+    description: External contract identifier shared by all contract versions.
+    schema:
+      type: string
+      description: External contract identifier shared by all contract versions.
+      example: contract_123
+get:
+  tags:
+    - contract_alerts
+  summary: List all contract alerts
+  description: Returns a cursor-paginated list of alerts shared by all versions of
+    this external contract identifier. Requires the product catalog to be
+    enabled and alert read or write permission on the API key, according to the
+    HTTP method.
+  operationId: findAllContractAlerts
+  parameters:
+    - $ref: ../parameters/limit.yaml
+    - $ref: ../parameters/after.yaml
+    - $ref: ../parameters/before.yaml
+    - $ref: ../parameters/include_total_count.yaml
+    - $ref: ../parameters/created_at_from.yaml
+    - $ref: ../parameters/created_at_to.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractAlertsPaginated.yaml
+          example:
+            alerts:
+              - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                external_contract_id: contract_123
+                code: usage_warning
+                name: null
+                alert_type: usage_amount
+                scope: []
+                direction: increasing
+                thresholds:
+                  - code: warning
+                    value: "100.0"
+                    recurring: false
+                    notify_on:
+                      - triggered
+                      - resolved
+                previous_value: "0.0"
+                last_processed_at: null
+                created_at: 2022-04-29T08:59:51.123456Z
+                updated_at: 2022-04-29T08:59:51.123456Z
+                deleted_at: null
+            meta:
+              ? next_cursor
+              ? prev_cursor
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+post:
+  tags:
+    - contract_alerts
+  summary: Create a contract alert
+  description: Creates an alert for a live contract. Requires a premium license
+    and the contract alerts feature. Use an empty scope array to monitor all
+    metered products for a usage_amount alert. Requires the product catalog to
+    be enabled and alert read or write permission on the API key, according to
+    the HTTP method.
+  operationId: createContractAlert
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/ContractAlertCreateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractAlert.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml

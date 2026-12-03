@@ -1,0 +1,39 @@
+type: object
+description: Wallet alert threshold configuration.
+required:
+  - value
+properties:
+  code:
+    type:
+      - string
+      - "null"
+    description: Threshold code. Required and unique when resolved notifications are
+      enabled.
+    example: warning
+  value:
+    type:
+      - integer
+      - string
+    description: Threshold in whole cents, as an integer or a decimal string with no
+      fractional cents.
+    example: "100.0"
+    pattern: ^-?[0-9]+(\.0+)?$
+  recurring:
+    type: boolean
+    description: Whether this value is a recurring interval. At most one recurring
+      threshold is allowed.
+    example: false
+    default: false
+  notify_on:
+    type: array
+    description: Notification events. Must include triggered. Resolved is supported
+      only for a non-recurring threshold with a code.
+    items:
+      type: string
+      description: Notification event.
+      example: triggered
+      enum:
+        - triggered
+        - resolved
+    default:
+      - triggered

@@ -1,0 +1,39 @@
+type: object
+description: Request payload.
+required:
+  - alert
+properties:
+  alert:
+    type: object
+    description: Resource attributes.
+    required:
+      - code
+      - alert_type
+      - thresholds
+    properties:
+      code:
+        type: string
+        description: Unique alert code within the wallet.
+        example: low_balance
+        pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+      name:
+        type:
+          - string
+          - "null"
+        description: Alert name.
+        example: Low balance
+      alert_type:
+        type: string
+        description: Wallet balance to monitor. At most one alert of each type is allowed.
+        example: balance
+        enum:
+          - balance
+          - ongoing_balance
+      thresholds:
+        type: array
+        description: Complete threshold list, in whole cents. balance alerts cannot have
+          negative threshold lines. Ongoing balance thresholds can be negative.
+        items:
+          $ref: ./CatalogWalletAlertThresholdInput.yaml
+        minItems: 1
+        maxItems: 20

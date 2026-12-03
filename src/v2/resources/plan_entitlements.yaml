@@ -1,0 +1,121 @@
+parameters:
+  - name: plan_code
+    in: path
+    required: true
+    description: Catalog plan code.
+    schema:
+      type: string
+      description: Catalog plan code.
+      example: standard
+get:
+  tags:
+    - plan_entitlements
+  summary: List all entitlements
+  description: Returns all plan entitlements without pagination metadata.
+    Pagination parameters are rejected on every entitlement action. Requires the
+    product catalog to be enabled and plan read or write permission on the API
+    key, according to the HTTP method.
+  operationId: findAllPlanEntitlements
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanEntitlementsCollection.yaml
+          example:
+            plan_entitlements:
+              - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_code: standard
+                feature_code: analytics
+                values:
+                  - privilege_code: seats
+                    value: 10
+                created_at: 2022-04-29T08:59:51.123456Z
+                updated_at: 2022-04-29T08:59:51.123456Z
+                deleted_at: null
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+post:
+  tags:
+    - plan_entitlements
+  summary: Replace plan entitlements
+  description: Replaces the feature set. Omitted features are removed; an empty
+    entitlements object removes every entitlement. A nonempty privilege map
+    replaces the values for that feature; an empty feature map preserves its
+    existing values. Pagination and expansions are rejected. Requires the
+    product catalog to be enabled and plan read or write permission on the API
+    key, according to the HTTP method.
+  operationId: replacePlanEntitlements
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/EntitlementsUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanEntitlementsCollection.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - plan_entitlements
+  summary: Update entitlements
+  description: Merges the supplied feature and privilege values, preserving
+    omitted entries. An empty entitlements object changes nothing. Pagination
+    and expansions are rejected. Requires the product catalog to be enabled and
+    plan read or write permission on the API key, according to the HTTP method.
+  operationId: updatePlanEntitlements
+  requestBody:
+    required: true
+    description: Request payload
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/EntitlementsUpdateInput.yaml
+  responses:
+    "200":
+      description: Successful response
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanEntitlementsCollection.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
