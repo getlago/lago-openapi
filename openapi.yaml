@@ -16399,8 +16399,14 @@ components:
           example: Fee description
         precise_coupons_amount_cents:
           type: string
-          description: The coupon amount applied to the fee, with precision.
+          description: The coupon amount applied to the fee, with precision. It also includes the progressive billing credit (`progressive_billing_credit_amount_cents`), so the coupon part alone is `precise_coupons_amount_cents - progressive_billing_credit_amount_cents`.
           example: '0.0'
+        progressive_billing_credit_amount_cents:
+          type:
+            - integer
+            - 'null'
+          description: The progressive billing credit applied to the fee, in cents. It is the usage already billed on previous progressive billing invoices and deducted from this fee. It is `0` when no progressive billing credit applies, and `null` for fees created before this field was introduced.
+          example: 0
         sub_total_excluding_taxes_amount_cents:
           type: integer
           description: The sub total of the fee excluding taxes, in cents.
@@ -21840,6 +21846,10 @@ components:
           type: string
           description: The coupon amount applied to the estimated instant fee. It is always `0.0`.
           example: '0.0'
+        progressive_billing_credit_amount_cents:
+          type: integer
+          description: The progressive billing credit applied to the estimated instant fee, in cents. It is always `0`.
+          example: 0
         total_amount_cents:
           type: string
           description: The cost of this specific fee, including any applicable taxes. On this endpoint the value is a decimal string, not an integer, and taxes are not estimated, so it has the same value as `amount_cents`.
