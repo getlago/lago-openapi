@@ -5,7 +5,9 @@ get:
   tags:
     - wallets
   summary: List wallet alerts
-  description: This endpoint enables the retrieval of all alerts for a wallet.
+  description: >-
+    This endpoint enables the retrieval of all alerts for a wallet.
+    Alerts are returned from the most recent to the oldest. The endpoint takes no sort parameter.
   operationId: getCustomerWalletAlerts
   parameters:
     - $ref: "../parameters/page.yaml"
@@ -31,6 +33,8 @@ post:
     This endpoint allows you to create new alerts for a wallet.
     Send a single alert object wrapped in `alert` key to create one alert,
     or an array of alert objects wrapped in `alerts` key to create multiple alerts atomically.
+    A wallet accepts one alert per alert type, and a second one returns a `422` error with `alert_already_exists` on `base`.
+    The code of the alert must be unique among the alerts of the wallet, and a code already taken returns a `422` error with `value_already_exist` on `code`.
   operationId: createCustomerWalletAlert
   requestBody:
     description: Create a new alert for a wallet
