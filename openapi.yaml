@@ -1532,7 +1532,9 @@ paths:
       tags:
         - credit_notes
       summary: List all credit notes
-      description: This endpoint lists all existing credit notes.
+      description: |-
+        This endpoint lists all existing credit notes.
+        Credit notes are returned from the most recent to the oldest. The endpoint takes no sort parameter.
       operationId: findAllCreditNotes
       parameters:
         - $ref: '#/components/parameters/page'
@@ -2314,7 +2316,9 @@ paths:
         - customers
         - credit_notes
       summary: List all customer's credit notes
-      description: This endpoint lists all existing credit notes for a customer.
+      description: |-
+        This endpoint lists all existing credit notes for a customer.
+        Credit notes are returned from the most recent to the oldest. The endpoint takes no sort parameter.
       operationId: findAllCustomerCreditNotes
       parameters:
         - $ref: '#/components/parameters/external_customer_id_path'
@@ -16572,6 +16576,9 @@ components:
       allOf:
         - $ref: '#/components/schemas/BaseAppliedTax'
       type: object
+      required:
+        - lago_credit_note_id
+        - base_amount_cents
       properties:
         lago_credit_note_id:
           type: string
@@ -16580,6 +16587,7 @@ components:
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         base_amount_cents:
           type: integer
+          description: The amount the tax was computed on, expressed in cents.
           example: 100
     TimezoneOrNull:
       type:
@@ -17461,6 +17469,7 @@ components:
           description: Array of credit note's items.
         applied_taxes:
           type: array
+          description: The taxes applied to the credit note.
           items:
             $ref: '#/components/schemas/CreditNoteAppliedTaxObject'
         self_billed:
@@ -17529,6 +17538,7 @@ components:
               description: |-
                 The reason of the credit note creation.
                 Possible values are `duplicated_charge`, `product_unsatisfactory`, `order_change`, `order_cancellation`, `fraudulent_charge` or `other`.
+                When the field is omitted or set to `null`, the credit note is created with the reason `other`.
               example: duplicated_charge
             description:
               type: string
