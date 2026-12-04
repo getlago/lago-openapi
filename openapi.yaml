@@ -5733,6 +5733,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5778,6 +5780,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5830,6 +5834,8 @@ paths:
                 $ref: '#/components/schemas/PlanEntitlement'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/entitlements/{feature_code}/privileges/{privilege_code}:
@@ -5870,6 +5876,8 @@ paths:
                 $ref: '#/components/schemas/PlanEntitlement'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/metadata:
@@ -7215,6 +7223,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -7252,6 +7262,8 @@ paths:
                 $ref: '#/components/schemas/SubscriptionEntitlements'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
   /subscriptions/{external_id}/entitlements/{feature_code}/privileges/{privilege_code}:
@@ -7296,6 +7308,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
   /subscriptions/{external_id}/fixed_charges:
@@ -9803,7 +9817,7 @@ webhooks:
     post:
       operationId: featureCreated
       summary: A new feature has been created
-      description: A new feature has been created
+      description: A new feature has been created. A feature or privilege change sends no entitlement webhook, so read the entitlements again when needed.
       parameters:
         - $ref: '#/components/parameters/webhook_signature'
         - $ref: '#/components/parameters/webhook_signature_algorithm'
@@ -9845,7 +9859,7 @@ webhooks:
     post:
       operationId: featureUpdated
       summary: A feature has been updated
-      description: A feature has been updated
+      description: A feature has been updated. A feature or privilege change sends no entitlement webhook, so read the entitlements again when needed.
       parameters:
         - $ref: '#/components/parameters/webhook_signature'
         - $ref: '#/components/parameters/webhook_signature_algorithm'
@@ -9887,7 +9901,7 @@ webhooks:
     post:
       operationId: featureDeleted
       summary: A feature has been deleted
-      description: A feature has been deleted
+      description: A feature has been deleted. A feature or privilege change sends no entitlement webhook, so read the entitlements again when needed.
       parameters:
         - $ref: '#/components/parameters/webhook_signature'
         - $ref: '#/components/parameters/webhook_signature_algorithm'
@@ -29303,6 +29317,16 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiErrorNotAllowed'
+    ForbiddenLegacyBilling:
+      description: Legacy billing writes disabled or insufficient API key permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorForbidden'
+          example:
+            status: 403
+            error: Forbidden
+            code: legacy_billing_disabled
   securitySchemes:
     bearerAuth:
       type: http

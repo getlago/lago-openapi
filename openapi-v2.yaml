@@ -7836,7 +7836,7 @@ paths:
       tags:
         - feature_privileges
       summary: List all privileges
-      description: Returns the complete list without pagination metadata. Pagination parameters are rejected. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: Returns the complete list without pagination metadata, newest privilege first (created_at descending, then id ascending on a tie). Pagination parameters are rejected. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: findAllFeaturePrivileges
       responses:
         '200':
@@ -9446,7 +9446,7 @@ paths:
       tags:
         - plan_entitlements
       summary: List all entitlements
-      description: Returns all plan entitlements without pagination metadata. Pagination parameters are rejected on every entitlement action. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      description: Returns all plan entitlements without pagination metadata. Entitlements are listed newest first, and the values of each entitlement newest privilege first (created_at descending, then id ascending on a tie). Pagination parameters are rejected on every entitlement action. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
       operationId: findAllPlanEntitlements
       responses:
         '200':
@@ -9509,7 +9509,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
-          $ref: '#/components/responses/UnprocessableEntity'
+          $ref: '#/components/responses/EntitlementsUnprocessableEntity'
     patch:
       tags:
         - plan_entitlements
@@ -9542,7 +9542,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
-          $ref: '#/components/responses/UnprocessableEntity'
+          $ref: '#/components/responses/EntitlementsUnprocessableEntity'
   /plans/{plan_code}/entitlements/{code}:
     parameters:
       - name: plan_code
@@ -9676,7 +9676,7 @@ paths:
       tags:
         - contract_entitlements
       summary: List all entitlements
-      description: Returns all effective contract entitlements without pagination metadata. Pagination parameters are rejected on every entitlement action. Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
+      description: Returns all effective contract entitlements without pagination metadata. Entitlements are listed newest first, and the values of each entitlement newest privilege first (created_at descending, then id ascending on a tie). Pagination parameters are rejected on every entitlement action. Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
       operationId: findAllContractEntitlements
       responses:
         '200':
@@ -9740,7 +9740,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
-          $ref: '#/components/responses/UnprocessableEntity'
+          $ref: '#/components/responses/EntitlementsUnprocessableEntity'
   /contracts/{contract_external_id}/entitlements/{code}:
     parameters:
       - name: contract_external_id
@@ -9841,6 +9841,312 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+webhooks:
+  plan_entitlement_created:
+    post:
+      operationId: planEntitlementCreated
+      summary: A feature entitlement has been added to a plan
+      description: |-
+        Sent once for each feature entitlement that a write adds to a catalog plan. No webhook is sent when the write changes nothing.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+        Timestamps in the webhook have second precision, not the microsecond precision of the API response.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the plan entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - plan_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - plan_entitlement.created
+                  example: plan_entitlement.created
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - plan_entitlement
+                  example: plan_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_entitlement:
+                  $ref: '#/components/schemas/PlanEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  plan_entitlement_updated:
+    post:
+      operationId: planEntitlementUpdated
+      summary: A feature entitlement has been updated on a plan
+      description: |-
+        Sent once for each feature entitlement of a catalog plan whose privilege values a write changes, adds or removes. No webhook is sent when the write changes nothing.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+        Timestamps in the webhook have second precision, not the microsecond precision of the API response.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the plan entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - plan_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - plan_entitlement.updated
+                  example: plan_entitlement.updated
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - plan_entitlement
+                  example: plan_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_entitlement:
+                  $ref: '#/components/schemas/PlanEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  plan_entitlement_deleted:
+    post:
+      operationId: planEntitlementDeleted
+      summary: A feature entitlement has been removed from a plan
+      description: |-
+        Sent once for each feature entitlement that a write removes from a catalog plan.
+        The entitlement carries the `values` it had before the delete, and `deleted_at` is set.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+        Timestamps in the webhook have second precision, not the microsecond precision of the API response.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the deleted plan entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - plan_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - plan_entitlement.deleted
+                  example: plan_entitlement.deleted
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - plan_entitlement
+                  example: plan_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_entitlement:
+                  $ref: '#/components/schemas/PlanEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_entitlement_created:
+    post:
+      operationId: contractEntitlementCreated
+      summary: A feature entitlement has been added to a contract
+      description: |-
+        Sent once for each feature entitlement that a write makes apply to a contract. No webhook is sent when the write changes nothing.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the contract entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - contract_entitlement.created
+                  example: contract_entitlement.created
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - contract_entitlement
+                  example: contract_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_entitlement:
+                  $ref: '#/components/schemas/ContractEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_entitlement_updated:
+    post:
+      operationId: contractEntitlementUpdated
+      summary: A feature entitlement has been updated on a contract
+      description: |-
+        Sent once for each feature entitlement of a contract whose privilege values a write changes, adds or removes. No webhook is sent when the write changes nothing.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the contract entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - contract_entitlement.updated
+                  example: contract_entitlement.updated
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - contract_entitlement
+                  example: contract_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_entitlement:
+                  $ref: '#/components/schemas/ContractEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_entitlement_deleted:
+    post:
+      operationId: contractEntitlementDeleted
+      summary: A feature entitlement has been removed from a contract
+      description: |-
+        Sent once for each feature entitlement that a write removes from a contract.
+        The entitlement is sent as it applied before the removal.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the removed contract entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - contract_entitlement.deleted
+                  example: contract_entitlement.deleted
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - contract_entitlement
+                  example: contract_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_entitlement:
+                  $ref: '#/components/schemas/ContractEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
 components:
   securitySchemes:
     bearerAuth:
@@ -9909,6 +10215,69 @@ components:
         minLength: 1
         description: Exact contract code.
         example: initial
+    webhook_signature:
+      name: X-Lago-Signature
+      in: header
+      description: |-
+        Signature of the webhook payload, sent only to endpoints that use the `jwt` or `hmac` signature algorithm.
+        The format depends on `X-Lago-Signature-Algorithm`:
+        `hmac` is the Base64 encoding of an HMAC-SHA256 digest of the payload,
+        `jwt` is an RS256 JSON Web Token (a string starting with `eyJ`).
+      required: false
+      schema:
+        type: string
+        example: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
+    webhook_signature_algorithm:
+      name: X-Lago-Signature-Algorithm
+      in: header
+      description: Algorithm used to generate the `X-Lago-Signature` header, sent only to endpoints that use the `jwt` or `hmac` signature algorithm.
+      required: false
+      schema:
+        type: string
+        enum:
+          - jwt
+          - hmac
+        example: hmac
+    webhook_unique_key:
+      name: X-Lago-Unique-Key
+      in: header
+      description: Unique identifier of the webhook, which can be used for idempotency. Sent only to endpoints that use the `jwt` or `hmac` signature algorithm.
+      required: false
+      schema:
+        type: string
+        format: uuid
+        example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    standard_webhooks_id:
+      name: webhook-id
+      in: header
+      description: Unique identifier of the webhook, which can be used for idempotency. A retry of the webhook keeps the same value. Sent only to endpoints that use the `standard_webhooks` signature algorithm.
+      required: false
+      schema:
+        type: string
+        format: uuid
+        example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    standard_webhooks_timestamp:
+      name: webhook-timestamp
+      in: header
+      description: Time the webhook was sent, in seconds since the Unix epoch. Each retry carries its own send time. Sent only to endpoints that use the `standard_webhooks` signature algorithm.
+      required: false
+      schema:
+        type: string
+        pattern: ^[0-9]+$
+        example: '1651222791'
+    standard_webhooks_signature:
+      name: webhook-signature
+      in: header
+      description: |-
+        Standard Webhooks signature of the webhook, sent only to endpoints that use the `standard_webhooks` signature algorithm.
+        The value is `v1,` followed by the Base64 encoding of the HMAC-SHA256 digest of `{webhook-id}.{webhook-timestamp}.{body}`,
+        keyed with the endpoint's signing key (the Base64 part of its `whsec_` secret key, decoded).
+        Any Standard Webhooks library verifies it with the endpoint's `whsec_` secret key.
+      required: false
+      schema:
+        type: string
+        pattern: ^v1,
+        example: v1,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
   headers:
     EndpointStatus:
       description: Indicates that the endpoint is in beta.
@@ -19641,3 +20010,19 @@ components:
                 field: base
                 meta:
                   provider_name: stripe
+    EntitlementsUnprocessableEntity:
+      description: Invalid entitlements
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: '#/components/headers/EndpointStatus'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: validation_errors
+            details:
+              - code: resource_not_found
+                field: entitlements.seats
+                meta:
+                  resource: feature
