@@ -10,7 +10,15 @@ post:
   tags:
     - entitlements
   summary: Create an entitlement
-  description: This endpoint creates new entitlements by adding features to a plan. Note that all existing entitlements will be deleted and replaced by the ones provided. Sending an empty `entitlements` object, or omitting the key, therefore removes every entitlement of the plan. To add a new entitlement without removing the existing ones, use PATCH. The feature must exist and all privileges must be valid for the feature.
+  description: >-
+    This endpoint creates new entitlements by adding features to a plan. Note that all existing entitlements will
+    be deleted and replaced by the ones provided. Sending an empty `entitlements` object, or omitting the key,
+    therefore removes every entitlement of the plan. To add a new entitlement without removing the existing ones,
+    use PATCH. The feature must exist and all privileges must be valid for the feature. Organizations with the
+    product catalog enabled get a `403` error with code `legacy_billing_disabled`. Reads are unchanged. A `404`
+    error with code `feature_not_found` is returned for an unknown feature or one deleted while the write waited.
+    A `404` error with code `privilege_not_found` is returned for an unknown privilege or one deleted while the
+    write waited.
   operationId: createEntitlement
   requestBody:
     description: Entitlement payload
@@ -31,7 +39,7 @@ post:
     '401':
       $ref: '../responses/Unauthorized.yaml'
     '403':
-      $ref: '../responses/Forbidden.yaml'
+      $ref: '../responses/ForbiddenLegacyBilling.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'
     '422':
@@ -59,7 +67,15 @@ patch:
   tags:
     - entitlements
   summary: Partial update of an entitlement
-  description: This accepts a list of entitlements to update. If the feature isn't part of the plan yet, it's added with all the privileges from the payload. If the feature is already part of the plan, the privilege and values are updated or added. All privileges must be valid for the feature. All features and privileges not part of the payload are left untouched. To remove privileges or features, use the DELETE endpoints.
+  description: >-
+    This accepts a list of entitlements to update. If the feature isn't part of the plan yet, it's added with all
+    the privileges from the payload. If the feature is already part of the plan, the privilege and values are
+    updated or added. All privileges must be valid for the feature. All features and privileges not part of the
+    payload are left untouched. To remove privileges or features, use the DELETE endpoints. Organizations with the
+    product catalog enabled get a `403` error with code `legacy_billing_disabled`. Reads are unchanged. A `404`
+    error with code `feature_not_found` is returned for an unknown feature or one deleted while the write waited.
+    A `404` error with code `privilege_not_found` is returned for an unknown privilege or one deleted while the
+    write waited.
   operationId: updateEntitlement
   requestBody:
     description: Entitlement payload
@@ -80,7 +96,7 @@ patch:
     '401':
       $ref: '../responses/Unauthorized.yaml'
     '403':
-      $ref: '../responses/Forbidden.yaml'
+      $ref: '../responses/ForbiddenLegacyBilling.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'
     '422':

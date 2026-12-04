@@ -28,11 +28,34 @@ delete:
   tags:
     - contract_entitlements
   summary: Delete an entitlement privilege
-  description: Removes one privilege value and returns the entitlement with its
-    remaining values. Only live contracts can be edited. Pagination and
-    expansions are rejected. Requires the product catalog to be enabled and
-    contract read or write permission on the API key, according to the HTTP
-    method.
+  description: >-
+    Removes one privilege value and returns the entitlement with its remaining
+    values. Only live contracts can be edited. Expansions are rejected. Values
+    are listed newest privilege first: created_at descending, then id ascending
+    on a tie.
+
+    Errors (400): invalid_pagination_parameter when page, per_page, limit,
+    cursor, after, before or include_total_count is sent, with one detail per
+    sent parameter whose code is not_paginated; expand_not_supported when
+    expands[] is sent; invalid_expand when expands is not sent as an array of
+    strings.
+
+    Errors (403): feature_unavailable when the product catalog is not enabled.
+
+    Errors (404): resource_not_found with meta.resource contract when no
+    contract matches the external id and contract code, feature when the feature
+    does not exist or does not apply to the contract, or privilege when the
+    privilege does not exist or the entitlement has no value for it.
+
+    Errors (422): contract_not_editable on base when the contract is not draft,
+    pending or active; value_is_mandatory on contract_code when several
+    contracts share the external id and none is given, or value_is_invalid when
+    it is blank.
+
+    These endpoints are replaced at the phase 2 release.
+
+    Requires the product catalog to be enabled and contract read or write
+    permission on the API key, according to the HTTP method.
   operationId: destroyContractEntitlementPrivilege
   x-lago-cli-action: delete-privilege
   responses:

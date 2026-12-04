@@ -27,10 +27,28 @@ delete:
   tags:
     - plan_entitlements
   summary: Delete an entitlement privilege
-  description: Removes one privilege value and returns the entitlement with its
-    remaining values. Pagination and expansions are rejected. Requires the
-    product catalog to be enabled and plan read or write permission on the API
-    key, according to the HTTP method.
+  description: >-
+    Removes one privilege value and returns the entitlement with its remaining
+    values. Expansions are rejected. Values are listed newest privilege first:
+    created_at descending, then id ascending on a tie.
+
+    Errors (400): invalid_pagination_parameter when page, per_page, limit,
+    cursor, after, before or include_total_count is sent, with one detail per
+    sent parameter whose code is not_paginated; expand_not_supported when
+    expands[] is sent; invalid_expand when expands is not sent as an array of
+    strings.
+
+    Errors (403): feature_unavailable when the product catalog is not enabled.
+
+    Errors (404): resource_not_found with meta.resource plan when no plan has
+    this code, feature when the plan has no entitlement for the feature, or
+    privilege when the entitlement has no value for the privilege or it was
+    removed while the request waited.
+
+    These endpoints are replaced at the phase 2 release.
+
+    Requires the product catalog to be enabled and plan read or write permission
+    on the API key, according to the HTTP method.
   operationId: destroyPlanEntitlementPrivilege
   x-lago-cli-action: delete-privilege
   responses:

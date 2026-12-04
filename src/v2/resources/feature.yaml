@@ -11,9 +11,20 @@ get:
   tags:
     - features
   summary: Retrieve a feature
-  description: Returns the requested record. Requires the product catalog to be
-    enabled and feature read or write permission on the API key, according to
-    the HTTP method.
+  description: >-
+    Returns the requested record.
+
+    Errors (400): invalid_expand when expands[] has a value other than
+    privileges, or when expands is not sent as an array of strings.
+
+    Errors (403): feature_unavailable when the product catalog is not
+    enabled.
+
+    Errors (404): resource_not_found with meta.resource feature when no
+    feature has this code or the feature is deleted.
+
+    Requires the product catalog to be enabled and feature read or write
+    permission on the API key, according to the HTTP method.
   operationId: findFeature
   parameters:
     - name: expands[]
@@ -51,10 +62,26 @@ put:
   tags:
     - features
   summary: Update a feature
-  description: Updates the name and description. PUT and PATCH accept partial
-    updates; the code and privileges are not changed. Requires the product
-    catalog to be enabled and feature read or write permission on the API key,
-    according to the HTTP method.
+  description: >-
+    Updates the name and description. PUT and PATCH accept partial updates;
+    the code and privileges are not changed.
+
+    Errors (400): missing_parameter when the feature object is missing, is not an
+    object, is empty or holds none of the accepted fields, with one detail on
+    feature whose code is missing; expand_not_supported when expands[]
+    is sent; invalid_expand when expands is not sent as an array of strings.
+
+    Errors (403): feature_unavailable when the product catalog is not
+    enabled.
+
+    Errors (404): resource_not_found with meta.resource feature when no
+    feature has this code or the feature is deleted.
+
+    Errors (422): value_is_too_long on name when it is longer than 255
+    characters, or on description when it is longer than 600 characters.
+
+    Requires the product catalog to be enabled and feature read or write
+    permission on the API key, according to the HTTP method.
   operationId: updateFeature
   requestBody:
     required: true
@@ -87,10 +114,26 @@ patch:
   tags:
     - features
   summary: Update a feature
-  description: Updates the name and description. PUT and PATCH accept partial
-    updates; the code and privileges are not changed. Requires the product
-    catalog to be enabled and feature read or write permission on the API key,
-    according to the HTTP method.
+  description: >-
+    Updates the name and description. PUT and PATCH accept partial updates;
+    the code and privileges are not changed.
+
+    Errors (400): missing_parameter when the feature object is missing, is not an
+    object, is empty or holds none of the accepted fields, with one detail on
+    feature whose code is missing; expand_not_supported when expands[]
+    is sent; invalid_expand when expands is not sent as an array of strings.
+
+    Errors (403): feature_unavailable when the product catalog is not
+    enabled.
+
+    Errors (404): resource_not_found with meta.resource feature when no
+    feature has this code or the feature is deleted.
+
+    Errors (422): value_is_too_long on name when it is longer than 255
+    characters, or on description when it is longer than 600 characters.
+
+    Requires the product catalog to be enabled and feature read or write
+    permission on the API key, according to the HTTP method.
   operationId: patchFeature
   requestBody:
     required: true
@@ -123,9 +166,20 @@ delete:
   tags:
     - features
   summary: Delete a feature
-  description: Soft-deletes the feature, its privileges and associated
-    entitlements. Requires the product catalog to be enabled and feature read or
-    write permission on the API key, according to the HTTP method.
+  description: >-
+    Soft-deletes the feature, its privileges and associated entitlements.
+
+    Errors (400): expand_not_supported when expands[] is sent; invalid_expand
+    when expands is not sent as an array of strings.
+
+    Errors (403): feature_unavailable when the product catalog is not
+    enabled.
+
+    Errors (404): resource_not_found with meta.resource feature when no
+    feature has this code or the feature is deleted.
+
+    Requires the product catalog to be enabled and feature read or write
+    permission on the API key, according to the HTTP method.
   operationId: destroyFeature
   x-lago-cli-action: delete
   responses:

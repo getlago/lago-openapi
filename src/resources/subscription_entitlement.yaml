@@ -17,7 +17,13 @@ delete:
   tags:
     - entitlements
   summary: Remove an entitlement from a subscription
-  description: This endpoint removes a specific feature entitlement from a subscription. The plan keeps the feature and other subscriptions are not affected, but this subscription stops getting it. It returns the full list of entitlements remaining on the subscription.
+  description: >-
+    This endpoint removes a specific feature entitlement from a subscription. The plan keeps the feature and other
+    subscriptions are not affected, but this subscription stops getting it. It returns the full list of
+    entitlements remaining on the subscription. Organizations with the product catalog enabled get a `403` error
+    with code `legacy_billing_disabled`. The same answer applies on
+    `/api/v2/subscriptions/{external_id}/entitlements/{feature_code}`. Reads are unchanged. A `404` error with
+    code `feature_not_found` is returned for an unknown feature or one deleted while the write waited.
   operationId: destroySubscriptionEntitlement
   parameters:
     - $ref: "../parameters/subscription_status.yaml"
@@ -31,6 +37,6 @@ delete:
     '401':
       $ref: '../responses/Unauthorized.yaml'
     '403':
-      $ref: '../responses/Forbidden.yaml'
+      $ref: '../responses/ForbiddenLegacyBilling.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'

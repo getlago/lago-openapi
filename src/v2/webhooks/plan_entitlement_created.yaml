@@ -1,0 +1,50 @@
+post:
+  operationId: planEntitlementCreated
+  summary: A feature entitlement has been added to a plan
+  description: |-
+    Sent once for each feature entitlement that a write adds to a catalog plan. No webhook is sent when the write changes nothing.
+    The `values` are listed newest privilege first.
+    Sent only to organizations with the product catalog and entitlement events enabled.
+    Timestamps in the webhook have second precision, not the microsecond precision of the API response.
+  parameters:
+    - $ref: "../parameters/webhook_signature.yaml"
+    - $ref: "../parameters/webhook_signature_algorithm.yaml"
+    - $ref: "../parameters/webhook_unique_key.yaml"
+    - $ref: "../parameters/standard_webhooks_id.yaml"
+    - $ref: "../parameters/standard_webhooks_timestamp.yaml"
+    - $ref: "../parameters/standard_webhooks_signature.yaml"
+  requestBody:
+    description: Details of the plan entitlement
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - webhook_type
+            - object_type
+            - organization_id
+            - plan_entitlement
+          properties:
+            webhook_type:
+              type: string
+              description: Type of the webhook event.
+              enum:
+                - plan_entitlement.created
+              example: plan_entitlement.created
+            object_type:
+              type: string
+              description: Type of the object sent in the webhook.
+              enum:
+                - plan_entitlement
+              example: plan_entitlement
+            organization_id:
+              type: string
+              format: "uuid"
+              description: Unique identifier of the organization, created by Lago.
+              example: "1a901a90-1a90-1a90-1a90-1a901a901a90"
+            plan_entitlement:
+              $ref: "../schemas/PlanEntitlementObject.yaml"
+  responses:
+    "200":
+      description: Return a 200 status to indicate that the data was received successfully
