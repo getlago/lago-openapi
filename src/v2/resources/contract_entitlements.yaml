@@ -12,29 +12,10 @@ get:
   tags:
     - contract_entitlements
   summary: List all entitlements
-  description: >-
-    Returns all effective contract entitlements without pagination metadata.
-    Entitlements are listed newest first, by the plan or contract entitlement
-    that grants each feature, and the values of each entitlement newest
-    privilege first: created_at descending, then id ascending on a tie.
-
-    Errors (400): invalid_pagination_parameter when page, per_page, limit,
-    cursor, after, before or include_total_count is sent, with one detail per
-    sent parameter whose code is not_paginated; expand_not_supported when
-    expands[] is sent; invalid_expand when expands is not sent as an array of
-    strings.
-
-    Errors (403): feature_unavailable when the product catalog is not enabled.
-
-    Errors (404): resource_not_found with meta.resource contract when no
-    contract matches the external id and contract code.
-
-    Errors (422): value_is_mandatory on contract_code when several contracts
-    share the external id and none is given, or value_is_invalid when it is
-    blank.
-
-    These endpoints are replaced at the phase 2 release.
-
+  description: Returns all effective contract entitlements without pagination
+    metadata. Entitlements are listed newest first, and the values of each
+    entitlement newest privilege first (created_at descending, then id ascending
+    on a tie). Pagination parameters are rejected on every entitlement action.
     Requires the product catalog to be enabled and contract read or write
     permission on the API key, according to the HTTP method.
   operationId: findAllContractEntitlements
@@ -72,50 +53,13 @@ patch:
   tags:
     - contract_entitlements
   summary: Update entitlements
-  description: >-
-    Merges the supplied feature and privilege values, preserving omitted
-    entries. Only live contracts (draft, pending or active) can be edited.
-    Values equal to the plan value remove the corresponding contract override.
-    An empty entitlements object changes nothing. Expansions are rejected.
-
-    Returns every effective entitlement of the contract in the order of the
-    list: newest first, by the plan or contract entitlement that grants each
-    feature, and the values of each entitlement newest privilege first
-    (created_at descending, then id ascending on a tie).
-
-    Errors (400): invalid_pagination_parameter when page, per_page, limit,
-    cursor, after, before or include_total_count is sent, with one detail per
-    sent parameter whose code is not_paginated; missing_parameter when the
-    entitlements object is missing or is not an object (for example null, a
-    string or an array), with one detail on entitlements whose code is
-    missing; expand_not_supported when expands[] is sent; invalid_expand when
-    expands is not sent as an array of strings.
-
-    Errors (403): feature_unavailable when the product catalog is not enabled.
-
-    Errors (404): resource_not_found with meta.resource contract when no
-    contract matches the external id and contract code.
-
-    Errors (422): too_many_entitlements on base, with meta.max_items 200, when
-    the write takes the number of entitlements above the limit; too_many_values
-    on entitlements.<code>, with meta.max_items 50, when the write takes the
-    number of values of the feature above the limit; value_is_invalid on
-    entitlements.<code> when its value is not an object, or on
-    entitlements.<code>.<privilege> when the value does not match the privilege
-    type; value_not_in_select_options on entitlements.<code>.<privilege>, with
-    meta.allowed_values, for a select privilege; value_is_mandatory on
-    entitlements.<code>.<privilege> when the value is null or an empty string;
-    resource_not_found on entitlements.<code> with meta.resource feature, or on
-    entitlements.<code>.<privilege> with meta.resource privilege, when the
-    feature or privilege does not exist or was deleted while the write waited;
-    contract_not_editable on base when the contract is not draft, pending or
-    active; value_is_mandatory on contract_code when several contracts share the
-    external id and none is given, or value_is_invalid when it is blank.
-
-    These endpoints are replaced at the phase 2 release.
-
-    Requires the product catalog to be enabled and contract read or write
-    permission on the API key, according to the HTTP method.
+  description: Merges the supplied feature and privilege values, preserving
+    omitted entries. Only live contracts (draft, pending or active) can be
+    edited. Values equal to the plan value remove the corresponding contract
+    override. An empty entitlements object changes nothing. Pagination and
+    expansions are rejected. Requires the product catalog to be enabled and
+    contract read or write permission on the API key, according to the HTTP
+    method.
   operationId: updateContractEntitlements
   requestBody:
     required: true

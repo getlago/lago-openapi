@@ -5713,7 +5713,7 @@ paths:
       tags:
         - entitlements
       summary: Create an entitlement
-      description: This endpoint creates new entitlements by adding features to a plan. Note that all existing entitlements will be deleted and replaced by the ones provided. Sending an empty `entitlements` object, or omitting the key, therefore removes every entitlement of the plan. To add a new entitlement without removing the existing ones, use PATCH. The feature must exist and all privileges must be valid for the feature. Organizations with the product catalog enabled get a `403` error with code `legacy_billing_disabled`. Reads are unchanged. A `404` error with code `feature_not_found` is returned for an unknown feature or one deleted while the write waited. A `404` error with code `privilege_not_found` is returned for an unknown privilege or one deleted while the write waited.
+      description: This endpoint creates new entitlements by adding features to a plan. Note that all existing entitlements will be deleted and replaced by the ones provided. Sending an empty `entitlements` object, or omitting the key, therefore removes every entitlement of the plan. To add a new entitlement without removing the existing ones, use PATCH. The feature must exist and all privileges must be valid for the feature.
       operationId: createEntitlement
       requestBody:
         description: Entitlement payload
@@ -5760,7 +5760,7 @@ paths:
       tags:
         - entitlements
       summary: Partial update of an entitlement
-      description: This accepts a list of entitlements to update. If the feature isn't part of the plan yet, it's added with all the privileges from the payload. If the feature is already part of the plan, the privilege and values are updated or added. All privileges must be valid for the feature. All features and privileges not part of the payload are left untouched. To remove privileges or features, use the DELETE endpoints. Organizations with the product catalog enabled get a `403` error with code `legacy_billing_disabled`. Reads are unchanged. A `404` error with code `feature_not_found` is returned for an unknown feature or one deleted while the write waited. A `404` error with code `privilege_not_found` is returned for an unknown privilege or one deleted while the write waited.
+      description: This accepts a list of entitlements to update. If the feature isn't part of the plan yet, it's added with all the privileges from the payload. If the feature is already part of the plan, the privilege and values are updated or added. All privileges must be valid for the feature. All features and privileges not part of the payload are left untouched. To remove privileges or features, use the DELETE endpoints.
       operationId: updateEntitlement
       requestBody:
         description: Entitlement payload
@@ -5823,7 +5823,7 @@ paths:
       tags:
         - entitlements
       summary: Delete an entitlement
-      description: This endpoint deletes an existing entitlement by removing the feature from the plan. Organizations with the product catalog enabled get a `403` error with code `legacy_billing_disabled`. Reads are unchanged. A `404` error with code `entitlement_not_found` is returned when the plan has no entitlement for the feature or it was deleted while the write waited.
+      description: This endpoint deletes an existing entitlement by removing the feature from the plan.
       operationId: destroyEntitlement
       responses:
         '200':
@@ -5865,7 +5865,7 @@ paths:
       tags:
         - entitlements
       summary: Remove a privilege from an entitlement
-      description: This endpoint removes a specific privilege and its value from an entitlement. The privilege remains untouched on the original feature. Organizations with the product catalog enabled get a `403` error with code `legacy_billing_disabled`. Reads are unchanged. A `404` error with code `entitlement_not_found` is returned when the plan has no entitlement for the feature. A `404` error with code `privilege_not_found` is returned for an unknown privilege or one deleted while the write waited.
+      description: This endpoint removes a specific privilege and its value from an entitlement. The privilege remains untouched on the original feature.
       operationId: removeEntitlementPrivilege
       responses:
         '200':
@@ -7203,7 +7203,7 @@ paths:
       summary: Update subscription entitlements
       parameters:
         - $ref: '#/components/parameters/subscription_status'
-      description: This accepts a list of entitlements to update. If the feature isn't part of the subscription yet, it's added with all the privileges from the payload. If the feature is already part of the subscription (via plan or via override), the privilege and values are updated or added. All privileges must be valid for the feature. All features and privileges not part of the payload are left untouched. To remove privileges or features, use the DELETE endpoints. Organizations with the product catalog enabled get a `403` error with code `legacy_billing_disabled`. The same answer applies on `/api/v2/subscriptions/{external_id}/entitlements`. Reads are unchanged. A `404` error with code `feature_not_found` is returned for an unknown feature or one deleted while the write waited. A `404` error with code `privilege_not_found` is returned for an unknown privilege or one deleted while the write waited.
+      description: This accepts a list of entitlements to update. If the feature isn't part of the subscription yet, it's added with all the privileges from the payload. If the feature is already part of the subscription (via plan or via override), the privilege and values are updated or added. All privileges must be valid for the feature. All features and privileges not part of the payload are left untouched. To remove privileges or features, use the DELETE endpoints.
       operationId: updateSubscriptionEntitlements
       requestBody:
         description: Subscription entitlements payload
@@ -7249,7 +7249,7 @@ paths:
       tags:
         - entitlements
       summary: Remove an entitlement from a subscription
-      description: This endpoint removes a specific feature entitlement from a subscription. The plan keeps the feature and other subscriptions are not affected, but this subscription stops getting it. It returns the full list of entitlements remaining on the subscription. Organizations with the product catalog enabled get a `403` error with code `legacy_billing_disabled`. The same answer applies on `/api/v2/subscriptions/{external_id}/entitlements/{feature_code}`. Reads are unchanged. A `404` error with code `feature_not_found` is returned for an unknown feature or one deleted while the write waited.
+      description: This endpoint removes a specific feature entitlement from a subscription. The plan keeps the feature and other subscriptions are not affected, but this subscription stops getting it. It returns the full list of entitlements remaining on the subscription.
       operationId: destroySubscriptionEntitlement
       parameters:
         - $ref: '#/components/parameters/subscription_status'
@@ -7293,7 +7293,7 @@ paths:
       tags:
         - entitlements
       summary: Remove a privilege from a subscription entitlement override
-      description: This endpoint removes a specific privilege from a subscription entitlement. The plan keeps the privilege and other subscriptions are not affected, but this subscription stops getting it. It returns the full list of entitlements remaining on the subscription. Organizations with the product catalog enabled get a `403` error with code `legacy_billing_disabled`. The same answer applies on `/api/v2/subscriptions/{external_id}/entitlements/{feature_code}/privileges/{privilege_code}`. Reads are unchanged. A `404` error with code `feature_not_found` is returned for an unknown feature or one deleted while the write waited. A `404` error with code `privilege_not_found` is returned for an unknown privilege or one deleted while the write waited.
+      description: This endpoint removes a specific privilege from a subscription entitlement. The plan keeps the privilege and other subscriptions are not affected, but this subscription stops getting it. It returns the full list of entitlements remaining on the subscription.
       operationId: destroySubscriptionEntitlementPrivilege
       parameters:
         - $ref: '#/components/parameters/subscription_status'
