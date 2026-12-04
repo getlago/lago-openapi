@@ -11,26 +11,12 @@ get:
   tags:
     - plan_entitlements
   summary: List all entitlements
-  description: >-
-    Returns all plan entitlements without pagination metadata. Entitlements are
-    listed newest first, and the values of each entitlement newest privilege
-    first: created_at descending, then id ascending on a tie.
-
-    Errors (400): invalid_pagination_parameter when page, per_page, limit,
-    cursor, after, before or include_total_count is sent, with one detail per
-    sent parameter whose code is not_paginated; expand_not_supported when
-    expands[] is sent; invalid_expand when expands is not sent as an array of
-    strings.
-
-    Errors (403): feature_unavailable when the product catalog is not enabled.
-
-    Errors (404): resource_not_found with meta.resource plan when no plan has
-    this code.
-
-    These endpoints are replaced at the phase 2 release.
-
-    Requires the product catalog to be enabled and plan read or write permission
-    on the API key, according to the HTTP method.
+  description: Returns all plan entitlements without pagination metadata.
+    Entitlements are listed newest first, and the values of each entitlement
+    newest privilege first (created_at descending, then id ascending on a tie).
+    Pagination parameters are rejected on every entitlement action. Requires the
+    product catalog to be enabled and plan read or write permission on the API
+    key, according to the HTTP method.
   operationId: findAllPlanEntitlements
   responses:
     "200":
@@ -65,46 +51,12 @@ post:
   tags:
     - plan_entitlements
   summary: Replace plan entitlements
-  description: >-
-    Replaces the feature set. Omitted features are removed; an empty
+  description: Replaces the feature set. Omitted features are removed; an empty
     entitlements object removes every entitlement. A nonempty privilege map
     replaces the values for that feature; an empty feature map preserves its
-    existing values. Expansions are rejected.
-
-    Returns every entitlement of the plan, newest first, and the values of each
-    entitlement newest privilege first: created_at descending, then id ascending
-    on a tie.
-
-    Errors (400): invalid_pagination_parameter when page, per_page, limit,
-    cursor, after, before or include_total_count is sent, with one detail per
-    sent parameter whose code is not_paginated; missing_parameter when the
-    entitlements object is missing or is not an object (for example null, a
-    string or an array), with one detail on entitlements whose code is
-    missing; expand_not_supported when expands[] is sent; invalid_expand when
-    expands is not sent as an array of strings.
-
-    Errors (403): feature_unavailable when the product catalog is not enabled.
-
-    Errors (404): resource_not_found with meta.resource plan when no plan has
-    this code.
-
-    Errors (422): too_many_entitlements on base, with meta.max_items 200, when
-    the write takes the number of entitlements above the limit; too_many_values
-    on entitlements.<code>, with meta.max_items 50, when the write takes the
-    number of values of the feature above the limit; value_is_invalid on
-    entitlements.<code> when its value is not an object, or on
-    entitlements.<code>.<privilege> when the value does not match the privilege
-    type; value_not_in_select_options on entitlements.<code>.<privilege>, with
-    meta.allowed_values, for a select privilege; value_is_mandatory on
-    entitlements.<code>.<privilege> when the value is null or an empty string;
-    resource_not_found on entitlements.<code> with meta.resource feature, or on
-    entitlements.<code>.<privilege> with meta.resource privilege, when the
-    feature or privilege does not exist or was deleted while the write waited.
-
-    These endpoints are replaced at the phase 2 release.
-
-    Requires the product catalog to be enabled and plan read or write permission
-    on the API key, according to the HTTP method.
+    existing values. Pagination and expansions are rejected. Requires the
+    product catalog to be enabled and plan read or write permission on the API
+    key, according to the HTTP method.
   operationId: replacePlanEntitlements
   requestBody:
     required: true
@@ -137,45 +89,10 @@ patch:
   tags:
     - plan_entitlements
   summary: Update entitlements
-  description: >-
-    Merges the supplied feature and privilege values, preserving omitted
-    entries. An empty entitlements object changes nothing. Expansions are
-    rejected.
-
-    Returns every entitlement of the plan, newest first, and the values of each
-    entitlement newest privilege first: created_at descending, then id ascending
-    on a tie.
-
-    Errors (400): invalid_pagination_parameter when page, per_page, limit,
-    cursor, after, before or include_total_count is sent, with one detail per
-    sent parameter whose code is not_paginated; missing_parameter when the
-    entitlements object is missing or is not an object (for example null, a
-    string or an array), with one detail on entitlements whose code is
-    missing; expand_not_supported when expands[] is sent; invalid_expand when
-    expands is not sent as an array of strings.
-
-    Errors (403): feature_unavailable when the product catalog is not enabled.
-
-    Errors (404): resource_not_found with meta.resource plan when no plan has
-    this code.
-
-    Errors (422): too_many_entitlements on base, with meta.max_items 200, when
-    the write takes the number of entitlements above the limit; too_many_values
-    on entitlements.<code>, with meta.max_items 50, when the write takes the
-    number of values of the feature above the limit; value_is_invalid on
-    entitlements.<code> when its value is not an object, or on
-    entitlements.<code>.<privilege> when the value does not match the privilege
-    type; value_not_in_select_options on entitlements.<code>.<privilege>, with
-    meta.allowed_values, for a select privilege; value_is_mandatory on
-    entitlements.<code>.<privilege> when the value is null or an empty string;
-    resource_not_found on entitlements.<code> with meta.resource feature, or on
-    entitlements.<code>.<privilege> with meta.resource privilege, when the
-    feature or privilege does not exist or was deleted while the write waited.
-
-    These endpoints are replaced at the phase 2 release.
-
-    Requires the product catalog to be enabled and plan read or write permission
-    on the API key, according to the HTTP method.
+  description: Merges the supplied feature and privilege values, preserving
+    omitted entries. An empty entitlements object changes nothing. Pagination
+    and expansions are rejected. Requires the product catalog to be enabled and
+    plan read or write permission on the API key, according to the HTTP method.
   operationId: updatePlanEntitlements
   requestBody:
     required: true

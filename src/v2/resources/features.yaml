@@ -2,28 +2,10 @@ get:
   tags:
     - features
   summary: List all features
-  description: >-
-    Returns a cursor-paginated list, newest first.
-
-    Errors (400): invalid_pagination_parameter when page or per_page is sent,
-    with one detail per offset parameter whose code is replaced_by_cursor, or
-    when include_total_count is not true or false, with one detail on
-    include_total_count whose code is not_a_boolean;
-    invalid_pagination_limit when limit is out of range;
-    invalid_pagination_cursor for an unreadable after or before, or when both
-    are sent; pagination_cursor_expired for an expired one; total_count_first_page_only when
-    include_total_count is true with after or before; expand_not_supported when
-    expands[] is sent; invalid_expand when expands is not sent as an array of
-    strings.
-
-    Errors (403): feature_unavailable when the product catalog is not
-    enabled.
-
-    Errors (422): invalid_date on created_at_from or created_at_to when the
-    bound is not a valid date or date-time.
-
-    Requires the product catalog to be enabled and feature read or write
-    permission on the API key, according to the HTTP method.
+  description: Returns a cursor-paginated list, newest first. Offset pagination
+    parameters are rejected. Requires the product catalog to be enabled and
+    feature read or write permission on the API key, according to the HTTP
+    method.
   operationId: findAllFeatures
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -74,31 +56,7 @@ post:
   tags:
     - features
   summary: Create a feature
-  description: >-
-    Creates a feature and optionally up to 50 initial privileges.
-
-    Errors (400): missing_parameter when the feature object is missing, is not an
-    object, is empty or holds none of the accepted fields, with one detail on
-    feature whose code is missing; invalid_expand when expands[] has a
-    value other than privileges, or when expands is not sent as an array of
-    strings.
-
-    Errors (403): feature_unavailable when the product catalog is not
-    enabled.
-
-    Errors (422): too_many_privileges on privileges, with meta.max_items 50,
-    when more than 50 privileges are sent; value_is_invalid on privileges when
-    it is not a list, on privileges[<index>] when an item is not an object, or
-    on privileges[<index>].<key> when code, name or value_type is not a scalar
-    or a code is not a string; value_already_exist on privileges[<index>].code
-    when two privileges share a code, or on code when another feature uses the
-    code; value_is_mandatory on code; value_is_invalid on code when it is not a
-    string; value_is_too_long on code, name or description; on
-    privileges[<index>].<field>, value_is_mandatory on code, value_is_invalid on
-    value_type or on name when it is not a string, value_is_too_long on code or
-    name, and invalid_format on select_options when a select privilege has no
-    non-empty list of strings.
-
+  description: Creates a feature and optionally up to 50 initial privileges.
     Requires the product catalog to be enabled and feature read or write
     permission on the API key, according to the HTTP method.
   operationId: createFeature

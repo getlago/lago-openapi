@@ -11,24 +11,11 @@ get:
   tags:
     - feature_privileges
   summary: List all privileges
-  description: >-
-    Returns the complete list without pagination metadata, newest privilege
-    first: created_at descending, then id ascending on a tie.
-
-    Errors (400): invalid_pagination_parameter when page, per_page, limit,
-    cursor, after, before or include_total_count is sent, with one detail per
-    sent parameter whose code is not_paginated; expand_not_supported when
-    expands[] is sent; invalid_expand when expands is not sent as an array of
-    strings.
-
-    Errors (403): feature_unavailable when the product catalog is not
-    enabled.
-
-    Errors (404): resource_not_found with meta.resource feature when no
-    feature has this code or the feature is deleted.
-
-    Requires the product catalog to be enabled and feature read or write
-    permission on the API key, according to the HTTP method.
+  description: Returns the complete list without pagination metadata, newest
+    privilege first (created_at descending, then id ascending on a tie).
+    Pagination parameters are rejected. Requires the product catalog to be enabled and
+    feature read or write permission on the API key, according to the HTTP
+    method.
   operationId: findAllFeaturePrivileges
   responses:
     "200":
@@ -63,31 +50,10 @@ post:
   tags:
     - feature_privileges
   summary: Create a privilege
-  description: >-
-    Adds a privilege to the feature. At most 50 privileges are allowed per
-    feature. Omitted value_type defaults to string.
-
-    Errors (400): missing_parameter when the privilege object is missing, is not
-    an object, is empty or holds none of the accepted fields, with one detail on
-    privilege whose code is missing; expand_not_supported when
-    expands[] is sent; invalid_expand when expands is not sent as an array of
-    strings.
-
-    Errors (403): feature_unavailable when the product catalog is not
-    enabled.
-
-    Errors (404): resource_not_found with meta.resource feature when no
-    feature has this code or the feature is deleted.
-
-    Errors (422): too_many_privileges on base, with meta.max_items 50, when the
-    feature already has 50 privileges; value_already_exist on code when another
-    privilege of the feature uses the code; value_is_mandatory on code;
-    value_is_too_long on code or name; value_is_invalid on value_type, or on
-    code or name when it is not a string; invalid_format on select_options when
-    a select privilege has no non-empty list of strings.
-
-    Requires the product catalog to be enabled and feature read or write
-    permission on the API key, according to the HTTP method.
+  description: Adds a privilege to the feature. At most 50 privileges are allowed
+    per feature. Omitted value_type defaults to string. Requires the product
+    catalog to be enabled and feature read or write permission on the API key,
+    according to the HTTP method.
   operationId: createFeaturePrivilege
   requestBody:
     required: true
