@@ -7591,7 +7591,12 @@ paths:
       tags:
         - features
       summary: List all features
-      description: Returns a cursor-paginated list, newest first. Offset pagination parameters are rejected. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Returns a cursor-paginated list, newest first.
+        Errors (400): invalid_pagination_parameter when page or per_page is sent, with one detail per offset parameter whose code is replaced_by_cursor, or when include_total_count is not true or false, with one detail on include_total_count whose code is not_a_boolean; invalid_pagination_limit when limit is out of range; invalid_pagination_cursor for an unreadable after or before, or when both are sent; pagination_cursor_expired for an expired one; total_count_first_page_only when include_total_count is true with after or before; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (422): invalid_date on created_at_from or created_at_to when the bound is not a valid date or date-time.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: findAllFeatures
       parameters:
         - $ref: '#/components/parameters/limit'
@@ -7642,7 +7647,12 @@ paths:
       tags:
         - features
       summary: Create a feature
-      description: Creates a feature and optionally up to 50 initial privileges. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Creates a feature and optionally up to 50 initial privileges.
+        Errors (400): missing_parameter when the feature object is missing, is not an object, is empty or holds none of the accepted fields, with one detail on feature whose code is missing; invalid_expand when expands[] has a value other than privileges, or when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (422): too_many_privileges on privileges, with meta.max_items 50, when more than 50 privileges are sent; value_is_invalid on privileges when it is not a list, on privileges[<index>] when an item is not an object, or on privileges[<index>].<key> when code, name or value_type is not a scalar or a code is not a string; value_already_exist on privileges[<index>].code when two privileges share a code, or on code when another feature uses the code; value_is_mandatory on code; value_is_invalid on code when it is not a string; value_is_too_long on code, name or description; on privileges[<index>].<field>, value_is_mandatory on code, value_is_invalid on value_type or on name when it is not a string, value_is_too_long on code or name, and invalid_format on select_options when a select privilege has no non-empty list of strings.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: createFeature
       parameters:
         - name: expands[]
@@ -7697,7 +7707,12 @@ paths:
       tags:
         - features
       summary: Retrieve a feature
-      description: Returns the requested record. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Returns the requested record.
+        Errors (400): invalid_expand when expands[] has a value other than privileges, or when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource feature when no feature has this code or the feature is deleted.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: findFeature
       parameters:
         - name: expands[]
@@ -7735,7 +7750,13 @@ paths:
       tags:
         - features
       summary: Update a feature
-      description: Updates the name and description. PUT and PATCH accept partial updates; the code and privileges are not changed. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Updates the name and description. PUT and PATCH accept partial updates; the code and privileges are not changed.
+        Errors (400): missing_parameter when the feature object is missing, is not an object, is empty or holds none of the accepted fields, with one detail on feature whose code is missing; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource feature when no feature has this code or the feature is deleted.
+        Errors (422): value_is_too_long on name when it is longer than 255 characters, or on description when it is longer than 600 characters.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: updateFeature
       requestBody:
         required: true
@@ -7768,7 +7789,13 @@ paths:
       tags:
         - features
       summary: Update a feature
-      description: Updates the name and description. PUT and PATCH accept partial updates; the code and privileges are not changed. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Updates the name and description. PUT and PATCH accept partial updates; the code and privileges are not changed.
+        Errors (400): missing_parameter when the feature object is missing, is not an object, is empty or holds none of the accepted fields, with one detail on feature whose code is missing; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource feature when no feature has this code or the feature is deleted.
+        Errors (422): value_is_too_long on name when it is longer than 255 characters, or on description when it is longer than 600 characters.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: patchFeature
       requestBody:
         required: true
@@ -7801,7 +7828,12 @@ paths:
       tags:
         - features
       summary: Delete a feature
-      description: Soft-deletes the feature, its privileges and associated entitlements. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Soft-deletes the feature, its privileges and associated entitlements.
+        Errors (400): expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource feature when no feature has this code or the feature is deleted.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: destroyFeature
       x-lago-cli-action: delete
       responses:
@@ -7836,7 +7868,12 @@ paths:
       tags:
         - feature_privileges
       summary: List all privileges
-      description: Returns the complete list without pagination metadata. Pagination parameters are rejected. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Returns the complete list without pagination metadata, newest privilege first: created_at descending, then id ascending on a tie.
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource feature when no feature has this code or the feature is deleted.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: findAllFeaturePrivileges
       responses:
         '200':
@@ -7871,7 +7908,13 @@ paths:
       tags:
         - feature_privileges
       summary: Create a privilege
-      description: Adds a privilege to the feature. At most 50 privileges are allowed per feature. Omitted value_type defaults to string. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Adds a privilege to the feature. At most 50 privileges are allowed per feature. Omitted value_type defaults to string.
+        Errors (400): missing_parameter when the privilege object is missing, is not an object, is empty or holds none of the accepted fields, with one detail on privilege whose code is missing; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource feature when no feature has this code or the feature is deleted.
+        Errors (422): too_many_privileges on base, with meta.max_items 50, when the feature already has 50 privileges; value_already_exist on code when another privilege of the feature uses the code; value_is_mandatory on code; value_is_too_long on code or name; value_is_invalid on value_type, or on code or name when it is not a string; invalid_format on select_options when a select privilege has no non-empty list of strings.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: createFeaturePrivilege
       requestBody:
         required: true
@@ -7922,7 +7965,12 @@ paths:
       tags:
         - feature_privileges
       summary: Retrieve a privilege
-      description: Returns the requested record. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Returns the requested record.
+        Errors (400): expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource feature when no feature has this feature code or the feature is deleted, or with meta.resource privilege when the feature has no privilege with this code.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: findFeaturePrivilege
       responses:
         '200':
@@ -7946,7 +7994,13 @@ paths:
       tags:
         - feature_privileges
       summary: Update a privilege
-      description: Updates the name and select options. PUT and PATCH accept partial updates. Existing select options cannot be removed. The code and value type cannot be changed. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Updates the name and select options. PUT and PATCH accept partial updates. Existing select options cannot be removed. The code and value type cannot be changed.
+        Errors (400): missing_parameter when the privilege object is missing, is not an object, is empty or holds none of the accepted fields, with one detail on privilege whose code is missing; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource feature when no feature has this feature code or the feature is deleted, or with meta.resource privilege when the feature has no privilege with this code.
+        Errors (422): select_option_removal_not_allowed on select_options when the list of a select privilege leaves out an existing option; invalid_format on select_options when an option is not a string; value_is_too_long on name when it is longer than 255 characters; value_is_invalid on name when it is not a string.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: updateFeaturePrivilege
       requestBody:
         required: true
@@ -7979,7 +8033,13 @@ paths:
       tags:
         - feature_privileges
       summary: Update a privilege
-      description: Updates the name and select options. PUT and PATCH accept partial updates. Existing select options cannot be removed. The code and value type cannot be changed. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Updates the name and select options. PUT and PATCH accept partial updates. Existing select options cannot be removed. The code and value type cannot be changed.
+        Errors (400): missing_parameter when the privilege object is missing, is not an object, is empty or holds none of the accepted fields, with one detail on privilege whose code is missing; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource feature when no feature has this feature code or the feature is deleted, or with meta.resource privilege when the feature has no privilege with this code.
+        Errors (422): select_option_removal_not_allowed on select_options when the list of a select privilege leaves out an existing option; invalid_format on select_options when an option is not a string; value_is_too_long on name when it is longer than 255 characters; value_is_invalid on name when it is not a string.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: patchFeaturePrivilege
       requestBody:
         required: true
@@ -8012,7 +8072,12 @@ paths:
       tags:
         - feature_privileges
       summary: Delete a privilege
-      description: Soft-deletes the privilege and removes its entitlement values. Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Soft-deletes the privilege and removes its entitlement values.
+        Errors (400): expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource feature when no feature has this feature code or the feature is deleted, or with meta.resource privilege when the feature has no privilege with this code.
+        Requires the product catalog to be enabled and feature read or write permission on the API key, according to the HTTP method.
       operationId: destroyFeaturePrivilege
       x-lago-cli-action: delete
       responses:
@@ -9446,7 +9511,13 @@ paths:
       tags:
         - plan_entitlements
       summary: List all entitlements
-      description: Returns all plan entitlements without pagination metadata. Pagination parameters are rejected on every entitlement action. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Returns all plan entitlements without pagination metadata. Entitlements are listed newest first, and the values of each entitlement newest privilege first: created_at descending, then id ascending on a tie.
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource plan when no plan has this code.
+        These endpoints are replaced at the phase 2 release.
+        Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
       operationId: findAllPlanEntitlements
       responses:
         '200':
@@ -9481,7 +9552,15 @@ paths:
       tags:
         - plan_entitlements
       summary: Replace plan entitlements
-      description: Replaces the feature set. Omitted features are removed; an empty entitlements object removes every entitlement. A nonempty privilege map replaces the values for that feature; an empty feature map preserves its existing values. Pagination and expansions are rejected. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Replaces the feature set. Omitted features are removed; an empty entitlements object removes every entitlement. A nonempty privilege map replaces the values for that feature; an empty feature map preserves its existing values. Expansions are rejected.
+        Returns every entitlement of the plan, newest first, and the values of each entitlement newest privilege first: created_at descending, then id ascending on a tie.
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; missing_parameter when the entitlements object is missing or is not an object (for example null, a string or an array), with one detail on entitlements whose code is missing; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource plan when no plan has this code.
+        Errors (422): too_many_entitlements on base, with meta.max_items 200, when the write takes the number of entitlements above the limit; too_many_values on entitlements.<code>, with meta.max_items 50, when the write takes the number of values of the feature above the limit; value_is_invalid on entitlements.<code> when its value is not an object, or on entitlements.<code>.<privilege> when the value does not match the privilege type; value_not_in_select_options on entitlements.<code>.<privilege>, with meta.allowed_values, for a select privilege; value_is_mandatory on entitlements.<code>.<privilege> when the value is null or an empty string; resource_not_found on entitlements.<code> with meta.resource feature, or on entitlements.<code>.<privilege> with meta.resource privilege, when the feature or privilege does not exist or was deleted while the write waited.
+        These endpoints are replaced at the phase 2 release.
+        Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
       operationId: replacePlanEntitlements
       requestBody:
         required: true
@@ -9509,12 +9588,20 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
-          $ref: '#/components/responses/UnprocessableEntity'
+          $ref: '#/components/responses/EntitlementsUnprocessableEntity'
     patch:
       tags:
         - plan_entitlements
       summary: Update entitlements
-      description: Merges the supplied feature and privilege values, preserving omitted entries. An empty entitlements object changes nothing. Pagination and expansions are rejected. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Merges the supplied feature and privilege values, preserving omitted entries. An empty entitlements object changes nothing. Expansions are rejected.
+        Returns every entitlement of the plan, newest first, and the values of each entitlement newest privilege first: created_at descending, then id ascending on a tie.
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; missing_parameter when the entitlements object is missing or is not an object (for example null, a string or an array), with one detail on entitlements whose code is missing; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource plan when no plan has this code.
+        Errors (422): too_many_entitlements on base, with meta.max_items 200, when the write takes the number of entitlements above the limit; too_many_values on entitlements.<code>, with meta.max_items 50, when the write takes the number of values of the feature above the limit; value_is_invalid on entitlements.<code> when its value is not an object, or on entitlements.<code>.<privilege> when the value does not match the privilege type; value_not_in_select_options on entitlements.<code>.<privilege>, with meta.allowed_values, for a select privilege; value_is_mandatory on entitlements.<code>.<privilege> when the value is null or an empty string; resource_not_found on entitlements.<code> with meta.resource feature, or on entitlements.<code>.<privilege> with meta.resource privilege, when the feature or privilege does not exist or was deleted while the write waited.
+        These endpoints are replaced at the phase 2 release.
+        Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
       operationId: updatePlanEntitlements
       requestBody:
         required: true
@@ -9542,7 +9629,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
-          $ref: '#/components/responses/UnprocessableEntity'
+          $ref: '#/components/responses/EntitlementsUnprocessableEntity'
   /plans/{plan_code}/entitlements/{code}:
     parameters:
       - name: plan_code
@@ -9565,7 +9652,13 @@ paths:
       tags:
         - plan_entitlements
       summary: Retrieve a plan entitlement
-      description: Returns the plan entitlement. Pagination and expansions are rejected. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Returns the plan entitlement. Expansions are rejected. Values are listed newest privilege first: created_at descending, then id ascending on a tie.
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource plan when no plan has this code, or feature when the plan has no entitlement for the feature.
+        These endpoints are replaced at the phase 2 release.
+        Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
       operationId: findPlanEntitlement
       responses:
         '200':
@@ -9589,7 +9682,13 @@ paths:
       tags:
         - plan_entitlements
       summary: Delete an entitlement
-      description: Soft-deletes the plan entitlement and returns its previous values. Pagination and expansions are rejected. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Soft-deletes the plan entitlement and returns its previous values. Expansions are rejected. Values are listed newest privilege first: created_at descending, then id ascending on a tie.
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource plan when no plan has this code, or feature when the plan has no entitlement for the feature or it was deleted while the request waited.
+        These endpoints are replaced at the phase 2 release.
+        Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
       operationId: destroyPlanEntitlement
       x-lago-cli-action: delete
       responses:
@@ -9640,7 +9739,13 @@ paths:
       tags:
         - plan_entitlements
       summary: Delete an entitlement privilege
-      description: Removes one privilege value and returns the entitlement with its remaining values. Pagination and expansions are rejected. Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Removes one privilege value and returns the entitlement with its remaining values. Expansions are rejected. Values are listed newest privilege first: created_at descending, then id ascending on a tie.
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource plan when no plan has this code, feature when the plan has no entitlement for the feature, or privilege when the entitlement has no value for the privilege or it was removed while the request waited.
+        These endpoints are replaced at the phase 2 release.
+        Requires the product catalog to be enabled and plan read or write permission on the API key, according to the HTTP method.
       operationId: destroyPlanEntitlementPrivilege
       x-lago-cli-action: delete-privilege
       responses:
@@ -9676,7 +9781,14 @@ paths:
       tags:
         - contract_entitlements
       summary: List all entitlements
-      description: Returns all effective contract entitlements without pagination metadata. Pagination parameters are rejected on every entitlement action. Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Returns all effective contract entitlements without pagination metadata. Entitlements are listed newest first, by the plan or contract entitlement that grants each feature, and the values of each entitlement newest privilege first: created_at descending, then id ascending on a tie.
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource contract when no contract matches the external id and contract code.
+        Errors (422): value_is_mandatory on contract_code when several contracts share the external id and none is given, or value_is_invalid when it is blank.
+        These endpoints are replaced at the phase 2 release.
+        Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
       operationId: findAllContractEntitlements
       responses:
         '200':
@@ -9712,7 +9824,15 @@ paths:
       tags:
         - contract_entitlements
       summary: Update entitlements
-      description: Merges the supplied feature and privilege values, preserving omitted entries. Only live contracts (draft, pending or active) can be edited. Values equal to the plan value remove the corresponding contract override. An empty entitlements object changes nothing. Pagination and expansions are rejected. Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Merges the supplied feature and privilege values, preserving omitted entries. Only live contracts (draft, pending or active) can be edited. Values equal to the plan value remove the corresponding contract override. An empty entitlements object changes nothing. Expansions are rejected.
+        Returns every effective entitlement of the contract in the order of the list: newest first, by the plan or contract entitlement that grants each feature, and the values of each entitlement newest privilege first (created_at descending, then id ascending on a tie).
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; missing_parameter when the entitlements object is missing or is not an object (for example null, a string or an array), with one detail on entitlements whose code is missing; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource contract when no contract matches the external id and contract code.
+        Errors (422): too_many_entitlements on base, with meta.max_items 200, when the write takes the number of entitlements above the limit; too_many_values on entitlements.<code>, with meta.max_items 50, when the write takes the number of values of the feature above the limit; value_is_invalid on entitlements.<code> when its value is not an object, or on entitlements.<code>.<privilege> when the value does not match the privilege type; value_not_in_select_options on entitlements.<code>.<privilege>, with meta.allowed_values, for a select privilege; value_is_mandatory on entitlements.<code>.<privilege> when the value is null or an empty string; resource_not_found on entitlements.<code> with meta.resource feature, or on entitlements.<code>.<privilege> with meta.resource privilege, when the feature or privilege does not exist or was deleted while the write waited; contract_not_editable on base when the contract is not draft, pending or active; value_is_mandatory on contract_code when several contracts share the external id and none is given, or value_is_invalid when it is blank.
+        These endpoints are replaced at the phase 2 release.
+        Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
       operationId: updateContractEntitlements
       requestBody:
         required: true
@@ -9740,7 +9860,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
-          $ref: '#/components/responses/UnprocessableEntity'
+          $ref: '#/components/responses/EntitlementsUnprocessableEntity'
   /contracts/{contract_external_id}/entitlements/{code}:
     parameters:
       - name: contract_external_id
@@ -9764,7 +9884,14 @@ paths:
       tags:
         - contract_entitlements
       summary: Delete an entitlement
-      description: Removes the effective feature from the contract and returns the entitlement as it applied before removal. Only live contracts can be edited. Pagination and expansions are rejected. Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Removes the effective feature from the contract and returns the entitlement as it applied before removal. Only live contracts can be edited. Expansions are rejected. Values are listed newest privilege first: created_at descending, then id ascending on a tie.
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource contract when no contract matches the external id and contract code, or feature when the feature does not exist or does not apply to the contract.
+        Errors (422): contract_not_editable on base when the contract is not draft, pending or active; value_is_mandatory on contract_code when several contracts share the external id and none is given, or value_is_invalid when it is blank.
+        These endpoints are replaced at the phase 2 release.
+        Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
       operationId: destroyContractEntitlement
       x-lago-cli-action: delete
       responses:
@@ -9818,7 +9945,14 @@ paths:
       tags:
         - contract_entitlements
       summary: Delete an entitlement privilege
-      description: Removes one privilege value and returns the entitlement with its remaining values. Only live contracts can be edited. Pagination and expansions are rejected. Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
+      description: |-
+        Removes one privilege value and returns the entitlement with its remaining values. Only live contracts can be edited. Expansions are rejected. Values are listed newest privilege first: created_at descending, then id ascending on a tie.
+        Errors (400): invalid_pagination_parameter when page, per_page, limit, cursor, after, before or include_total_count is sent, with one detail per sent parameter whose code is not_paginated; expand_not_supported when expands[] is sent; invalid_expand when expands is not sent as an array of strings.
+        Errors (403): feature_unavailable when the product catalog is not enabled.
+        Errors (404): resource_not_found with meta.resource contract when no contract matches the external id and contract code, feature when the feature does not exist or does not apply to the contract, or privilege when the privilege does not exist or the entitlement has no value for it.
+        Errors (422): contract_not_editable on base when the contract is not draft, pending or active; value_is_mandatory on contract_code when several contracts share the external id and none is given, or value_is_invalid when it is blank.
+        These endpoints are replaced at the phase 2 release.
+        Requires the product catalog to be enabled and contract read or write permission on the API key, according to the HTTP method.
       operationId: destroyContractEntitlementPrivilege
       x-lago-cli-action: delete-privilege
       responses:
@@ -9841,6 +9975,312 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+webhooks:
+  plan_entitlement_created:
+    post:
+      operationId: planEntitlementCreated
+      summary: A feature entitlement has been added to a plan
+      description: |-
+        Sent once for each feature entitlement that a write adds to a catalog plan. No webhook is sent when the write changes nothing.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+        Timestamps in the webhook have second precision, not the microsecond precision of the API response.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the plan entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - plan_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - plan_entitlement.created
+                  example: plan_entitlement.created
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - plan_entitlement
+                  example: plan_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_entitlement:
+                  $ref: '#/components/schemas/PlanEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  plan_entitlement_updated:
+    post:
+      operationId: planEntitlementUpdated
+      summary: A feature entitlement has been updated on a plan
+      description: |-
+        Sent once for each feature entitlement of a catalog plan whose privilege values a write changes, adds or removes. No webhook is sent when the write changes nothing.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+        Timestamps in the webhook have second precision, not the microsecond precision of the API response.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the plan entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - plan_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - plan_entitlement.updated
+                  example: plan_entitlement.updated
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - plan_entitlement
+                  example: plan_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_entitlement:
+                  $ref: '#/components/schemas/PlanEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  plan_entitlement_deleted:
+    post:
+      operationId: planEntitlementDeleted
+      summary: A feature entitlement has been removed from a plan
+      description: |-
+        Sent once for each feature entitlement that a write removes from a catalog plan.
+        The entitlement carries the `values` it had before the delete, and `deleted_at` is set.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+        Timestamps in the webhook have second precision, not the microsecond precision of the API response.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the deleted plan entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - plan_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - plan_entitlement.deleted
+                  example: plan_entitlement.deleted
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - plan_entitlement
+                  example: plan_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_entitlement:
+                  $ref: '#/components/schemas/PlanEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_entitlement_created:
+    post:
+      operationId: contractEntitlementCreated
+      summary: A feature entitlement has been added to a contract
+      description: |-
+        Sent once for each feature entitlement that a write makes apply to a contract. No webhook is sent when the write changes nothing.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the contract entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - contract_entitlement.created
+                  example: contract_entitlement.created
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - contract_entitlement
+                  example: contract_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_entitlement:
+                  $ref: '#/components/schemas/ContractEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_entitlement_updated:
+    post:
+      operationId: contractEntitlementUpdated
+      summary: A feature entitlement has been updated on a contract
+      description: |-
+        Sent once for each feature entitlement of a contract whose privilege values a write changes, adds or removes. No webhook is sent when the write changes nothing.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the contract entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - contract_entitlement.updated
+                  example: contract_entitlement.updated
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - contract_entitlement
+                  example: contract_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_entitlement:
+                  $ref: '#/components/schemas/ContractEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_entitlement_deleted:
+    post:
+      operationId: contractEntitlementDeleted
+      summary: A feature entitlement has been removed from a contract
+      description: |-
+        Sent once for each feature entitlement that a write removes from a contract.
+        The entitlement is sent as it applied before the removal.
+        The `values` are listed newest privilege first.
+        Sent only to organizations with the product catalog and entitlement events enabled.
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the removed contract entitlement
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_entitlement
+              properties:
+                webhook_type:
+                  type: string
+                  description: Type of the webhook event.
+                  enum:
+                    - contract_entitlement.deleted
+                  example: contract_entitlement.deleted
+                object_type:
+                  type: string
+                  description: Type of the object sent in the webhook.
+                  enum:
+                    - contract_entitlement
+                  example: contract_entitlement
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Unique identifier of the organization, created by Lago.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_entitlement:
+                  $ref: '#/components/schemas/ContractEntitlementObject'
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
 components:
   securitySchemes:
     bearerAuth:
@@ -9909,6 +10349,69 @@ components:
         minLength: 1
         description: Exact contract code.
         example: initial
+    webhook_signature:
+      name: X-Lago-Signature
+      in: header
+      description: |-
+        Signature of the webhook payload, sent only to endpoints that use the `jwt` or `hmac` signature algorithm.
+        The format depends on `X-Lago-Signature-Algorithm`:
+        `hmac` is the Base64 encoding of an HMAC-SHA256 digest of the payload,
+        `jwt` is an RS256 JSON Web Token (a string starting with `eyJ`).
+      required: false
+      schema:
+        type: string
+        example: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
+    webhook_signature_algorithm:
+      name: X-Lago-Signature-Algorithm
+      in: header
+      description: Algorithm used to generate the `X-Lago-Signature` header, sent only to endpoints that use the `jwt` or `hmac` signature algorithm.
+      required: false
+      schema:
+        type: string
+        enum:
+          - jwt
+          - hmac
+        example: hmac
+    webhook_unique_key:
+      name: X-Lago-Unique-Key
+      in: header
+      description: Unique identifier of the webhook, which can be used for idempotency. Sent only to endpoints that use the `jwt` or `hmac` signature algorithm.
+      required: false
+      schema:
+        type: string
+        format: uuid
+        example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    standard_webhooks_id:
+      name: webhook-id
+      in: header
+      description: Unique identifier of the webhook, which can be used for idempotency. A retry of the webhook keeps the same value. Sent only to endpoints that use the `standard_webhooks` signature algorithm.
+      required: false
+      schema:
+        type: string
+        format: uuid
+        example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    standard_webhooks_timestamp:
+      name: webhook-timestamp
+      in: header
+      description: Time the webhook was sent, in seconds since the Unix epoch. Each retry carries its own send time. Sent only to endpoints that use the `standard_webhooks` signature algorithm.
+      required: false
+      schema:
+        type: string
+        pattern: ^[0-9]+$
+        example: '1651222791'
+    standard_webhooks_signature:
+      name: webhook-signature
+      in: header
+      description: |-
+        Standard Webhooks signature of the webhook, sent only to endpoints that use the `standard_webhooks` signature algorithm.
+        The value is `v1,` followed by the Base64 encoding of the HMAC-SHA256 digest of `{webhook-id}.{webhook-timestamp}.{body}`,
+        keyed with the endpoint's signing key (the Base64 part of its `whsec_` secret key, decoded).
+        Any Standard Webhooks library verifies it with the endpoint's `whsec_` secret key.
+      required: false
+      schema:
+        type: string
+        pattern: ^v1,
+        example: v1,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
   headers:
     EndpointStatus:
       description: Indicates that the endpoint is in beta.
@@ -19641,3 +20144,19 @@ components:
                 field: base
                 meta:
                   provider_name: stripe
+    EntitlementsUnprocessableEntity:
+      description: Invalid entitlements
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: '#/components/headers/EndpointStatus'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: validation_errors
+            details:
+              - code: resource_not_found
+                field: entitlements.seats
+                meta:
+                  resource: feature

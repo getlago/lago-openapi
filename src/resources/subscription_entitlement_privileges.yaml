@@ -24,7 +24,15 @@ delete:
   tags:
     - entitlements
   summary: Remove a privilege from a subscription entitlement override
-  description: This endpoint removes a specific privilege from a subscription entitlement. The plan keeps the privilege and other subscriptions are not affected, but this subscription stops getting it. It returns the full list of entitlements remaining on the subscription.
+  description: >-
+    This endpoint removes a specific privilege from a subscription entitlement. The plan keeps the privilege and
+    other subscriptions are not affected, but this subscription stops getting it. It returns the full list of
+    entitlements remaining on the subscription. Organizations with the product catalog enabled get a `403` error
+    with code `legacy_billing_disabled`. The same answer applies on
+    `/api/v2/subscriptions/{external_id}/entitlements/{feature_code}/privileges/{privilege_code}`. Reads are
+    unchanged. A `404` error with code `feature_not_found` is returned for an unknown feature or one deleted while
+    the write waited. A `404` error with code `privilege_not_found` is returned for an unknown privilege or one
+    deleted while the write waited.
   operationId: destroySubscriptionEntitlementPrivilege
   parameters:
     - $ref: "../parameters/subscription_status.yaml"
@@ -39,5 +47,7 @@ delete:
       $ref: '../responses/BadRequest.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/ForbiddenLegacyBilling.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'

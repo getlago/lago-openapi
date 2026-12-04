@@ -24,7 +24,12 @@ delete:
   tags:
     - entitlements
   summary: Remove a privilege from an entitlement
-  description: This endpoint removes a specific privilege and its value from an entitlement. The privilege remains untouched on the original feature.
+  description: >-
+    This endpoint removes a specific privilege and its value from an entitlement. The privilege remains untouched
+    on the original feature. Organizations with the product catalog enabled get a `403` error with code
+    `legacy_billing_disabled`. Reads are unchanged. A `404` error with code `entitlement_not_found` is returned
+    when the plan has no entitlement for the feature. A `404` error with code `privilege_not_found` is returned
+    for an unknown privilege or one deleted while the write waited.
   operationId: removeEntitlementPrivilege
   responses:
     '200':
@@ -35,5 +40,7 @@ delete:
             $ref: '../schemas/Entitlement/PlanEntitlement.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/ForbiddenLegacyBilling.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'
