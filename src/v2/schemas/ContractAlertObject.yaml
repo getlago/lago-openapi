@@ -1,5 +1,5 @@
 type: object
-description: Usage alert shared by contracts with the same external identifier.
+description: Usage alert on a contract.
 required:
   - lago_id
   - external_contract_id
@@ -17,76 +17,69 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
-    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
+    description: Unique identifier of the alert, created by Lago.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
   external_contract_id:
     type: string
-    description: External contract identifier monitored by this alert.
-    example: contract_123
+    description: External identifier of the contract. The alert follows this external id, so a new contract with the same external id keeps the alert.
+    example: ctr_123
   code:
     type: string
-    description: Unique alert code for the external contract identifier.
-    example: usage_warning
+    description: Code of the alert, unique among the alerts of the contract.
+    example: opus_tokens
   name:
     type:
       - string
       - "null"
-    description: Alert name.
-    example: Usage warning
+    description: Name of the alert.
+    example: Opus tokens
   alert_type:
-    type: string
-    description: Metric to monitor. usage_units requires a metered product scope.
-    example: usage_amount
-    enum:
-      - usage_amount
-      - usage_units
+    $ref: ./ContractAlertTypeEnum.yaml
   scope:
     type: array
-    description: Alert scope. An empty array monitors all metered products for
-      usage_amount; usage_units requires one product scope.
+    description: Part of the contract the alert watches. An empty list means the usage of every metered product on the contract, which only `usage_amount` alerts support. Otherwise the list holds one entry, for one product or one product filter.
+    maxItems: 1
     items:
       $ref: ./ContractAlertScopeObject.yaml
-    maxItems: 1
   direction:
     type: string
-    description: Direction in which the monitored value crosses thresholds.
-    example: increasing
+    description: Direction in which usage crosses the thresholds. Contract alerts are always `increasing`.
     enum:
       - increasing
       - decreasing
+    example: increasing
   thresholds:
     type: array
-    description: Thresholds, ordered by value with the recurring threshold last.
+    description: Thresholds of the alert, one-time thresholds ordered by value, then the recurring threshold. Empty once the alert is deleted.
     items:
-      $ref: ./AlertThresholdObject.yaml
+      $ref: ./ContractAlertThresholdObject.yaml
   previous_value:
     type: string
-    description: Last monitored value, in cents for usage_amount or product units for
-      usage_units, sent as a decimal string.
-    example: "12.5"
-    pattern: ^-?[0-9]+(\.[0-9]+)?$
+    pattern: "^-?[0-9]+(\\.[0-9]+)?$"
+    description: Value read at the last evaluation of the alert, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts.
+    example: "1200000.0"
   last_processed_at:
     type:
       - string
       - "null"
-    description: Last evaluation timestamp, or null before evaluation.
-    example: null
     format: date-time
+    description: UTC timestamp of the last evaluation of the alert, with microsecond precision. Null until the first evaluation.
+    example: 2026-11-05T10:00:00.123456Z
   created_at:
     type: string
-    description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
     format: date-time
+    description: UTC creation timestamp, with microsecond precision.
+    example: 2026-11-05T09:00:00.123456Z
   updated_at:
     type: string
-    description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
     format: date-time
+    description: UTC timestamp of the last update, with microsecond precision.
+    example: 2026-11-05T09:30:00.123456Z
   deleted_at:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, or null until deletion.
-    example: null
     format: date-time
+    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    example: null

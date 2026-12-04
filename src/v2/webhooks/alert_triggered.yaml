@@ -1,0 +1,45 @@
+post:
+  operationId: alertTriggered
+  summary: A contract alert was triggered
+  description: One or more thresholds of a contract alert were crossed
+  parameters:
+    - $ref: ../parameters/webhook_signature.yaml
+    - $ref: ../parameters/webhook_signature_algorithm.yaml
+    - $ref: ../parameters/webhook_unique_key.yaml
+    - $ref: ../parameters/standard_webhooks_id.yaml
+    - $ref: ../parameters/standard_webhooks_timestamp.yaml
+    - $ref: ../parameters/standard_webhooks_signature.yaml
+  requestBody:
+    description: Details of the triggered contract alert
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - webhook_type
+            - object_type
+            - organization_id
+            - triggered_alert
+          properties:
+            webhook_type:
+              type: string
+              description: Type of the webhook.
+              enum:
+                - alert.triggered
+              example: alert.triggered
+            object_type:
+              type: string
+              description: Type of the object sent.
+              enum:
+                - triggered_alert
+              example: triggered_alert
+            organization_id:
+              type: string
+              format: uuid
+              description: Unique identifier of the organization, created by Lago.
+              example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+            triggered_alert:
+              $ref: ../schemas/ContractTriggeredAlertObject.yaml
+  responses:
+    "200":
+      description: Return a 200 status to indicate that the data was received successfully
