@@ -1,5 +1,7 @@
 type: object
-description: Thresholds of a contract alert crossed at one evaluation.
+description: >-
+  Thresholds of a contract alert crossed at one evaluation.
+  Contract alerts send the `alert.triggered` event with this body. Other alerts send the same event with another body: subscription alerts and customer wallet alerts use the body described in the v1 API reference, and alerts on plan and contract wallets use their own v2 body, with `lago_wallet_id` and `wallet_code`. Only this body has `scope`, and only contract alerts use the `usage_amount` and `usage_units` alert types.
 required:
   - lago_id
   - lago_alert_id
@@ -69,7 +71,7 @@ properties:
     example: "800000.0"
   scope:
     type: array
-    description: Part of the contract the alert watches. An empty list means the whole contract. Otherwise the list holds one entry, for one product or one product filter.
+    description: Part of the contract the alert watches. An empty list means the usage of every metered product on the contract. Otherwise the list holds one entry, for one product or one product filter.
     maxItems: 1
     items:
       $ref: ./ContractAlertScopeObject.yaml

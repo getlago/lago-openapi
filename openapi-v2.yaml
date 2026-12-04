@@ -9250,7 +9250,7 @@ paths:
         - contract_alerts
       summary: Create a contract alert
       description: |-
-        Creates a usage alert on the contract. The alert watches the whole contract, one product or one product filter, and sends `alert.triggered` when usage crosses one of its thresholds. The contract must be draft, pending or active (403 `contract_not_live`), and the product and product filter must be priced on it (404 `resource_not_found`).
+        Creates a usage alert on the contract. The alert watches the usage of every metered product on the contract, one product or one product filter, and sends `alert.triggered` when usage crosses one of its thresholds. The contract must be draft, pending or active (403 `contract_not_live`), and the product and product filter must be priced on it (404 `resource_not_found`).
 
         Validation errors name the field of the request, such as `scope[0].product_filter_codes` or `thresholds[1].value`.
 
@@ -9879,10 +9879,7 @@ webhooks:
     post:
       operationId: alertResolved
       summary: A contract alert was resolved
-      description: |-
-        One or more thresholds of a contract alert are no longer crossed.
-
-        Contract alerts send the `alert.resolved` event with this body. Other alerts send the same event with another body: subscription alerts and customer wallet alerts use the body described in the v1 API reference, and alerts on plan and contract wallets use their own body, which also has `external_contract_id`. Use `alert_type` to tell them apart: only contract alerts use `usage_amount` and `usage_units`.
+      description: One or more thresholds of a contract alert are no longer crossed
       parameters:
         - $ref: '#/components/parameters/webhook_signature'
         - $ref: '#/components/parameters/webhook_signature_algorithm'
@@ -9928,10 +9925,7 @@ webhooks:
     post:
       operationId: alertTriggered
       summary: A contract alert was triggered
-      description: |-
-        One or more thresholds of a contract alert were crossed.
-
-        Contract alerts send the `alert.triggered` event with this body. Other alerts send the same event with another body: subscription alerts and customer wallet alerts use the body described in the v1 API reference, and alerts on plan and contract wallets use their own body, which also has `external_contract_id`. Use `alert_type` to tell them apart: only contract alerts use `usage_amount` and `usage_units`.
+      description: One or more thresholds of a contract alert were crossed
       parameters:
         - $ref: '#/components/parameters/webhook_signature'
         - $ref: '#/components/parameters/webhook_signature_algorithm'
@@ -19363,7 +19357,7 @@ components:
           $ref: '#/components/schemas/ContractAlertTypeEnum'
         scope:
           type: array
-          description: Part of the contract the alert watches. An empty list means the whole contract, which only `usage_amount` alerts support. Otherwise the list holds one entry, for one product or one product filter.
+          description: Part of the contract the alert watches. An empty list means the usage of every metered product on the contract, which only `usage_amount` alerts support. Otherwise the list holds one entry, for one product or one product filter.
           maxItems: 1
           items:
             $ref: '#/components/schemas/ContractAlertScopeObject'
@@ -19432,7 +19426,7 @@ components:
           type:
             - string
             - 'null'
-          description: Code identifying the threshold inside the alert. Required when `notify_on` includes `resolved`, and then unique among those thresholds.
+          description: Code identifying the threshold inside the alert. Required when `notify_on` includes `resolved`, and then unique among all the thresholds of the alert.
           example: warn
         value:
           oneOf:
@@ -19474,7 +19468,7 @@ components:
           example: Opus tokens
         thresholds:
           type: array
-          description: Thresholds of the alert, from 1 to 20, with at most one recurring threshold. The list replaces all the thresholds of the alert.
+          description: Thresholds of the alert, from 1 to 20, with at most one recurring threshold.
           minItems: 1
           maxItems: 20
           items:
@@ -19554,7 +19548,7 @@ components:
                   example: opus_tokens
                 scope:
                   type: array
-                  description: Part of the contract the alert watches. Send an empty list to watch the whole contract, which only `usage_amount` alerts support. Send one entry to watch one product or one product filter, which `usage_units` alerts require. A contract accepts one alert per type and scope. It cannot be changed after creation.
+                  description: Part of the contract the alert watches. Send an empty list to watch the usage of every metered product on the contract, which only `usage_amount` alerts support. Send one entry to watch one product or one product filter, which `usage_units` alerts require. A contract accepts one alert per type and scope. It cannot be changed after creation.
                   maxItems: 1
                   items:
                     $ref: '#/components/schemas/ContractAlertScopeInput'
@@ -19811,7 +19805,7 @@ components:
           example: false
     ContractResolvedAlertObject:
       type: object
-      description: Thresholds of a contract alert no longer crossed.
+      description: 'Thresholds of a contract alert no longer crossed. Contract alerts send the `alert.resolved` event with this body. Other alerts send the same event with another body: subscription alerts and customer wallet alerts use the body described in the v1 API reference, and alerts on plan and contract wallets use their own v2 body, with `lago_wallet_id` and `wallet_code`. Only this body has `scope`, and only contract alerts use the `usage_amount` and `usage_units` alert types.'
       required:
         - lago_id
         - lago_alert_id
@@ -19884,7 +19878,7 @@ components:
           example: '800000.0'
         scope:
           type: array
-          description: Part of the contract the alert watches. An empty list means the whole contract. Otherwise the list holds one entry, for one product or one product filter.
+          description: Part of the contract the alert watches. An empty list means the usage of every metered product on the contract. Otherwise the list holds one entry, for one product or one product filter.
           maxItems: 1
           items:
             $ref: '#/components/schemas/ContractAlertScopeObject'
@@ -19933,7 +19927,7 @@ components:
           example: '2026-11-22T12:00:00Z'
     ContractTriggeredAlertObject:
       type: object
-      description: Thresholds of a contract alert crossed at one evaluation.
+      description: 'Thresholds of a contract alert crossed at one evaluation. Contract alerts send the `alert.triggered` event with this body. Other alerts send the same event with another body: subscription alerts and customer wallet alerts use the body described in the v1 API reference, and alerts on plan and contract wallets use their own v2 body, with `lago_wallet_id` and `wallet_code`. Only this body has `scope`, and only contract alerts use the `usage_amount` and `usage_units` alert types.'
       required:
         - lago_id
         - lago_alert_id
@@ -20003,7 +19997,7 @@ components:
           example: '800000.0'
         scope:
           type: array
-          description: Part of the contract the alert watches. An empty list means the whole contract. Otherwise the list holds one entry, for one product or one product filter.
+          description: Part of the contract the alert watches. An empty list means the usage of every metered product on the contract. Otherwise the list holds one entry, for one product or one product filter.
           maxItems: 1
           items:
             $ref: '#/components/schemas/ContractAlertScopeObject'
