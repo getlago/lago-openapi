@@ -2778,6 +2778,7 @@ paths:
         Creates a contract for an existing customer. The plan is optional. One draft, pending or active contract may use an external_id at a time. A plan supplies the initial applied rate cards.
         A nonblank code is required. It is immutable and must be unique for the external_id within the organization, including canceled and terminated contracts. Reusing the code returns 422 value_already_exist on code.
         With status draft, the contract is prepared without billing, whatever its start date: its rate cards and overrides can be edited until it is published with POST /contracts/{external_id}/publish.
+        Without a plan, rate cards are added after creation, which only a draft or pending contract accepts: create it as a draft or with a future started_at. Otherwise the request answers 422 value_is_mandatory on status. Since Lago v1.58.0; earlier servers create it active.
         Requires the product catalog to be enabled and contract write permission on the API key.
       operationId: createContract
       requestBody:
@@ -2869,6 +2870,7 @@ paths:
       description: |-
         PUT and PATCH both accept partial updates. Omitted fields are unchanged.
         External ID, contract code, and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
+        Moving the start of a pending contract to now or earlier answers 422 value_is_mandatory on applied_rate_cards when the contract would start without a plan and without rate cards: it has neither, or the same request removes its plan, which removes its rate cards. Since Lago v1.58.0.
         Requires the product catalog to be enabled and contract write permission on the API key.
       operationId: updateContract
       requestBody:
@@ -2905,6 +2907,7 @@ paths:
       description: |-
         PUT and PATCH both accept partial updates. Omitted fields are unchanged.
         External ID, contract code, and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
+        Moving the start of a pending contract to now or earlier answers 422 value_is_mandatory on applied_rate_cards when the contract would start without a plan and without rate cards: it has neither, or the same request removes its plan, which removes its rate cards. Since Lago v1.58.0.
         Requires the product catalog to be enabled and contract write permission on the API key.
       operationId: patchContract
       requestBody:
@@ -2980,7 +2983,7 @@ paths:
       description: |-
         Publishes a draft contract so billing can start; it is the only way out of draft. A draft whose start is ahead becomes pending and starts on its start date. A draft whose start has passed becomes active now: the first period that is due is billed at once, and each further period elapsed since the start is billed on a following hourly run. Usage billed in advance and received while the contract was a draft is not billed.
         Publishing a pending or active contract again publishes nothing; a pending contract whose start has passed is activated. Sends the contract.published webhook, then contract.started when the contract becomes active.
-        Errors (422): cannot_publish on contract for a terminated or canceled contract; already_ended on ended_at; customer_deleted on customer; active_contract_exists or value_already_exists on external_id when another active or pending contract uses the external id; value_is_mandatory on contract_code when several contracts share the external id and none is given, or value_is_invalid when it is blank; concurrency_conflict on base when another operation holds the customer's billing schedule, which a retry resolves.
+        Errors (422): cannot_publish on contract for a terminated or canceled contract; already_ended on ended_at; customer_deleted on customer; value_is_mandatory on applied_rate_cards when a contract without a plan and without rate cards would become active; active_contract_exists or value_already_exists on external_id when another active or pending contract uses the external id; value_is_mandatory on contract_code when several contracts share the external id and none is given, or value_is_invalid when it is blank; concurrency_conflict on base when another operation holds the customer's billing schedule, which a retry resolves.
         Requires Lago v1.58.0 or later, the product catalog to be enabled and contract write permission on the API key.
       operationId: publishContract
       parameters:
@@ -12818,7 +12821,7 @@ components:
           type:
             - string
             - 'null'
-          description: Optional plan code. Plan-less contracts use directly attached rate cards.
+          description: Optional plan code. Plan-less contracts use directly attached rate cards. Without a plan, status draft or a future started_at is required (422 value_is_mandatory on status otherwise).
           example: standard
         status:
           type:
