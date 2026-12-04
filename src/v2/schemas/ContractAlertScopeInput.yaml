@@ -16,8 +16,10 @@ properties:
     description: Code of a metered product priced by a rate card on a live contract with this external id. A fixed product is rejected.
     example: llm_tokens
   product_filter_codes:
-    type: array
-    description: Code of a product filter of the product, priced by a rate card on a live contract with this external id. The list holds exactly one code. Cannot be sent with `with_product_filters`.
+    type:
+      - array
+      - "null"
+    description: Code of a product filter of the product, priced by a rate card on a live contract with this external id. The list holds exactly one code. Null is the same as omitting it. Cannot be sent with `with_product_filters`.
     minItems: 1
     maxItems: 1
     items:
@@ -26,7 +28,23 @@ properties:
       description: Code of the product filter.
       example: opus
   with_product_filters:
-    type: boolean
-    description: When true, the alert adds the usage of the product's filters to the usage of the product. Defaults to false, which reads the product's own usage only. Cannot be sent with `product_filter_codes`.
+    type:
+      - boolean
+      - "null"
+    description: When true, the alert adds the usage of the product's filters to the usage of the product. Defaults to false, which reads the product's own usage only. Null is read as false. Cannot be sent with a `product_filter_codes` list, even as false or null.
     default: false
     example: false
+if:
+  required:
+    - product_filter_codes
+  properties:
+    product_filter_codes:
+      type: array
+      items:
+        type: string
+        description: Code of the product filter.
+        example: opus
+then:
+  not:
+    required:
+      - with_product_filters
