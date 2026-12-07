@@ -2477,7 +2477,7 @@ paths:
         - customers
         - invoices
       summary: List all customer's invoices
-      description: This endpoint is used for retrieving all invoices of a customer.
+      description: This endpoint is used for retrieving all invoices of a customer. Invoices are ordered by issuing date, from the most recent to the oldest.
       operationId: findAllCustomerInvoices
       parameters:
         - $ref: '#/components/parameters/external_customer_id_path'
@@ -2648,7 +2648,7 @@ paths:
               - credit_note
         - name: billing_entity_codes[]
           in: query
-          description: Filter invoices by billing entity codes. Possible values are the billing entity codes you have created.
+          description: Filter invoices by billing entity codes. Possible values are the billing entity codes you have created. A code that does not match a billing entity of the organization returns a `404` error.
           required: false
           explode: true
           schema:
@@ -4325,7 +4325,7 @@ paths:
       tags:
         - invoices
       summary: List all invoices
-      description: This endpoint is used for retrieving all invoices.
+      description: This endpoint is used for retrieving all invoices. Invoices are ordered by issuing date, from the most recent to the oldest.
       operationId: findAllInvoices
       parameters:
         - $ref: '#/components/parameters/page'
@@ -4496,7 +4496,7 @@ paths:
             example: true
         - name: billing_entity_codes[]
           in: query
-          description: Filter invoices by billing entity codes. Possible values are the billing entity codes you have created.
+          description: Filter invoices by billing entity codes. Possible values are the billing entity codes you have created. A code that does not match a billing entity of the organization returns a `404` error.
           required: false
           explode: true
           schema:
@@ -18568,43 +18568,6 @@ components:
           type: integer
           description: Fees total amount on which the tax is applied
           example: 20000
-    InvoiceAppliedInvoiceCustomSectionObject:
-      type: object
-      required:
-        - lago_id
-        - lago_invoice_id
-        - code
-        - details
-        - display_name
-        - created_at
-      properties:
-        lago_id:
-          type: string
-          format: uuid
-          description: Unique identifier of the applied invoice custom section in the Lago application.
-          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
-        lago_invoice_id:
-          type: string
-          format: uuid
-          description: Unique identifier of the invoice this custom section is applied to.
-          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
-        code:
-          type: string
-          description: Unique code identifying the invoice custom section.
-          example: eu_bank_details
-        details:
-          type: string
-          description: The value shown on the invoice PDF.
-          example: 'Bank Name: Lago Bank, IBAN: FR7630004000031234567890143'
-        display_name:
-          type: string
-          description: The name of the invoice custom section displayed on the invoice.
-          example: 'Bank Details:'
-        created_at:
-          type: string
-          format: date-time
-          description: The date of the applied invoice custom section creation, represented in ISO 8601 datetime format and expressed in Coordinated Universal Time (UTC).
-          example: '2023-07-06T14:35:58Z'
     UsageThresholdObject:
       type: object
       required:
@@ -18678,11 +18641,6 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/InvoiceAppliedTaxObject'
-            applied_invoice_custom_sections:
-              description: The invoice custom sections applied to this invoice for PDF generation.
-              type: array
-              items:
-                $ref: '#/components/schemas/InvoiceAppliedInvoiceCustomSectionObject'
             applied_usage_thresholds:
               type: array
               items:
@@ -22168,6 +22126,43 @@ components:
             payment_method:
               $ref: '#/components/schemas/PaymentMethodReference'
               description: Optional payment method to use for processing the invoice payment.
+    InvoiceAppliedInvoiceCustomSectionObject:
+      type: object
+      required:
+        - lago_id
+        - lago_invoice_id
+        - code
+        - details
+        - display_name
+        - created_at
+      properties:
+        lago_id:
+          type: string
+          format: uuid
+          description: Unique identifier of the applied invoice custom section in the Lago application.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        lago_invoice_id:
+          type: string
+          format: uuid
+          description: Unique identifier of the invoice this custom section is applied to.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        code:
+          type: string
+          description: Unique code identifying the invoice custom section.
+          example: eu_bank_details
+        details:
+          type: string
+          description: The value shown on the invoice PDF.
+          example: 'Bank Name: Lago Bank, IBAN: FR7630004000031234567890143'
+        display_name:
+          type: string
+          description: The name of the invoice custom section displayed on the invoice.
+          example: 'Bank Details:'
+        created_at:
+          type: string
+          format: date-time
+          description: The date of the applied invoice custom section creation, represented in ISO 8601 datetime format and expressed in Coordinated Universal Time (UTC).
+          example: '2023-07-06T14:35:58Z'
     BillingPeriodObject:
       type: object
       required:
@@ -22244,6 +22239,11 @@ components:
         - $ref: '#/components/schemas/InvoiceObject'
         - type: object
           properties:
+            applied_invoice_custom_sections:
+              description: The invoice custom sections applied to this invoice for PDF generation. It is not returned when listing invoices.
+              type: array
+              items:
+                $ref: '#/components/schemas/InvoiceAppliedInvoiceCustomSectionObject'
             billing_periods:
               type: array
               items:
