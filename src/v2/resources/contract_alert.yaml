@@ -2,26 +2,28 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: External contract identifier shared by all contract versions.
+    description: External identifier of the contract.
     schema:
       type: string
-      description: External contract identifier shared by all contract versions.
-      example: contract_123
+      description: External identifier of the contract.
+      example: ctr_123
   - name: code
     in: path
     required: true
-    description: Alert code.
+    description: Code of the alert.
     schema:
       type: string
-      description: Alert code.
-      example: usage_warning
+      description: Code of the alert.
+      example: opus_tokens
 get:
   tags:
     - contract_alerts
   summary: Retrieve a contract alert
-  description: Returns an alert shared by all contract versions with the external
-    identifier. Requires the product catalog to be enabled and alert read or
-    write permission on the API key, according to the HTTP method.
+  description: >-
+    Returns one alert of the contract, also after the contract is terminated.
+
+
+    Requires the product catalog to be enabled and alert read permission on the API key.
   operationId: findContractAlert
   responses:
     "200":
@@ -45,22 +47,35 @@ put:
   tags:
     - contract_alerts
   summary: Update a contract alert
-  description: PUT and PATCH accept partial updates to name and thresholds.
-    Sending code, alert_type or scope is rejected. Requires at least one live
-    contract with the external identifier. Requires the product catalog to be
-    enabled and alert read or write permission on the API key, according to the
-    HTTP method.
+  description: >-
+    PUT and PATCH both accept partial updates. Only `name` and `thresholds` can
+    change: sending `code`, `alert_type` or `scope` returns a
+    `value_cannot_be_changed` validation error. Thresholds are replaced as a
+    whole. An opted-in threshold that was crossed and is no longer crossed after
+    the change sends `alert.resolved`.
+
+
+    The contract must be draft, pending or active (403 `contract_not_live`).
+
+
+    Requires the product catalog to be enabled and alert write permission on the API key.
   operationId: updateContractAlert
   requestBody:
     required: true
-    description: Request payload
+    description: Contract alert payload
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractAlertUpdateInput.yaml
+        example:
+          alert:
+            name: Opus tokens (monthly)
+            thresholds:
+              - code: warn
+                value: "1500000"
   responses:
     "200":
-      description: Successful response
+      description: Contract alert updated
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -82,22 +97,35 @@ patch:
   tags:
     - contract_alerts
   summary: Update a contract alert
-  description: PUT and PATCH accept partial updates to name and thresholds.
-    Sending code, alert_type or scope is rejected. Requires at least one live
-    contract with the external identifier. Requires the product catalog to be
-    enabled and alert read or write permission on the API key, according to the
-    HTTP method.
+  description: >-
+    PUT and PATCH both accept partial updates. Only `name` and `thresholds` can
+    change: sending `code`, `alert_type` or `scope` returns a
+    `value_cannot_be_changed` validation error. Thresholds are replaced as a
+    whole. An opted-in threshold that was crossed and is no longer crossed after
+    the change sends `alert.resolved`.
+
+
+    The contract must be draft, pending or active (403 `contract_not_live`).
+
+
+    Requires the product catalog to be enabled and alert write permission on the API key.
   operationId: patchContractAlert
   requestBody:
     required: true
-    description: Request payload
+    description: Contract alert payload
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractAlertUpdateInput.yaml
+        example:
+          alert:
+            name: Opus tokens (monthly)
+            thresholds:
+              - code: warn
+                value: "1500000"
   responses:
     "200":
-      description: Successful response
+      description: Contract alert updated
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -119,14 +147,18 @@ delete:
   tags:
     - contract_alerts
   summary: Delete a contract alert
-  description: Soft-deletes the alert and deletes its thresholds. Requires the
-    product catalog to be enabled and alert read or write permission on the API
-    key, according to the HTTP method.
+  description: >-
+    Deletes the alert. It sends no more webhooks, and the webhooks already sent
+    are kept. The response returns the deleted alert, with its deletion time and
+    no thresholds.
+
+
+    Requires the product catalog to be enabled and alert write permission on the API key.
   operationId: destroyContractAlert
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Contract alert deleted
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -1,0 +1,45 @@
+post:
+  operationId: alertResolved
+  summary: A contract alert was resolved
+  description: One or more thresholds of a contract alert are no longer crossed
+  parameters:
+    - $ref: ../parameters/webhook_signature.yaml
+    - $ref: ../parameters/webhook_signature_algorithm.yaml
+    - $ref: ../parameters/webhook_unique_key.yaml
+    - $ref: ../parameters/standard_webhooks_id.yaml
+    - $ref: ../parameters/standard_webhooks_timestamp.yaml
+    - $ref: ../parameters/standard_webhooks_signature.yaml
+  requestBody:
+    description: Details of the resolved contract alert
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - webhook_type
+            - object_type
+            - organization_id
+            - resolved_alert
+          properties:
+            webhook_type:
+              type: string
+              description: Type of the webhook.
+              enum:
+                - alert.resolved
+              example: alert.resolved
+            object_type:
+              type: string
+              description: Type of the object sent.
+              enum:
+                - resolved_alert
+              example: resolved_alert
+            organization_id:
+              type: string
+              format: uuid
+              description: Unique identifier of the organization, created by Lago.
+              example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+            resolved_alert:
+              $ref: ../schemas/ContractResolvedAlertObject.yaml
+  responses:
+    "200":
+      description: Return a 200 status to indicate that the data was received successfully

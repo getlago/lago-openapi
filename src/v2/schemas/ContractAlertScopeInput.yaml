@@ -1,52 +1,50 @@
 type: object
-description: Scope of a contract alert. Omit product_filter_codes to select the
-  product default, optionally including all its filters.
+description: Part of the contract the alert watches. Send `product_filter_codes` to watch one product filter, or nothing or `with_product_filters` to watch the product.
+additionalProperties: false
 required:
   - type
   - product_code
 properties:
   type:
     type: string
-    description: Scope type.
-    example: contract
+    description: What the alert reads. Only `contract` is accepted.
     enum:
       - contract
+    example: contract
   product_code:
     type: string
-    description: Metered product code.
-    example: api_requests
+    description: Code of a metered product priced by a rate card on a live contract with this external id. A fixed product is rejected.
+    example: llm_tokens
   product_filter_codes:
     type:
       - array
       - "null"
-    description: One product filter code. Cannot be combined with with_product_filters.
-    items:
-      type: string
-      description: Product filter code.
-      example: eu
+    description: Code of a product filter of the product, priced by a rate card on a live contract with this external id. The list holds exactly one code. Null is the same as omitting it. Cannot be sent with `with_product_filters`.
     minItems: 1
     maxItems: 1
+    items:
+      type: string
+      minLength: 1
+      description: Code of the product filter.
+      example: opus
   with_product_filters:
     type:
       - boolean
       - "null"
-    description: Includes all filter rate cards of the selected product. Cannot be
-      combined with product_filter_codes.
-    example: false
+    description: When true, the alert adds the usage of the product's filters to the usage of the product. Defaults to false, which reads the product's own usage only. Null is read as false. Cannot be sent with a `product_filter_codes` list, even as false or null.
     default: false
-additionalProperties: false
-allOf:
-  - if:
-      properties:
-        product_filter_codes:
-          type: array
-          items:
-            type: string
-            description: Product filter code.
-            example: eu
-      required:
-        - product_filter_codes
-    then:
-      not:
-        required:
-          - with_product_filters
+    example: false
+if:
+  required:
+    - product_filter_codes
+  properties:
+    product_filter_codes:
+      type: array
+      items:
+        type: string
+        description: Code of the product filter.
+        example: opus
+then:
+  not:
+    required:
+      - with_product_filters
