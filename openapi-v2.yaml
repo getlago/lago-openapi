@@ -2334,6 +2334,19 @@ paths:
         Returns the record without nested relationships unless a supported expansion is requested.
         Requires the product catalog to be enabled and contract_rate_card read permission on the API key.
       operationId: findContractAppliedRateCard
+      parameters:
+        - name: expands[]
+          in: query
+          required: false
+          description: Relationships to include in this response. Only one expansion level is supported.
+          schema:
+            type: array
+            description: Relationships to include.
+            items:
+              type: string
+              enum:
+                - rate_phases
+              example: rate_phases
       responses:
         '200':
           description: Successful response
@@ -12334,6 +12347,11 @@ components:
           enum:
             - cycle
             - segment
+        rate_phases:
+          type: array
+          description: Present only with expands[]=rate_phases. The phases of the applied rate card and their rate overrides, sorted by position, without deleted phases.
+          items:
+            $ref: '#/components/schemas/RatePhaseObject'
     ContractAppliedRateCardsPaginated:
       type: object
       description: applied rate cards list.
