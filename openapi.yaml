@@ -3742,7 +3742,9 @@ paths:
       tags:
         - payment_methods
       summary: List all customer payment methods
-      description: This endpoint retrieves all payment methods of a customer.
+      description: |-
+        This endpoint retrieves all payment methods of a customer.
+        Payment methods are returned from the most recent to the oldest. The endpoint takes no sort parameter.
       operationId: findAllCustomersPaymentMethods
       parameters:
         - $ref: '#/components/parameters/external_customer_id_path'
@@ -3757,6 +3759,8 @@ paths:
                 $ref: '#/components/schemas/PaymentMethodsPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /customers/{external_customer_id}/payment_methods/{lago_id}/set_as_default:
@@ -3775,7 +3779,9 @@ paths:
         - payment_methods
       operationId: paymentMethodSetAsDefault
       summary: Set the payment method as default
-      description: This endpoint sets a payment method as the customer's default one. It is the payment method Lago uses when a payment is triggered without an explicit one. Any other default payment method of the customer is unset.
+      description: |-
+        This endpoint sets a payment method as the customer's default one. It is the payment method Lago uses when a payment is triggered without an explicit one. Any other default payment method of the customer is unset.
+        The payment methods of a customer are updated under a lock. When another request holds that lock, the endpoint returns a `422` error with the `lock_acquisition_failed` code and nothing is changed. The request can be retried.
       responses:
         '200':
           description: Payment method set as default
@@ -3785,6 +3791,8 @@ paths:
                 $ref: '#/components/schemas/PaymentMethod'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -3815,6 +3823,8 @@ paths:
                 $ref: '#/components/schemas/PaymentMethod'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /events:
