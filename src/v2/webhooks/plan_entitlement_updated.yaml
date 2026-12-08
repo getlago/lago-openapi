@@ -1,0 +1,49 @@
+post:
+  operationId: planEntitlementUpdated
+  summary: A feature entitlement has been updated on a plan
+  description: Plan entitlement updated
+  parameters:
+    - $ref: "../parameters/webhook_signature.yaml"
+    - $ref: "../parameters/webhook_signature_algorithm.yaml"
+    - $ref: "../parameters/webhook_unique_key.yaml"
+    - $ref: "../parameters/standard_webhooks_id.yaml"
+    - $ref: "../parameters/standard_webhooks_timestamp.yaml"
+    - $ref: "../parameters/standard_webhooks_signature.yaml"
+  requestBody:
+    description: Details of the plan entitlement
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - webhook_type
+            - object_type
+            - organization_id
+            - plan_entitlement
+          properties:
+            webhook_type:
+              type: string
+              description: |-
+                Type of the webhook event.
+                Sent once for each feature entitlement of a catalog plan whose privilege values a write changes, adds or removes. No webhook is sent when the write changes nothing.
+                Sent only to organizations with the product catalog and entitlement events enabled.
+              enum:
+                - plan_entitlement.updated
+              example: plan_entitlement.updated
+            object_type:
+              type: string
+              description: Type of the object sent in the webhook.
+              enum:
+                - plan_entitlement
+              example: plan_entitlement
+            organization_id:
+              type: string
+              format: "uuid"
+              description: Unique identifier of the organization, created by Lago.
+              example: "1a901a90-1a90-1a90-1a90-1a901a901a90"
+            plan_entitlement:
+              $ref: "../schemas/PlanEntitlementObject.yaml"
+  responses:
+    "200":
+      description: Return a 200 status to indicate that the data was received successfully
