@@ -6375,7 +6375,7 @@ paths:
         - events
       summary: List events
       description: |-
-        Lists the organization's usage events. The order depends on `organization.events_store`, returned by `GET /organizations`. With `clickhouse`, events with the latest `timestamp` come first. With `postgres`, the events Lago recorded most recently come first.
+        Lists the organization's usage events. With `clickhouse`, Lago sorts by event `timestamp`, newest first, and caps `meta.total_count` at 10,001. With `postgres`, the events Lago recorded most recently come first. To check which applies, see `organization.events_store` in the `GET /organizations` response.
 
         Use `after` or `before` with the cursors from `meta` to navigate. In both cases, `timestamp_from` and `timestamp_to` filter on the event's `timestamp`. The `external_subscription_id`, `created_at_from` and `created_at_to` filters return 422. No expansions are supported.
 
@@ -10803,7 +10803,7 @@ components:
     include_total_count:
       name: include_total_count
       in: query
-      description: Set to `true` on the first page to include `meta.total_count` for the current filters. Omit both cursors. Above 10,000 matches or if counting times out, Lago sets `meta.total_count_estimated` to `true`. For activity logs, API logs, and security logs, a total of 10,001 means at least 10,001 records match. The events endpoint may also cap the total at 10,001.
+      description: Set to `true` on the first page to include `meta.total_count` for the current filters. Omit both cursors. Above 10,000 matches or if counting times out, Lago sets `meta.total_count_estimated` to `true`. For activity logs, API logs, and security logs, Lago stops counting at 10,001 matches. For example, if 15,000 records match, `meta.total_count` is `10001`.
       required: false
       schema:
         type: boolean
