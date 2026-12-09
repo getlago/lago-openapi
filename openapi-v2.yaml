@@ -17316,6 +17316,7 @@ components:
         - payment_provider_name
         - payment_provider_type
         - provider_method_id
+        - details
         - created_at
         - updated_at
         - deleted_at
@@ -17360,6 +17361,46 @@ components:
           type: string
           description: Provider method id.
           example: example
+        details:
+          type: object
+          description: Card details stored for the payment method. Every key is present, and its value is null when the payment provider did not send it.
+          required:
+            - type
+            - brand
+            - last4
+            - expiration_month
+            - expiration_year
+          properties:
+            type:
+              type:
+                - string
+                - 'null'
+              description: Type of the payment method, as named by the payment provider.
+              example: card
+            brand:
+              type:
+                - string
+                - 'null'
+              description: Brand of the card, as named by the payment provider.
+              example: visa
+            last4:
+              type:
+                - string
+                - 'null'
+              description: Last 4 digits of the card number.
+              example: '4242'
+            expiration_month:
+              type:
+                - string
+                - 'null'
+              description: Expiration month of the card, as sent by the payment provider. It can be zero-padded (`02`) or not (`2`).
+              example: '12'
+            expiration_year:
+              type:
+                - string
+                - 'null'
+              description: Expiration year of the card, as sent by the payment provider. It can have 4 digits (`2030`) or 2 (`30`).
+              example: '2030'
         created_at:
           type: string
           description: UTC creation timestamp, with microsecond precision.
