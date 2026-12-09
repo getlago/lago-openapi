@@ -3,7 +3,9 @@ get:
     - events
   summary: List events
   description: |-
-    Lists the usage events received by the organization, newest first. Use `after` or `before` with the cursors from `meta` to navigate. Filter on the event time with `timestamp_from` and `timestamp_to`. The `external_subscription_id`, `created_at_from` and `created_at_to` filters are not supported and return 422. No expansions are supported.
+    Lists the organization's usage events. The order depends on `organization.events_store`, returned by `GET /organizations`. With `clickhouse`, events with the latest `timestamp` come first. With `postgres`, the events Lago recorded most recently come first.
+
+    Use `after` or `before` with the cursors from `meta` to navigate. In both cases, `timestamp_from` and `timestamp_to` filter on the event's `timestamp`. The `external_subscription_id`, `created_at_from` and `created_at_to` filters return 422. No expansions are supported.
 
     Requires the product catalog to be enabled and `event` read permission on the API key.
   operationId: findAllEvents
@@ -101,7 +103,9 @@ post:
   description: |-
     Sends one usage event to Lago. Use `external_contract_id` to identify the contract and `code` to identify the billable metric. Give each event a unique `transaction_id` so that Lago can detect duplicates. The `external_subscription_id` field is not supported and returns 422.
 
-    Lago processes events asynchronously. A 200 response means Lago accepted the event. Usage totals can update after the response. A matching billable metric and contract pricing determine whether an event contributes to a charge. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
+    Lago processes events asynchronously. A 200 response means Lago accepted the event. Usage totals can update after the response. A matching billable metric and contract pricing determine whether an event contributes to a charge.
+
+    If Lago returns 403 `endpoint_not_available` on a self-hosted instance, check `organization.events_store` in `GET /organizations`. When the value is `clickhouse`, configure Kafka for product events.
 
     Requires the product catalog to be enabled and `event` write permission on the API key.
   operationId: createEvent

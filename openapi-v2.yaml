@@ -6375,7 +6375,9 @@ paths:
         - events
       summary: List events
       description: |-
-        Lists the usage events received by the organization, newest first. Use `after` or `before` with the cursors from `meta` to navigate. Filter on the event time with `timestamp_from` and `timestamp_to`. The `external_subscription_id`, `created_at_from` and `created_at_to` filters are not supported and return 422. No expansions are supported.
+        Lists the organization's usage events. The order depends on `organization.events_store`, returned by `GET /organizations`. With `clickhouse`, events with the latest `timestamp` come first. With `postgres`, the events Lago recorded most recently come first.
+
+        Use `after` or `before` with the cursors from `meta` to navigate. In both cases, `timestamp_from` and `timestamp_to` filter on the event's `timestamp`. The `external_subscription_id`, `created_at_from` and `created_at_to` filters return 422. No expansions are supported.
 
         Requires the product catalog to be enabled and `event` read permission on the API key.
       operationId: findAllEvents
@@ -6457,7 +6459,9 @@ paths:
       description: |-
         Sends one usage event to Lago. Use `external_contract_id` to identify the contract and `code` to identify the billable metric. Give each event a unique `transaction_id` so that Lago can detect duplicates. The `external_subscription_id` field is not supported and returns 422.
 
-        Lago processes events asynchronously. A 200 response means Lago accepted the event. Usage totals can update after the response. A matching billable metric and contract pricing determine whether an event contributes to a charge. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
+        Lago processes events asynchronously. A 200 response means Lago accepted the event. Usage totals can update after the response. A matching billable metric and contract pricing determine whether an event contributes to a charge.
+
+        If Lago returns 403 `endpoint_not_available` on a self-hosted instance, check `organization.events_store` in `GET /organizations`. When the value is `clickhouse`, configure Kafka for product events.
 
         Requires the product catalog to be enabled and `event` write permission on the API key.
       operationId: createEvent
@@ -6496,7 +6500,9 @@ paths:
       description: |-
         Sends several usage events in one request, 100 at most by default. Lago checks every event first. When one is invalid, the request returns 422, with the errors of each failing event under its position in the list. Give each event a unique `transaction_id` so that Lago can detect duplicates. The `external_subscription_id` field is not supported and returns 422.
 
-        Lago processes events asynchronously. A 200 response means Lago accepted the event. Usage totals can update after the response. A matching billable metric and contract pricing determine whether an event contributes to a charge. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
+        Lago processes events asynchronously. A 200 response means Lago accepted the batch. Usage totals can update after the response. A matching billable metric and contract pricing determine whether an event contributes to a charge.
+
+        If Lago returns 403 `endpoint_not_available` on a self-hosted instance, check `organization.events_store` in `GET /organizations`. When the value is `clickhouse`, configure Kafka for product events.
 
         Requires the product catalog to be enabled and `event` write permission on the API key.
       operationId: createEventsBatch
@@ -7196,7 +7202,7 @@ paths:
       description: |-
         Lists the actions recorded on your billing resources, newest first by `logged_at`, then by `activity_id`. Use `after` or `before` to navigate. The `page` and `per_page` parameters are rejected. Only entries within the organization's activity log retention period, 30 days by default, are returned.
 
-        Requires a premium license. Self-hosted instances also need ClickHouse and Kafka configured for activity logs. Otherwise the request returns 403.
+        Lago returns 403 `feature_unavailable` if the instance lacks a premium license or activity logging is unavailable.
 
         Requires the product catalog to be enabled and `activity_log` read permission on the API key.
       operationId: findAllActivityLogs
@@ -7327,7 +7333,7 @@ paths:
       description: |-
         Retrieves one recorded action, with the user who made it, the affected resource and the recorded changes. No expansions are supported.
 
-        Requires a premium license. Self-hosted instances also need ClickHouse and Kafka configured for activity logs. Otherwise the request returns 403.
+        Lago returns 403 `feature_unavailable` if the instance lacks a premium license or activity logging is unavailable.
 
         Requires the product catalog to be enabled and `activity_log` read permission on the API key.
       operationId: findActivityLog
@@ -7357,7 +7363,7 @@ paths:
       description: |-
         Lists recorded API write requests for the organization, newest first by `logged_at`, then `request_id`. GET requests and usage event submissions (`POST /events` and `POST /events/batch`) are excluded. Use `after` or `before` to navigate. The organization’s log retention period defaults to 30 days.
 
-        Requires a premium license. Self-hosted instances also need ClickHouse and Kafka configured for API logs. Otherwise the request returns 403.
+        Lago returns 403 `feature_unavailable` if the instance lacks a premium license or API logging is unavailable.
 
         Requires the product catalog to be enabled and `api_log` read permission on the API key.
       operationId: findAllApiLogs
@@ -7476,7 +7482,7 @@ paths:
       description: |-
         Retrieves one logged API request with its body and the response Lago returned. No expansions are supported.
 
-        Requires a premium license. Self-hosted instances also need ClickHouse and Kafka configured for API logs. Otherwise the request returns 403.
+        Lago returns 403 `feature_unavailable` if the instance lacks a premium license or API logging is unavailable.
 
         Requires the product catalog to be enabled and `api_log` read permission on the API key.
       operationId: findApiLog
@@ -7506,7 +7512,7 @@ paths:
       description: |-
         Lists security events of the organization, such as API key changes, member changes and logins from new devices, newest first by `logged_at`, then by `log_id`. Use `after` or `before` to navigate. The `page` and `per_page` parameters are rejected. Only entries from the last 90 days are returned.
 
-        Requires a premium license and the security logs option enabled for the organization. Self-hosted instances also need ClickHouse configured. Otherwise the request returns 403.
+        Without a premium license, Lago returns 403 `feature_unavailable`. With a premium license, Lago returns 403 `forbidden` if security logs are disabled for the organization, or 403 `feature_unavailable` if they are enabled but unavailable on the instance.
 
         Requires the product catalog to be enabled and `security_log` read permission on the API key.
       operationId: findAllSecurityLogs
@@ -7610,7 +7616,7 @@ paths:
       description: |-
         Retrieves one security event with the user, the affected resources and the device involved. Entries older than 90 days return 404. No expansions are supported.
 
-        Requires a premium license and the security logs option enabled for the organization. Self-hosted instances also need ClickHouse configured. Otherwise the request returns 403.
+        Without a premium license, Lago returns 403 `feature_unavailable`. With a premium license, Lago returns 403 `forbidden` if security logs are disabled for the organization, or 403 `feature_unavailable` if they are enabled but unavailable on the instance.
 
         Requires the product catalog to be enabled and `security_log` read permission on the API key.
       operationId: findSecurityLog
@@ -10797,7 +10803,7 @@ components:
     include_total_count:
       name: include_total_count
       in: query
-      description: Set to `true` on the first page to include `meta.total_count` for the current filters. Omit both cursors. Above 10,000 matches or if counting times out, Lago sets `meta.total_count_estimated` to `true`. For lists stored in ClickHouse, a capped count of 10,001 means at least 10,001 records match.
+      description: Set to `true` on the first page to include `meta.total_count` for the current filters. Omit both cursors. Above 10,000 matches or if counting times out, Lago sets `meta.total_count_estimated` to `true`. For activity logs, API logs, and security logs, a total of 10,001 means at least 10,001 records match. The events endpoint may also cap the total at 10,001.
       required: false
       schema:
         type: boolean
@@ -10988,13 +10994,13 @@ components:
         total_count:
           type: integer
           minimum: 0
-          description: Number of records matching the filters. Request it with `include_total_count=true` on the first page. When the result exceeds 10,000 records or the count times out, check `total_count_estimated` before using this number as an exact total.
+          description: Number of records matching the filters. Request it with `include_total_count=true` on the first page. The count is exact when `total_count_estimated` is absent.
           example: 42
         total_count_estimated:
           type: boolean
           enum:
             - true
-          description: Present and `true` only when `total_count` is an estimate. Omitted when the count is exact.
+          description: Present and `true` when Lago estimates or caps `total_count`. Omitted when the count is exact.
           example: true
     TaxesPaginated:
       type: object
@@ -11321,7 +11327,7 @@ components:
           example: Requests made to the public API, counted per 64 KB of payload.
         aggregation_type:
           type: string
-          description: How Lago turns the matching events into billable units. `count_agg` counts events, `sum_agg` adds the values of `field_name`, `max_agg` keeps the highest value, `unique_count_agg` counts distinct values, `weighted_sum_agg` weights each value by how long it applies, and `latest_agg` keeps the last value received.
+          description: How Lago turns the matching events into billable units. `count_agg` counts events, `sum_agg` adds the values of `field_name`, `max_agg` keeps the highest value, `unique_count_agg` counts distinct values, `weighted_sum_agg` weights each value by how long it applies, and `latest_agg` uses the value from the matching event with the latest timestamp.
           example: sum_agg
           enum:
             - count_agg
@@ -14816,7 +14822,7 @@ components:
           type:
             - object
             - 'null'
-          description: Event property values that the product filter of the fee matched, as an object of property keys and lists of values. Fees billed before Lago stored these values show the current values of the filter. `null` when the fee has no product filter.
+          description: Each event property key maps to the list of values matched by the fee's product filter. For older fees, these lists can reflect changes made to the filter after billing. `null` when the fee has no product filter.
           additionalProperties:
             type: array
             description: Values of this event property that the filter matched.
@@ -16986,7 +16992,7 @@ components:
           example: billing@piedpiper.example
         events_store:
           type: string
-          description: 'Database where Lago stores the organization''s usage events: `clickhouse` or `postgres`.'
+          description: Storage used for the organization's usage events. When this is `clickhouse`, `GET /events` caps `meta.total_count` at 10,001.
           example: clickhouse
           enum:
             - clickhouse
@@ -17580,7 +17586,7 @@ components:
           example: 2
         aggregation_type:
           type: string
-          description: How Lago turns the matching events into billable units. `count_agg` counts events, `sum_agg` adds the values of `field_name`, `max_agg` keeps the highest value, `unique_count_agg` counts distinct values, `weighted_sum_agg` weights each value by how long it applies, and `latest_agg` keeps the last value received. Required on creation.
+          description: How Lago turns the matching events into billable units. `count_agg` counts events, `sum_agg` adds the values of `field_name`, `max_agg` keeps the highest value, `unique_count_agg` counts distinct values, `weighted_sum_agg` weights each value by how long it applies, and `latest_agg` uses the value from the matching event with the latest timestamp. Required on creation.
           example: sum_agg
           enum:
             - count_agg
