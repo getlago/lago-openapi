@@ -17363,7 +17363,7 @@ components:
           example: example
         details:
           type: object
-          description: Card details stored for the payment method. Every key is present, and its value is null when the payment provider did not send it.
+          description: Card details stored for the payment method. Every key is present, and its value is null when the payment provider did not send it. Only cards saved through Stripe or Moneyhash have details. Other payment methods, and those saved before Lago kept details, have only `type`.
           required:
             - type
             - brand
@@ -17375,13 +17375,13 @@ components:
               type:
                 - string
                 - 'null'
-              description: Type of the payment method, as named by the payment provider.
+              description: Type of the payment method, as named by the payment provider. When the provider did not send one, the type Lago recorded for the payment method (for example `card`).
               example: card
             brand:
               type:
                 - string
                 - 'null'
-              description: Brand of the card, as named by the payment provider.
+              description: Brand of the card, as named by the payment provider. Values differ between providers (for example `american_express` or `Visa`).
               example: visa
             last4:
               type:
@@ -17393,13 +17393,13 @@ components:
               type:
                 - string
                 - 'null'
-              description: Expiration month of the card, as sent by the payment provider. It can be zero-padded (`02`) or not (`2`).
-              example: '12'
+              description: Expiration month of the card, as two digits from `01` to `12`.
+              example: '02'
             expiration_year:
               type:
                 - string
                 - 'null'
-              description: Expiration year of the card, as sent by the payment provider. It can have 4 digits (`2030`) or 2 (`30`).
+              description: Expiration year of the card, as four digits.
               example: '2030'
         created_at:
           type: string
