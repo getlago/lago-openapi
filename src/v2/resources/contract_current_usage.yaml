@@ -19,7 +19,7 @@ get:
   description: |-
     Returns the usage of the contract in the current billing window of each applied rate card, priced as Lago invoices it. Each rate card has its own window, so the windows can end on different dates and bill on different invoices. Rate cards are listed by window start, oldest first. A rate card without a rate is left out.
 
-    Only an `active` contract has usage. A draft, pending, terminated or canceled contract, or an active contract past its `ended_at`, returns zero totals and an empty `rate_cards` list.
+    Draft, pending, and canceled contracts return zero totals and an empty `rate_cards` list. Active and terminated contracts can return usage up to the earlier of `ended_at` and `terminated_at`, when set. After that time, they also return zero totals and an empty list.
 
     When several filters are sent, a rate card must match all of them, and the totals cover only the matching rate cards. Taxes are computed unless `apply_taxes` is `false`. When the customer is linked to a tax provider and the provider fails, the request returns 422 `provider_error`.
 

@@ -84,9 +84,9 @@ post:
     - payment_requests
   summary: Create payment request
   description: |-
-    Groups overdue invoices of one customer into a payment request for their total amount still due, and sends the `payment_request.created` webhook. When the customer has a payment provider, Lago charges the amount in a background job. Without a provider, or when the charge fails, Lago emails the payment request to the customer.
+    Creates a payment request for the outstanding balances of the customer’s matching invoices and sends the `payment_request.created` webhook. Lago attempts collection in the background when a payment provider is available. If it cannot start collection, it queues a payment request email. A successful response means the request was created.
 
-    Every invoice must be overdue, ready for payment processing, and share one currency and one billing entity. Otherwise the request returns a 422 error, such as `invoices_not_overdue`. An unknown customer or no matching invoice returns a 404 error. The organization needs a premium license: otherwise the request returns a 403 error.
+    Lago ignores invoice IDs that do not match one of this customer’s non-deleted invoices. If none match, or the customer is unknown, the request returns 404. The matched invoices must be overdue, ready for payment, and share a currency and billing entity. A premium license is required.
 
     Requires the product catalog to be enabled and `payment_request` write permission on the API key.
   operationId: createPaymentRequest

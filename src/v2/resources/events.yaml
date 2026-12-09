@@ -99,9 +99,9 @@ post:
     - events
   summary: Ingest an event
   description: |-
-    Sends one usage event to Lago. Lago counts it for the contract in `external_contract_id`, with the billable metric whose code is `code`. Give each event a unique `transaction_id` so that Lago can detect duplicates. The `external_subscription_id` field is not supported and returns 422.
+    Sends one usage event to Lago. Use `external_contract_id` to identify the contract and `code` to identify the billable metric. Give each event a unique `transaction_id` so that Lago can detect duplicates. The `external_subscription_id` field is not supported and returns 422.
 
-    Lago processes events asynchronously. A 200 response means Lago accepted the event. It can take a short time before the event appears in the list and counts in usage. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
+    Lago processes events asynchronously. A 200 response means Lago accepted the event. Usage totals can update after the response. A matching billable metric and contract pricing determine whether an event contributes to a charge. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
 
     Requires the product catalog to be enabled and `event` write permission on the API key.
   operationId: createEvent

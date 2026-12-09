@@ -15,7 +15,7 @@ post:
   description: |-
     Records that you lost a payment dispute on the invoice, such as a card chargeback. Lago sets `payment_dispute_lost_at` to the current time, sets `payment_overdue` to `false`, and sends the `invoice.payment_dispute_lost` webhook. A second call keeps the first `payment_dispute_lost_at`.
 
-    Only finalized and voided invoices accept it. Another status returns 422 `not_disputable`.
+    The invoice must be finalized or voided. A visible catalog invoice in another state returns 422 with `not_disputable`. A missing, deleted, or generating invoice returns 404.
 
     Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: loseDisputeInvoice

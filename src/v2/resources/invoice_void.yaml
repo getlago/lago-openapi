@@ -13,11 +13,11 @@ post:
     - invoices
   summary: Void an invoice
   description: |-
-    Voids a finalized invoice: it can no longer be paid, and its `total_due_amount_cents` drops to `0`. Lago sets `voided_at`, clears `payment_overdue`, cancels a payment still pending at the payment provider, and sends the `invoice.voided` webhook. When the taxes come from a tax provider, Lago also voids them there.
+    Voids a finalized catalog invoice. Lago sets `voided_at`, clears `payment_overdue`, and sets the amount due to zero. If a provider payment is pending or processing, Lago requests cancellation in the background. Lago sends the `invoice.voided` webhook and requests a tax reversal when applicable.
 
     With `generate_credit_note`, Lago issues a credit note for `credit_amount` plus `refund_amount`, and a voided credit note for the rest of the creditable amount. This requires a premium license, otherwise Lago returns 403. Amounts above what the invoice allows return 422 `total_amount_exceeds_invoice_amount`.
 
-    Another status, including an invoice already voided, returns 422 `not_voidable`.
+    A visible catalog invoice in another state, including one already voided, returns 422 with `not_voidable`. A missing, deleted, or generating invoice returns 404.
 
     Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: voidInvoice

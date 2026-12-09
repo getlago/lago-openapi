@@ -8,6 +8,8 @@ info:
 
     Paginated lists use cursors: send `meta.next_cursor` as `after` to read the next page. Some lists, such as rates and phases, return all results in one response and reject pagination parameters. Use `expands[]` on supported operations to embed related records. Errors return a `code` and a list of `details`, with the HTTP status in the response.
 
+    Monetary amounts in `*_cents` fields use the currency’s smallest unit. For example, `total_amount_cents: 1500` means USD 15.00 on a USD invoice or JPY 1,500 on a JPY invoice.
+
     Some other paths under `/api/v2` still behave as in v1 and are not described here.
   version: 2.0.0-beta
   license:
@@ -107,7 +109,7 @@ paths:
         - taxes
       summary: List all taxes
       description: |-
-        Lists the taxes of the organization, newest first. Deleted taxes are not listed. Use `after` and `before` to navigate. The `page` and `per_page` parameters are rejected with 400.
+        Lists the taxes of the organization, newest first. Deleted taxes are not listed. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters are rejected with 400.
 
         Requires the product catalog to be enabled and `tax` read permission on the API key.
       operationId: findAllTaxes
@@ -349,7 +351,7 @@ paths:
         - product_categories
       summary: List product categories
       description: |-
-        Lists the product categories of the organization, newest first. Deleted categories are not listed. Use `after` and `before` to navigate. The `page` and `per_page` parameters are rejected with 400.
+        Lists the product categories of the organization, newest first. Deleted categories are not listed. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters are rejected with 400.
 
         Requires the product catalog to be enabled and `product_category` read permission on the API key.
       operationId: findAllProductCategories
@@ -566,7 +568,7 @@ paths:
         - products
       summary: List products
       description: |-
-        Lists the products of the organization, newest first. Deleted products are not listed. Filters combine with AND, except `product_category_code[]` and `without_product_category`, which combine with OR. Use `after` and `before` to navigate. The `page` and `per_page` parameters are rejected with 400.
+        Lists the products of the organization, newest first. Deleted products are not listed. Filters combine with AND, except `product_category_code[]` and `without_product_category`, which combine with OR. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters are rejected with 400.
 
         Requires the product catalog to be enabled and `product` read permission on the API key.
       operationId: findAllProducts
@@ -839,7 +841,7 @@ paths:
         - product_filters
       summary: List product filters
       description: |-
-        Lists the filters of the product, newest first. Deleted filters are not listed. Use `after` and `before` to navigate. The `page` and `per_page` parameters are rejected with 400.
+        Lists the filters of the product, newest first. Deleted filters are not listed. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters are rejected with 400.
 
         Requires the product catalog to be enabled and `product` read permission on the API key.
       operationId: findAllProductFilters
@@ -883,7 +885,7 @@ paths:
         - product_filters
       summary: Create filter
       description: |-
-        Creates a filter on a `metered` product. A `fixed` product returns 422. Each value must name a key and a value of a filter of the product's billable metric. Lago sends the `product_filter.created` webhook.
+        Creates a filter on a metered product. Each entry names a filter key on the product’s billable metric. Supply a configured value to match it, or omit the value to match all configured values for that key. Creating a filter on a fixed product returns 422. Lago sends the `product_filter.created` webhook.
 
         Requires the product catalog to be enabled and `product` write permission on the API key.
       operationId: createProductFilter
@@ -1067,7 +1069,7 @@ paths:
         - rate_cards
       summary: List rate cards
       description: |-
-        Lists the rate cards of the organization, newest first. Deleted rate cards are not listed. The filters combine with AND, and an unknown code or ID returns an empty list. Use `after` and `before` to navigate. The `page` and `per_page` parameters are rejected with 400.
+        Lists the rate cards of the organization, newest first. Deleted rate cards are not listed. A card must match every supplied filter. Within `product_id[]` or `product_filter_id[]`, any matching ID qualifies. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters are rejected with 400.
 
         Requires the product catalog to be enabled and `rate_card` read permission on the API key.
       operationId: findAllRateCards
@@ -1386,7 +1388,7 @@ paths:
         - rate_card_rates
       summary: Create rate
       description: |-
-        Adds a rate to the card. The first rate of a card that no contract bills yet can start in the past, and starts on January 1, 1970 when `effective_from` is omitted. Any other rate starts today or later, after the rate in effect. Lago then replans the billing of the contracts that use the card, in the background, and sends the `rate_card_rate.created` webhook.
+        Adds a rate to the card. Only the first rate can start in the past, and only if no non-canceled contract uses the card directly or through its plan. For this first rate, omitting `effective_from` sets it to January 1, 1970 UTC. Otherwise supply a unique start date of today or later, after any active rate. You can insert a rate before a scheduled rate. Lago updates billing schedules in the background and sends the `rate_card_rate.created` webhook.
 
         Requires the product catalog to be enabled and `rate_card` write permission on the API key.
       operationId: createRateCardRate
@@ -1467,7 +1469,7 @@ paths:
         - rate_card_rates
       summary: Update rate
       description: |-
-        Updates the fields sent and keeps the others. A `pending` rate accepts every field. An `active` rate can change only while no contract that is not canceled uses the card, directly or through its plan, and then only its `code`, `rate_properties` and `applied_pricing_unit_conversion_rate`: sending any other field returns 422, even with its current value. A `terminated` rate cannot change. Once the card is applied to a plan or a contract, a new `code` returns 422. When the change affects billing, Lago replans the billing of the contracts that use the card, in the background. Lago sends the `rate_card_rate.updated` webhook.
+        Updates the supplied fields. For a pending rate, you can change pricing, the billing interval, or the start date. You can edit an active rate only if no non-canceled contract uses its card directly or through its plan. For that active rate, send only `code`, `rate_properties`, or `applied_pricing_unit_conversion_rate`. Once a card is attached to any plan or contract, its rate codes are fixed. Terminated rates are read-only. Lago sends the `rate_card_rate.updated` webhook and updates affected billing schedules in the background.
 
         Requires the product catalog to be enabled and `rate_card` write permission on the API key.
       operationId: updateRateCardRate
@@ -1503,7 +1505,7 @@ paths:
         - rate_card_rates
       summary: Update rate
       description: |-
-        Updates the fields sent and keeps the others. A `pending` rate accepts every field. An `active` rate can change only while no contract that is not canceled uses the card, directly or through its plan, and then only its `code`, `rate_properties` and `applied_pricing_unit_conversion_rate`: sending any other field returns 422, even with its current value. A `terminated` rate cannot change. Once the card is applied to a plan or a contract, a new `code` returns 422. When the change affects billing, Lago replans the billing of the contracts that use the card, in the background. Lago sends the `rate_card_rate.updated` webhook.
+        Updates the supplied fields. For a pending rate, you can change pricing, the billing interval, or the start date. You can edit an active rate only if no non-canceled contract uses its card directly or through its plan. For that active rate, send only `code`, `rate_properties`, or `applied_pricing_unit_conversion_rate`. Once a card is attached to any plan or contract, its rate codes are fixed. Terminated rates are read-only. Lago sends the `rate_card_rate.updated` webhook and updates affected billing schedules in the background.
 
         Requires the product catalog to be enabled and `rate_card` write permission on the API key.
       operationId: patchRateCardRate
@@ -2955,15 +2957,13 @@ paths:
         - contracts
       summary: Update contract
       description: |-
-        Updates the contract. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same.
+        Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-        The status of the contract decides what can change:
+        - For a draft or pending contract, you can change the name, plan, billing dates, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+        - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, and `invoice_custom_section`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+        - A terminated or canceled contract returns 422 with `contract_locked`.
 
-        - `draft` and `pending`: every field of the request. A new `plan_code` replaces all the applied rate cards and wallets of the contract, including those attached directly, with those of the new plan. A new `started_at` or `billing_anchor_date` moves the billing schedule of the rate cards. A `pending` contract whose new start is now or earlier becomes `active` at once.
-        - `active`: only `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice` and `invoice_custom_section`. Other fields are accepted only with their current value, otherwise the request returns 422 `contract_locked`.
-        - `terminated` and `canceled`: nothing. The request returns 422 `contract_locked`.
-
-        `external_id`, `code` and the customer cannot change. A status changes only by publishing or deleting the contract. Lago sends `contract.updated`.
+        The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: updateContract
@@ -2999,15 +2999,13 @@ paths:
         - contracts
       summary: Update contract
       description: |-
-        Updates the contract. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same.
+        Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-        The status of the contract decides what can change:
+        - For a draft or pending contract, you can change the name, plan, billing dates, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+        - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, and `invoice_custom_section`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+        - A terminated or canceled contract returns 422 with `contract_locked`.
 
-        - `draft` and `pending`: every field of the request. A new `plan_code` replaces all the applied rate cards and wallets of the contract, including those attached directly, with those of the new plan. A new `started_at` or `billing_anchor_date` moves the billing schedule of the rate cards. A `pending` contract whose new start is now or earlier becomes `active` at once.
-        - `active`: only `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice` and `invoice_custom_section`. Other fields are accepted only with their current value, otherwise the request returns 422 `contract_locked`.
-        - `terminated` and `canceled`: nothing. The request returns 422 `contract_locked`.
-
-        `external_id`, `code` and the customer cannot change. A status changes only by publishing or deleting the contract. Lago sends `contract.updated`.
+        The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: patchContract
@@ -3150,7 +3148,7 @@ paths:
       description: |-
         Returns the usage of the contract in the current billing window of each applied rate card, priced as Lago invoices it. Each rate card has its own window, so the windows can end on different dates and bill on different invoices. Rate cards are listed by window start, oldest first. A rate card without a rate is left out.
 
-        Only an `active` contract has usage. A draft, pending, terminated or canceled contract, or an active contract past its `ended_at`, returns zero totals and an empty `rate_cards` list.
+        Draft, pending, and canceled contracts return zero totals and an empty `rate_cards` list. Active and terminated contracts can return usage up to the earlier of `ended_at` and `terminated_at`, when set. After that time, they also return zero totals and an empty list.
 
         When several filters are sent, a rate card must match all of them, and the totals cover only the matching rate cards. Taxes are computed unless `apply_taxes` is `false`. When the customer is linked to a tax provider and the provider fails, the request returns 422 `provider_error`.
 
@@ -3569,7 +3567,7 @@ paths:
       description: |-
         Deletes a draft invoice, with its draft credit notes, and sends the `invoice.deleted` webhook. The response returns the invoice with the status `deleted`. The invoice is then no longer listed or retrievable.
 
-        Another status returns 422 `not_deletable`. A draft already synchronized to an integration returns 422 `invoice_synced_to_external_system`.
+        A visible catalog invoice in another state returns 422 with `not_deletable`. A missing or already deleted invoice returns 404. A draft already synchronized to an integration returns 422 `invoice_synced_to_external_system`.
 
         Requires the product catalog to be enabled and `invoice` write permission on the API key.
       operationId: destroyInvoice
@@ -3930,11 +3928,11 @@ paths:
         - invoices
       summary: Void an invoice
       description: |-
-        Voids a finalized invoice: it can no longer be paid, and its `total_due_amount_cents` drops to `0`. Lago sets `voided_at`, clears `payment_overdue`, cancels a payment still pending at the payment provider, and sends the `invoice.voided` webhook. When the taxes come from a tax provider, Lago also voids them there.
+        Voids a finalized catalog invoice. Lago sets `voided_at`, clears `payment_overdue`, and sets the amount due to zero. If a provider payment is pending or processing, Lago requests cancellation in the background. Lago sends the `invoice.voided` webhook and requests a tax reversal when applicable.
 
         With `generate_credit_note`, Lago issues a credit note for `credit_amount` plus `refund_amount`, and a voided credit note for the rest of the creditable amount. This requires a premium license, otherwise Lago returns 403. Amounts above what the invoice allows return 422 `total_amount_exceeds_invoice_amount`.
 
-        Another status, including an invoice already voided, returns 422 `not_voidable`.
+        A visible catalog invoice in another state, including one already voided, returns 422 with `not_voidable`. A missing, deleted, or generating invoice returns 404.
 
         Requires the product catalog to be enabled and `invoice` write permission on the API key.
       operationId: voidInvoice
@@ -3983,7 +3981,7 @@ paths:
       description: |-
         Records that you lost a payment dispute on the invoice, such as a card chargeback. Lago sets `payment_dispute_lost_at` to the current time, sets `payment_overdue` to `false`, and sends the `invoice.payment_dispute_lost` webhook. A second call keeps the first `payment_dispute_lost_at`.
 
-        Only finalized and voided invoices accept it. Another status returns 422 `not_disputable`.
+        The invoice must be finalized or voided. A visible catalog invoice in another state returns 422 with `not_disputable`. A missing, deleted, or generating invoice returns 404.
 
         Requires the product catalog to be enabled and `invoice` write permission on the API key.
       operationId: loseDisputeInvoice
@@ -4248,7 +4246,7 @@ paths:
       description: |-
         Recalculates the fees, taxes and totals of a draft invoice from the latest usage and prices, and applies the current invoice custom sections. The invoice stays a draft.
 
-        An invoice that is not a draft is returned unchanged. Only `contract` invoices can be refreshed. Other types return 403.
+        Only a visible catalog invoice of type `contract` can be refreshed. If it is already past draft, Lago returns it unchanged. Another visible catalog invoice type returns 403. A missing, deleted, or generating invoice returns 404.
 
         Requires the product catalog to be enabled and `invoice` write permission on the API key.
       operationId: refreshInvoice
@@ -4525,9 +4523,9 @@ paths:
         - payment_requests
       summary: Create payment request
       description: |-
-        Groups overdue invoices of one customer into a payment request for their total amount still due, and sends the `payment_request.created` webhook. When the customer has a payment provider, Lago charges the amount in a background job. Without a provider, or when the charge fails, Lago emails the payment request to the customer.
+        Creates a payment request for the outstanding balances of the customer’s matching invoices and sends the `payment_request.created` webhook. Lago attempts collection in the background when a payment provider is available. If it cannot start collection, it queues a payment request email. A successful response means the request was created.
 
-        Every invoice must be overdue, ready for payment processing, and share one currency and one billing entity. Otherwise the request returns a 422 error, such as `invoices_not_overdue`. An unknown customer or no matching invoice returns a 404 error. The organization needs a premium license: otherwise the request returns a 403 error.
+        Lago ignores invoice IDs that do not match one of this customer’s non-deleted invoices. If none match, or the customer is unknown, the request returns 404. The matched invoices must be overdue, ready for payment, and share a currency and billing entity. A premium license is required.
 
         Requires the product catalog to be enabled and `payment_request` write permission on the API key.
       operationId: createPaymentRequest
@@ -6150,7 +6148,7 @@ paths:
         - billable_metrics
       summary: List billable metrics
       description: |-
-        Lists the billable metrics of the organization, newest first. Deleted metrics are not listed. Use `after` and `before` to navigate. The `page` and `per_page` parameters are rejected with 400.
+        Lists the billable metrics of the organization, newest first. Deleted metrics are not listed. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters are rejected with 400.
 
         Requires the product catalog to be enabled and `billable_metric` read permission on the API key.
       operationId: findAllBillableMetrics
@@ -6457,9 +6455,9 @@ paths:
         - events
       summary: Ingest an event
       description: |-
-        Sends one usage event to Lago. Lago counts it for the contract in `external_contract_id`, with the billable metric whose code is `code`. Give each event a unique `transaction_id` so that Lago can detect duplicates. The `external_subscription_id` field is not supported and returns 422.
+        Sends one usage event to Lago. Use `external_contract_id` to identify the contract and `code` to identify the billable metric. Give each event a unique `transaction_id` so that Lago can detect duplicates. The `external_subscription_id` field is not supported and returns 422.
 
-        Lago processes events asynchronously. A 200 response means Lago accepted the event. It can take a short time before the event appears in the list and counts in usage. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
+        Lago processes events asynchronously. A 200 response means Lago accepted the event. Usage totals can update after the response. A matching billable metric and contract pricing determine whether an event contributes to a charge. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
 
         Requires the product catalog to be enabled and `event` write permission on the API key.
       operationId: createEvent
@@ -6498,7 +6496,7 @@ paths:
       description: |-
         Sends several usage events in one request, 100 at most by default. Lago checks every event first. When one is invalid, the request returns 422, with the errors of each failing event under its position in the list. Give each event a unique `transaction_id` so that Lago can detect duplicates. The `external_subscription_id` field is not supported and returns 422.
 
-        Lago processes events asynchronously. A 200 response means Lago accepted the event. It can take a short time before the event appears in the list and counts in usage. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
+        Lago processes events asynchronously. A 200 response means Lago accepted the event. Usage totals can update after the response. A matching billable metric and contract pricing determine whether an event contributes to a charge. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
 
         Requires the product catalog to be enabled and `event` write permission on the API key.
       operationId: createEventsBatch
@@ -7357,7 +7355,7 @@ paths:
         - api_logs
       summary: List API logs
       description: |-
-        Lists the write requests (`POST`, `PUT`, `PATCH` and `DELETE`) made to the Lago API with the organization's API keys, newest first by `logged_at`, then by `request_id`. `GET` requests are not logged. Use `after` or `before` to navigate. The `page` and `per_page` parameters are rejected. Only entries within the organization's log retention period, 30 days by default, are returned.
+        Lists recorded API write requests for the organization, newest first by `logged_at`, then `request_id`. GET requests and usage event submissions (`POST /events` and `POST /events/batch`) are excluded. Use `after` or `before` to navigate. The organization’s log retention period defaults to 30 days.
 
         Requires a premium license. Self-hosted instances also need ClickHouse and Kafka configured for API logs. Otherwise the request returns 403.
 
@@ -7906,7 +7904,7 @@ paths:
         - features
       summary: List all features
       description: |-
-        Lists the features of the organization, newest first, without their privileges. Deleted features are not listed. Use `after` and `before` to navigate. The `page` and `per_page` parameters are rejected with 400.
+        Lists the features of the organization, newest first, without their privileges. Deleted features are not listed. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters are rejected with 400.
 
         Requires the product catalog to be enabled and `feature` read permission on the API key.
       operationId: findAllFeatures
@@ -9700,7 +9698,7 @@ paths:
 
         The contract must be `draft`, `pending` or `active` (403 `contract_not_live`), and a rate card of the contract must price the product and the product filter of the scope (404 `resource_not_found`). A contract has one alert per type and scope: a second one returns 422 `alert_already_exists`. Validation errors name the field of the request, such as `scope[0].product_filter_codes` or `thresholds[1].value`.
 
-        Requires a premium license, contract alerts to be enabled for the organization (403 `feature_unavailable` otherwise), the product catalog to be enabled and `alert` write permission on the API key.
+        Requires a premium license, the product catalog to be enabled, and `alert` write permission on the API key.
       operationId: createContractAlert
       requestBody:
         required: true
@@ -10772,7 +10770,7 @@ components:
     limit:
       name: limit
       in: query
-      description: Maximum number of records on the page, from 1 to 100. Defaults to 20. Another value returns 400 `invalid_pagination_limit`.
+      description: Maximum number of records to return on one page. Supply an integer from 1 to 100. If omitted, Lago returns up to 20 records. A value outside this range returns 400 with `invalid_pagination_limit`.
       required: false
       schema:
         type: integer
@@ -10799,7 +10797,7 @@ components:
     include_total_count:
       name: include_total_count
       in: query
-      description: When `true`, adds `meta.total_count`, the number of records that match the filters. Only allowed on the first page, without `after` or `before`. The count is exact up to 10,000 records. Above that, or when counting takes too long, Lago returns an estimate and sets `meta.total_count_estimated` to `true`.
+      description: Set to `true` on the first page to include `meta.total_count` for the current filters. Omit both cursors. Above 10,000 matches or if counting times out, Lago sets `meta.total_count_estimated` to `true`. For lists stored in ClickHouse, a capped count of 10,001 means at least 10,001 records match.
       required: false
       schema:
         type: boolean
@@ -10808,7 +10806,7 @@ components:
     created_at_from:
       name: created_at_from
       in: query
-      description: Return records created at or after this ISO 8601 date or timestamp. A date alone means midnight UTC. An invalid value returns 422 `invalid_date`.
+      description: Return records created at or after this ISO 8601 date or timestamp. A date alone means midnight UTC. An invalid value returns 422 with `invalid_date` in the error detail for this parameter.
       required: false
       schema:
         type: string
@@ -10816,7 +10814,7 @@ components:
     created_at_to:
       name: created_at_to
       in: query
-      description: Return records created at or before this ISO 8601 date or timestamp. A date alone includes that whole UTC day. An invalid value returns 422 `invalid_date`.
+      description: Return records created at or before this ISO 8601 date or timestamp. A date alone includes that whole UTC day. An invalid value returns 422 with `invalid_date` in the error detail for this parameter.
       required: false
       schema:
         type: string
@@ -10990,7 +10988,7 @@ components:
         total_count:
           type: integer
           minimum: 0
-          description: Number of records that match the filters. Present only when the request sends `include_total_count=true`. Exact up to 10,000 records, an estimate above that.
+          description: Number of records matching the filters. Request it with `include_total_count=true` on the first page. When the result exceeds 10,000 records or the count times out, check `total_count_estimated` before using this number as an exact total.
           example: 42
         total_count_estimated:
           type: boolean
@@ -11022,11 +11020,11 @@ components:
         code:
           type: string
           pattern: ^[a-z][a-z0-9_]*$
-          description: Snake case code of the failure, such as `validation_errors`, `resource_not_found` or `invalid_pagination_limit`. Use it, not the message of the status, to handle the error.
+          description: Code for the error response. For field validation errors, this is `validation_errors`. Read `details[].code` for the reason each field failed.
           example: validation_errors
         details:
           type: array
-          description: One entry per problem found, in the order Lago found them. Empty when the failure concerns no field.
+          description: One entry per reported problem. For example, a 404 identifies the missing resource in `details[0].meta.resource` and sets its field to `base`. Some errors, including an unauthorized request, return an empty array.
           items:
             type: object
             required:
@@ -11101,7 +11099,7 @@ components:
                     example: stripe_eu
                   provider_error_code:
                     type: string
-                    description: Error code returned by the provider, when it gives one.
+                    description: Provider error code, when available in a supported format.
                     example: resource_missing
     TaxBaseInput:
       type: object
@@ -12170,7 +12168,7 @@ components:
           pattern: ^-?[0-9]+(\.[0-9]+)?$
     RatePropertiesInput:
       type: object
-      description: Price settings of the rate, read according to `rate_model`. `standard` needs `amount`. `package` needs `amount`, `package_size` and `free_units`. `percentage` needs `rate` and accepts the other percentage fields. `graduated`, `volume` and `graduated_percentage` need their matching list of tiers. `custom` and `dynamic` need no field. Each tier list gives upper bounds only, and Lago derives the lower bounds.
+      description: Price settings of the rate, read according to `rate_model`. `standard` needs `amount`. `package` needs `amount`, `package_size` and `free_units`. `percentage` needs `rate` and accepts the other percentage fields. `graduated`, `volume` and `graduated_percentage` need their matching list of tiers. `custom` and `dynamic` need no field. Each tier list gives upper bounds only, and Lago derives the lower bounds. Sending `pricing_group_keys` on a rate returns 422 with `not_allowed_on_rate` on that field.
       not:
         required:
           - pricing_group_keys
@@ -12312,7 +12310,7 @@ components:
             - billing_interval_unit
           properties:
             effective_from:
-              description: Date or time the rate starts. The first rate of a card that no contract bills yet can start in the past, back to January 1, 1970, and starts on that date when the value is omitted, `null` or empty. Any other rate starts today or later in the organization's timezone and after the rate in effect. Two rates of a card cannot start at the same time. Lago moves the start of a rate on an `arrears` card to the beginning of its day.
+              description: Date or timestamp when the rate starts. For the first rate, if no non-canceled contract uses the card directly or through its plan, the earliest start is January 1, 1970 UTC. Omitting the value or sending null or an empty string sets it to that date. Otherwise, supply a start of today or later in the organization’s timezone, after any active rate. Each start must be unique on the card. For arrears billing, Lago uses the start of the day.
               example: '2025-01-01'
               anyOf:
                 - type: string
@@ -12397,7 +12395,7 @@ components:
           example: eu
         rates:
           type: array
-          description: Rates to create with the card, in array order. The first rate can start in the past, and starts on January 1, 1970 when it has no `effective_from`. Each later rate starts today or later, after the previous one. If any rate is invalid, Lago creates neither the card nor its rates.
+          description: Rates to create with the card, in array order. The first can start as early as January 1, 1970 UTC. Omitting its start date uses that date. Each additional rate needs a unique start of today or later, after any rate already in effect. Future rates can be supplied out of date order. If any rate fails, Lago rolls back the card and all its rates.
           items:
             $ref: '#/components/schemas/RateCardRateCreateFields'
     RateCardCreateInput:
@@ -12519,7 +12517,7 @@ components:
           $ref: '#/components/schemas/RateCardRateObject'
     RateCardRateUpdateInput:
       type: object
-      description: Fields to change on the rate, wrapped in the `rate` key. Omitted fields keep their value. A `pending` rate accepts every field. An `active` rate accepts only `code`, `rate_properties` and `applied_pricing_unit_conversion_rate`.
+      description: Send the rate fields you want to change. You can edit pricing and dates on a pending rate. For an active rate, only `code`, `rate_properties`, and `applied_pricing_unit_conversion_rate` are editable, and only if no non-canceled contract uses the card directly or through its plan. A rate code is fixed once its card is attached to any plan or contract. Terminated rates are read-only.
       required:
         - rate
       properties:
@@ -13691,7 +13689,7 @@ components:
           format: uuid
         external_id:
           type: string
-          description: ID of the contract in your system, used to address it in the API. Several contracts can share it over time, but only one can be draft, pending or active at a time. Send `contract_code` to pick one of them.
+          description: ID you assign to the contract in your system. If several records share this ID, include `contract_code` to retrieve a specific contract.
           example: contract_123
         code:
           type:
@@ -13960,7 +13958,7 @@ components:
               example: Annual agreement
             status:
               type: string
-              description: 'Accepted only when it equals the current status, so that a contract read from the API can be sent back as is. Any other value, `null` included, returns 422 `value_is_invalid`: a status changes only by publishing or deleting the contract. Requires Lago v1.58.0 or later: earlier versions ignore it.'
+              description: Omit this field or send the current status. Sending a different status or null returns 422 with `value_is_invalid` on `status`. Publish a draft to start billing it. Lago activates a pending contract when its start time arrives. Versions before v1.58.0 ignore this field.
               example: draft
               enum:
                 - draft
@@ -15672,7 +15670,7 @@ components:
           example: customer_123
         lago_invoice_ids:
           type: array
-          description: Lago IDs of the customer's overdue invoices to collect together. Lago ignores IDs that match no invoice of the customer, and returns a 404 error when none match. The invoices must be ready for payment processing and share one currency and one billing entity, otherwise the request returns a 422 error.
+          description: Lago IDs of the customer's overdue invoices to collect together. Lago ignores IDs that do not match one of this customer’s non-deleted invoices, and returns a 404 error when none match. The invoices must be ready for payment processing and share one currency and one billing entity, otherwise the request returns a 422 error.
           items:
             type: string
             description: Lago ID of an overdue invoice of the customer.
@@ -17735,20 +17733,20 @@ components:
       properties:
         transaction_id:
           type: string
-          description: Unique ID of the event in your system, up to 1,000 characters. Lago uses it with the contract to detect duplicates, so a retried request does not count the same usage twice.
+          description: ID you assign to this usage event, up to 1,000 characters. Use a distinct ID for each event on a contract. Reuse that ID if you retry the same event.
           example: txn_20250301_0001
           minLength: 1
           maxLength: 1000
         code:
           type: string
-          description: Code of the billable metric that measures this event. Events whose code matches no billable metric are not billed, and Lago reports them in the `events.errors` webhook.
+          description: Code of the billable metric that measures the event. An accepted event contributes to billing only if it matches a metric and the contract prices that usage.
           example: compute
           minLength: 1
         external_contract_id:
           type:
             - string
             - 'null'
-          description: External ID of the contract the usage belongs to. Lago bills the event on this contract.
+          description: ID you assigned to the contract whose usage you want to record. Use the same `external_id` you supplied when creating the contract.
           example: contract_123
         timestamp:
           type:
@@ -17910,7 +17908,7 @@ components:
           example: pm_1N2b3c4d5e6f7g8h
         details:
           type: object
-          description: Details stored for the payment method. A key is present only when the payment provider sent it. Cards saved through Stripe have every key, cards saved through Moneyhash every key but `type`, and Stripe payment methods that are not cards only `type`. Other payment methods, and those saved before Lago kept details, have an empty object.
+          description: Details available from the payment provider. For example, a card can include its brand, last four digits, and expiration date. A non-card method can contain only its type. Missing values are omitted. An empty object means Lago has no details to return.
           properties:
             type:
               type: string
@@ -18122,7 +18120,7 @@ components:
           example: /api/v2/customers
         request_body:
           type: object
-          description: Parameters of the request. Secret values are replaced with `[FILTERED]`. When the logged request and response exceed 1 MB together, the body is replaced with `truncated` and `original_bytesize`. Values nested inside objects or arrays stay JSON-encoded strings.
+          description: Recorded request parameters. Masked fields contain `[FILTERED]`. Lago first removes the response body if the log entry exceeds 1,000,000 bytes. If the entry is still too large, it also replaces this field with the same `truncated` and `original_bytesize` marker.
           additionalProperties: true
           example:
             customer:
@@ -18130,7 +18128,7 @@ components:
               name: Acme Corp
         request_response:
           type: object
-          description: Body of the response Lago returned. Secret values are replaced with `[FILTERED]`. When the logged request and response exceed 1 MB together, the body is replaced with `truncated` and `original_bytesize`. Values nested inside objects or arrays stay JSON-encoded strings.
+          description: Recorded response body. Masked fields contain `[FILTERED]`. If the complete log entry exceeds 1,000,000 bytes, Lago replaces the response body with a marker. Its `truncated` value is the string `"true"`, and `original_bytesize` is the size of the original log entry in bytes, sent as a string.
           additionalProperties: true
           example:
             customer:
@@ -18142,7 +18140,7 @@ components:
           example: v2
         logged_at:
           type: string
-          description: When Lago received the request, in UTC.
+          description: When Lago recorded the request and its response, in UTC.
           example: '2025-03-01T10:15:30.123456Z'
           format: date-time
         created_at:

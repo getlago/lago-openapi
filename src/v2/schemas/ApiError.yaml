@@ -8,12 +8,15 @@ properties:
     type: string
     pattern: ^[a-z][a-z0-9_]*$
     description: >-
-      Snake case code of the failure, such as `validation_errors`, `resource_not_found` or
-      `invalid_pagination_limit`. Use it, not the message of the status, to handle the error.
+      Code for the error response. For field validation errors, this is `validation_errors`. Read
+      `details[].code` for the reason each field failed.
     example: validation_errors
   details:
     type: array
-    description: One entry per problem found, in the order Lago found them. Empty when the failure concerns no field.
+    description: >-
+      One entry per reported problem. For example, a 404 identifies the missing resource in
+      `details[0].meta.resource` and sets its field to `base`. Some errors, including an
+      unauthorized request, return an empty array.
     items:
       type: object
       required:
@@ -93,5 +96,5 @@ properties:
               example: stripe_eu
             provider_error_code:
               type: string
-              description: Error code returned by the provider, when it gives one.
+              description: Provider error code, when available in a supported format.
               example: resource_missing

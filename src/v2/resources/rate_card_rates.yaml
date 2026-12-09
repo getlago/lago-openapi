@@ -39,7 +39,7 @@ post:
     - rate_card_rates
   summary: Create rate
   description: |-
-    Adds a rate to the card. The first rate of a card that no contract bills yet can start in the past, and starts on January 1, 1970 when `effective_from` is omitted. Any other rate starts today or later, after the rate in effect. Lago then replans the billing of the contracts that use the card, in the background, and sends the `rate_card_rate.created` webhook.
+    Adds a rate to the card. Only the first rate can start in the past, and only if no non-canceled contract uses the card directly or through its plan. For this first rate, omitting `effective_from` sets it to January 1, 1970 UTC. Otherwise supply a unique start date of today or later, after any active rate. You can insert a rate before a scheduled rate. Lago updates billing schedules in the background and sends the `rate_card_rate.created` webhook.
 
     Requires the product catalog to be enabled and `rate_card` write permission on the API key.
   operationId: createRateCardRate

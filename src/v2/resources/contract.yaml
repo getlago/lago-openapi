@@ -69,15 +69,13 @@ put:
     - contracts
   summary: Update contract
   description: |-
-    Updates the contract. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same.
+    Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-    The status of the contract decides what can change:
+    - For a draft or pending contract, you can change the name, plan, billing dates, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, and `invoice_custom_section`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+    - A terminated or canceled contract returns 422 with `contract_locked`.
 
-    - `draft` and `pending`: every field of the request. A new `plan_code` replaces all the applied rate cards and wallets of the contract, including those attached directly, with those of the new plan. A new `started_at` or `billing_anchor_date` moves the billing schedule of the rate cards. A `pending` contract whose new start is now or earlier becomes `active` at once.
-    - `active`: only `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice` and `invoice_custom_section`. Other fields are accepted only with their current value, otherwise the request returns 422 `contract_locked`.
-    - `terminated` and `canceled`: nothing. The request returns 422 `contract_locked`.
-
-    `external_id`, `code` and the customer cannot change. A status changes only by publishing or deleting the contract. Lago sends `contract.updated`.
+    The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
 
     Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: updateContract
@@ -113,15 +111,13 @@ patch:
     - contracts
   summary: Update contract
   description: |-
-    Updates the contract. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same.
+    Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-    The status of the contract decides what can change:
+    - For a draft or pending contract, you can change the name, plan, billing dates, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, and `invoice_custom_section`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+    - A terminated or canceled contract returns 422 with `contract_locked`.
 
-    - `draft` and `pending`: every field of the request. A new `plan_code` replaces all the applied rate cards and wallets of the contract, including those attached directly, with those of the new plan. A new `started_at` or `billing_anchor_date` moves the billing schedule of the rate cards. A `pending` contract whose new start is now or earlier becomes `active` at once.
-    - `active`: only `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice` and `invoice_custom_section`. Other fields are accepted only with their current value, otherwise the request returns 422 `contract_locked`.
-    - `terminated` and `canceled`: nothing. The request returns 422 `contract_locked`.
-
-    `external_id`, `code` and the customer cannot change. A status changes only by publishing or deleting the contract. Lago sends `contract.updated`.
+    The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
 
     Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: patchContract

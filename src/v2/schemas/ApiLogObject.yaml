@@ -48,9 +48,9 @@ properties:
   request_body:
     type: object
     description: >-
-      Parameters of the request. Secret values are replaced with `[FILTERED]`. When the logged
-      request and response exceed 1 MB together, the body is replaced with `truncated` and
-      `original_bytesize`. Values nested inside objects or arrays stay JSON-encoded strings.
+      Recorded request parameters. Masked fields contain `[FILTERED]`. Lago first removes the
+      response body if the log entry exceeds 1,000,000 bytes. If the entry is still too large, it
+      also replaces this field with the same `truncated` and `original_bytesize` marker.
     additionalProperties: true
     example:
       customer:
@@ -59,9 +59,10 @@ properties:
   request_response:
     type: object
     description: >-
-      Body of the response Lago returned. Secret values are replaced with `[FILTERED]`. When the
-      logged request and response exceed 1 MB together, the body is replaced with `truncated` and
-      `original_bytesize`. Values nested inside objects or arrays stay JSON-encoded strings.
+      Recorded response body. Masked fields contain `[FILTERED]`. If the complete log entry exceeds
+      1,000,000 bytes, Lago replaces the response body with a marker. Its `truncated` value is the
+      string `"true"`, and `original_bytesize` is the size of the original log entry in bytes, sent
+      as a string.
     additionalProperties: true
     example:
       customer:
@@ -73,7 +74,7 @@ properties:
     example: v2
   logged_at:
     type: string
-    description: When Lago received the request, in UTC.
+    description: When Lago recorded the request and its response, in UTC.
     example: 2025-03-01T10:15:30.123456Z
     format: date-time
   created_at:

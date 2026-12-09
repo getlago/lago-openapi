@@ -7,21 +7,25 @@ properties:
   transaction_id:
     type: string
     description: >-
-      Unique ID of the event in your system, up to 1,000 characters. Lago uses it with the contract
-      to detect duplicates, so a retried request does not count the same usage twice.
+      ID you assign to this usage event, up to 1,000 characters. Use a distinct ID for each event on
+      a contract. Reuse that ID if you retry the same event.
     example: txn_20250301_0001
     minLength: 1
     maxLength: 1000
   code:
     type: string
-    description: Code of the billable metric that measures this event. Events whose code matches no billable metric are not billed, and Lago reports them in the `events.errors` webhook.
+    description: >-
+      Code of the billable metric that measures the event. An accepted event contributes to billing
+      only if it matches a metric and the contract prices that usage.
     example: compute
     minLength: 1
   external_contract_id:
     type:
       - string
       - "null"
-    description: External ID of the contract the usage belongs to. Lago bills the event on this contract.
+    description: >-
+      ID you assigned to the contract whose usage you want to record. Use the same `external_id` you
+      supplied when creating the contract.
     example: contract_123
   timestamp:
     type:
