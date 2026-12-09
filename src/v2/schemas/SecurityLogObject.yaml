@@ -1,5 +1,5 @@
 type: object
-description: Recorded log entry.
+description: A security event with its time, actor and affected resources.
 required:
   - log_id
   - log_type
@@ -12,37 +12,57 @@ required:
 properties:
   log_id:
     type: string
-    description: Log identifier.
-    example: log_123
+    description: Unique ID of the security log entry. Use it to retrieve the entry.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
   log_type:
     type: string
-    description: Security log type.
-    example: user
+    description: >-
+      Category of the security event: `api_key`, `billing_entity`, `export`, `integration`,
+      `organization`, `role`, `user` or `webhook_endpoint`.
+    example: api_key
   log_event:
     type: string
-    description: Security event.
-    example: user.login
+    description: >-
+      Security event, written `<log_type>.<action>`, such as `api_key.rotated`,
+      `user.new_device_logged_in` or `webhook_endpoint.deleted`.
+    example: api_key.rotated
   user_email:
     type:
       - string
       - "null"
-    description: User email, if known.
+    description: Email of the organization member who made the action. Returns `null` when the action was made with an API key or by Lago.
     example: user@acme.example
   resources:
     type: object
-    description: Resources associated with the event.
+    description: >-
+      Details of the affected resources. The keys depend on `log_event`. For example, an API key
+      event gives its name, the last four characters of its value and its permissions.
     additionalProperties: true
+    example:
+      name: Production key
+      value_ending: a1b2
+      permissions:
+        - customer:read
+        - customer:write
   device_info:
     type: object
-    description: Device information associated with the event.
+    description: >-
+      Device that made the request, parsed from its user agent: `user_agent`, `ip_address`,
+      `browser`, `os` and `device_type`. Empty when the request had no user agent.
     additionalProperties: true
+    example:
+      user_agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
+      ip_address: 203.0.113.10
+      browser: Chrome 131.0
+      os: Mac
+      device_type: desktop
   logged_at:
     type: string
-    description: Time the event was logged.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When the security event happened, in UTC.
+    example: 2025-03-01T10:15:30.123456Z
     format: date-time
   created_at:
     type: string
-    description: Time the log record was created.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When Lago stored the log entry, in UTC. It can be slightly later than `logged_at`.
+    example: 2025-03-01T10:15:31.654321Z
     format: date-time

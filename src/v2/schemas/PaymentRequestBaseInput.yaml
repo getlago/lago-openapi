@@ -3,14 +3,20 @@ minProperties: 1
 properties:
   external_customer_id:
     type: string
-    description: External customer identifier.
+    description: >-
+      ID in your system of the customer to ask for payment, its `external_id`. An unknown customer
+      returns a 404 error.
     example: customer_123
   lago_invoice_ids:
     type: array
-    description: Customer invoices to include.
+    description: >-
+      Lago IDs of the customer's overdue invoices to collect together. Lago ignores IDs that do not
+      match one of this customer’s non-deleted invoices, and returns a 404 error when none match.
+      The invoices must be ready for payment processing and share one currency and one billing
+      entity, otherwise the request returns a 422 error.
     items:
       type: string
-      description: Invoice identifier.
+      description: Lago ID of an overdue invoice of the customer.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
     minItems: 1
@@ -18,7 +24,7 @@ properties:
     type:
       - string
       - "null"
-    description: Recipient email. Defaults to the customer email.
+    description: Email address to send the payment request to. Defaults to the customer's `email`.
     example: billing@acme.example
     format: email
   payment_method:

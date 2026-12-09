@@ -2,13 +2,10 @@ get:
   tags:
     - payments
   summary: List payments
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the payments of the organization, newest first by creation time: provider, manual and x402 payments, on invoices and on payment requests. A manual payment is dated by its `paid_at`. Payments of invoices in the `generating`, `open`, `closed` or `deleted` status are left out. Use `after` or `before` to page through results. The endpoint rejects `page` and `per_page`.
 
-    Lists organization payments, including manual and provider payments and payments attached to a payment request.
-
-    Requires the product catalog to be enabled and payment read permission on the API key.
+    Requires the product catalog to be enabled and `payment` read permission on the API key.
   operationId: findAllPayments
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -20,24 +17,29 @@ get:
     - name: invoice_id
       in: query
       required: false
-      description: Includes payments made through a payment request that covers this
-        invoice.
+      description: >-
+        Return the payments of the invoice with this Lago ID: payments made on it directly and
+        payments of a payment request that includes it. A value that is not a UUID returns a 422
+        error.
       schema:
         type: string
-        description: Invoice identifier.
+        description: >-
+          Return the payments of the invoice with this Lago ID: payments made on it directly and
+          payments of a payment request that includes it. A value that is not a UUID returns a 422
+          error.
         example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         format: uuid
     - name: external_customer_id
       in: query
       required: false
-      description: External customer id.
+      description: Return the payments of the customer with this `external_id`, its ID in your system.
       schema:
         type: string
-        description: External customer identifier.
+        description: Return the payments of the customer with this `external_id`, its ID in your system.
         example: customer_123
   responses:
     "200":
-      description: Successful response
+      description: Page of payments
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -57,23 +59,23 @@ post:
   tags:
     - payments
   summary: Create payment
-  description: >-
-    Records a manual payment against an existing invoice. A reference and
-    positive integer amount are required. Premium access and invoice eligibility
-    are checked, except for supported advance-fee payments.
+  description: |-
+    Records a payment received outside Lago, such as a bank transfer, on an invoice. Lago adds the amount to the invoice's paid amount. Once payments and credit notes cover the invoice total, the invoice `payment_status` becomes `succeeded` and Lago sends the `invoice.payment_status_updated` webhook. When the organization issues payment receipts, Lago creates one in the background.
 
-    Requires the product catalog to be enabled and payment write permission on the API key.
+    The invoice must be `finalized` or `open`, and the organization needs a premium license: otherwise the request returns a 403 error. An `advance_fees` invoice skips these two checks, unless it was regenerated from a voided invoice. The amount cannot exceed the amount still due on the invoice, and an invoice of type `credit` must be paid in full in one payment.
+
+    Requires the product catalog to be enabled and `payment` write permission on the API key.
   operationId: createPayment
   requestBody:
     required: true
-    description: Request payload
+    description: Payment creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/PaymentCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Payment
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

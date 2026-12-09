@@ -1,0 +1,24 @@
+allOf:
+  - $ref: ./RateCardRateBaseInput.yaml
+  - type: object
+    required:
+      - code
+      - rate_model
+      - billing_interval_unit
+    properties:
+      effective_from:
+        description: >-
+          Date or timestamp when the rate starts. For the first rate, if no non-canceled contract
+          uses the card directly or through its plan, the earliest start is January 1, 1970 UTC.
+          Omitting the value or sending null or an empty string sets it to that date. Otherwise,
+          supply a start of today or later in the organization’s timezone, after any active rate.
+          Each start must be unique on the card. For arrears billing, Lago uses the start of the
+          day.
+        example: "2025-01-01"
+        anyOf:
+          - type: string
+            format: date
+          - type: string
+            format: date-time
+          - type: "null"
+          - const: ""

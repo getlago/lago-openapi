@@ -1,5 +1,5 @@
 type: object
-description: Wallet alert threshold configuration.
+description: Threshold of a wallet balance alert.
 required:
   - value
 properties:
@@ -7,30 +7,37 @@ properties:
     type:
       - string
       - "null"
-    description: Threshold code. Required and unique when resolved notifications are
-      enabled.
+    description: >-
+      Code that names the threshold. Required for a threshold that notifies on `resolved`, and then
+      unique within the alert.
     example: warning
   value:
     type:
       - integer
       - string
-    description: Threshold in whole cents, as an integer or a decimal string with no
-      fractional cents.
-    example: "100.0"
+    description: >-
+      Balance at which the threshold is crossed, in whole cents of the wallet currency. Accepts an
+      integer or a decimal string without fractional cents. One-time thresholds cannot share a value,
+      and a recurring value must be above 0.
+    example: "10000"
     pattern: ^-?[0-9]+(\.0+)?$
   recurring:
     type: boolean
-    description: Whether this value is a recurring interval. At most one recurring
-      threshold is allowed.
+    description: >-
+      Whether the threshold repeats every `value` cents below the lowest one-time threshold, or below
+      0 when there is none. An alert has at most one recurring threshold.
     example: false
     default: false
   notify_on:
     type: array
-    description: Notification events. Must include triggered. Resolved is supported
-      only for a non-recurring threshold with a code.
+    description: >-
+      Events that notify for this threshold. Must include `triggered`. `resolved` is accepted only on
+      a threshold that is not recurring and has a `code`. Defaults to `triggered` only.
     items:
       type: string
-      description: Notification event.
+      description: >-
+        Notification event. `triggered` notifies when the balance falls to or below the value, and
+        `resolved` when it rises above it again.
       example: triggered
       enum:
         - triggered

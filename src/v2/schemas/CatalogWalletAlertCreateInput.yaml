@@ -1,11 +1,11 @@
 type: object
-description: Request payload.
+description: Request body to add a balance alert to a wallet.
 required:
   - alert
 properties:
   alert:
     type: object
-    description: Resource attributes.
+    description: Settings of the alert.
     required:
       - code
       - alert_type
@@ -13,26 +13,34 @@ properties:
     properties:
       code:
         type: string
-        description: Unique alert code within the wallet.
+        description: >-
+          Code of the alert, unique within the wallet. It identifies the alert in API paths and
+          cannot change later. Letters, digits, `_`, `-` and `.` are allowed, and a code made only of
+          dots is refused.
         example: low_balance
         pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
       name:
         type:
           - string
           - "null"
-        description: Alert name.
+        description: Name of the alert.
         example: Low balance
       alert_type:
         type: string
-        description: Wallet balance to monitor. At most one alert of each type is allowed.
+        description: >-
+          Balance to watch. `balance` watches `balance_cents` and `ongoing_balance` watches
+          `ongoing_balance_cents`. A wallet holds at most one alert of each type, and the type cannot
+          change later.
         example: balance
         enum:
           - balance
           - ongoing_balance
       thresholds:
         type: array
-        description: Complete threshold list, in whole cents. balance alerts cannot have
-          negative threshold lines. Ongoing balance thresholds can be negative.
+        description: >-
+          Thresholds of the alert, from 1 to 20, with values in whole cents of the wallet currency. A
+          `balance` alert cannot have a threshold below 0, including the first step of a recurring
+          threshold. An `ongoing_balance` alert accepts negative values.
         items:
           $ref: ./CatalogWalletAlertThresholdInput.yaml
         minItems: 1

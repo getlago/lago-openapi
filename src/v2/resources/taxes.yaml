@@ -3,12 +3,9 @@ get:
     - taxes
   summary: List all taxes
   description: |-
-    Lists the organization's taxes, excluding deleted taxes.
-    Requires the product catalog to be enabled and tax read permission on the API key.
-    Results are ordered by creation time, newest first, with the tax identifier as a tiebreaker.
-    Use after or before to navigate. The page and per_page parameters return 400.
-    Relationships and assignment counts are not returned. Taxes have no supported expansions; a nonempty expands[] returns 400.
-    Invalid date filters return 422.
+    Lists the taxes of the organization, newest first. Deleted taxes are not listed. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters are rejected with 400.
+
+    Requires the product catalog to be enabled and `tax` read permission on the API key.
   operationId: findAllTaxes
   parameters:
     - $ref: '../parameters/limit.yaml'
@@ -33,7 +30,7 @@ get:
                 name: VAT
                 code: standard_vat
                 rate: 20
-                description: Standard VAT
+                description: Standard VAT rate applied in France.
                 created_at: '2022-04-29T08:59:51.123456Z'
                 updated_at: '2022-04-29T09:30:00.123456Z'
                 deleted_at: null
@@ -53,11 +50,9 @@ post:
     - taxes
   summary: Create a tax
   description: |-
-    Creates a tax rate for the organization.
-    Requires the product catalog to be enabled and tax write permission on the API key.
-    Name, code and rate are required. A code already used by another tax of the organization, including a deleted one, returns 422.
-    The applied_to_organization parameter is ignored and is not returned. Creating a tax does not assign it to any resource.
-    Taxes have no supported expansions; a nonempty expands[] returns 400 before creation.
+    Creates a tax. It applies to nothing until a billing entity, customer, plan or rate card lists its code in `tax_codes`. A `code` already used by another tax that is not deleted returns 422. The `applied_to_organization` field of API v1 is ignored.
+
+    Requires the product catalog to be enabled and `tax` write permission on the API key.
   operationId: createTax
   requestBody:
     required: true
@@ -71,7 +66,7 @@ post:
             name: VAT
             code: standard_vat
             rate: 20
-            description: Standard VAT
+            description: Standard VAT rate applied in France.
   responses:
     '200':
       description: Tax created

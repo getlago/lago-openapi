@@ -3,30 +3,39 @@ minProperties: 1
 properties:
   code:
     type: string
-    description: Code unique within the applied rate card.
+    description: >-
+      Code of the phase, unique within the applied rate card. It identifies the phase in API paths.
+      Letters, digits, `_`, `-` and `.` are allowed, and a code made only of dots is refused.
     example: introductory
     pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
   position:
     type: integer
-    description: One-based sequence position.
+    description: >-
+      Place of the phase in the sequence, starting at 1. Phases run one after the other in position
+      order, and positions have no gaps.
     example: 1
     minimum: 1
   name:
     type:
       - string
       - "null"
-    description: Name of the phase.
-    example: Introductory period
+    description: Name of the phase. Current usage reports it as `rate_phase_name`.
+    example: Introductory offer
   billing_interval_cycle_count:
     type:
       - integer
       - "null"
-    description: Number of billing cycles. Only the final phase is indefinite,
-      represented by null.
-    example: 1
+    description: >-
+      Number of billing cycles the phase lasts, at the billing interval of its rate override or of
+      the rate. Every phase needs a count except the last one, which has `null` and lasts
+      indefinitely.
+    example: 3
     minimum: 1
   rate_override:
-    description: Pricing override. On update, null removes the existing override.
+    description: >-
+      Pricing that replaces the rate of the rate card during this phase. When `null` or omitted on
+      create, the phase uses the rate of the rate card. On update, an object replaces the current
+      override and `null` removes it.
     anyOf:
       - $ref: ./RateOverrideInput.yaml
       - type: "null"

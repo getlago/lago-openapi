@@ -1,5 +1,5 @@
 type: object
-description: Usage in one applied rate card billing window.
+description: Usage of one applied rate card in its current billing window.
 required:
   - rate_card_code
   - rate_card_name
@@ -25,52 +25,59 @@ required:
 properties:
   rate_card_code:
     type: string
-    description: Rate card code.
+    description: Code of the rate card applied to the contract.
     example: compute_usd
   rate_card_name:
     type: string
-    description: Rate card name.
+    description: Display name of the rate card applied to the contract.
     example: Compute USD
   product_code:
     type: string
-    description: Product code.
+    description: Code of the product that the rate card prices.
     example: api_requests
   product_name:
     type: string
-    description: Product name.
+    description: Display name of the product that the rate card prices.
     example: API requests
   product_category_code:
     type:
       - string
       - "null"
-    description: Category code.
+    description: Code of the category of the product. `null` when the product has no category.
     example: compute
   product_category_name:
     type:
       - string
       - "null"
-    description: Category name.
+    description: Display name of the category of the product. `null` when the product has no category.
     example: Compute
   product_filter_code:
     type:
       - string
       - "null"
-    description: Filter code.
+    description: >-
+      Code of the product filter that the rate card prices. `null` when the rate card prices the
+      product without a filter.
     example: eu
   product_filter_name:
     type:
       - string
       - "null"
-    description: Filter name.
+    description: >-
+      Display name of the product filter that the rate card prices. `null` when the rate card prices
+      the product without a filter.
     example: EU
   invoice_display_name:
     type: string
-    description: Name displayed on invoices.
-    example: API requests
+    description: >-
+      Name of this usage on invoices: the invoice display name of the product filter, or of the product
+      when the rate card has no filter. Falls back to their name when no invoice display name is set.
+    example: API requests (EU)
   product_type:
     type: string
-    description: Type of product. Metered products require a billable metric; fixed
-      products must not reference one.
+    description: >-
+      Type of the product: `fixed` for a quantity set on the applied rate card, `metered` for a usage
+      measured from events.
     example: metered
     enum:
       - metered
@@ -79,11 +86,12 @@ properties:
     type:
       - string
       - "null"
-    description: Billable metric code.
+    description: Code of the billable metric that measures the usage of the product. `null` for a fixed product.
     example: api_requests
   billing_timing:
     type: string
-    description: Billing timing.
+    description: >-
+      When the rate card bills a billing period: `advance` at its start, `arrears` at its end.
     example: arrears
     enum:
       - arrears
@@ -92,46 +100,51 @@ properties:
     type:
       - string
       - "null"
-    description: Rate phase code.
+    description: Code of the rate phase in effect for this billing window.
     example: default
   rate_phase_name:
     type:
       - string
       - "null"
-    description: Rate phase name.
-    example: Default
+    description: Name of the rate phase in effect for this billing window. `null` when the phase has no name.
+    example: Standard pricing
   rate_source:
     type: string
-    description: Source of the price used for this window.
+    description: >-
+      Origin of the price: `rate` for the rate of the rate card, `phase_override` for the rate override
+      of the rate phase in effect.
     example: rate
     enum:
       - rate
       - phase_override
   units:
     type: string
-    description: Quantity billed. Sent as a decimal string.
-    example: "1.5"
+    description: Quantity billed in the window, the sum of the units of its segments, sent as a decimal string.
+    example: "1200.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   events_count:
     type: integer
-    description: Number of matching events.
+    description: Number of usage events counted in the window. `0` for a fixed product.
     example: 42
   amount_cents:
     type: integer
-    description: Amount excluding tax, in cents.
+    description: Amount of the window before taxes, in cents, the sum of the amounts of its segments.
     example: 1000
   from_datetime:
     type: string
-    description: Start of the billing window.
-    example: 2022-04-29T08:59:51.123456Z
+    description: Start of the current billing window of the rate card, in UTC.
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   to_datetime:
     type: string
-    description: End of the billing window.
-    example: 2022-04-29T08:59:51.123456Z
+    description: End of the current billing window of the rate card, in UTC. It is the last microsecond of the window.
+    example: 2025-03-14T23:59:59.999999Z
     format: date-time
   segments:
     type: array
-    description: Pricing segments contributing to the totals for this billing window.
+    description: >-
+      Parts of the billing window, one for each rate in effect during it. A window has several segments
+      when the rate of the rate card changes during it. Each segment reports its own rate, units and
+      amount.
     items:
       $ref: ./RateCardUsageSegmentObject.yaml

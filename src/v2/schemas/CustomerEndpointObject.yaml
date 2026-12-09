@@ -6,19 +6,26 @@ allOf:
     properties:
       shipping_address:
         $ref: ./ShippingAddressObject.yaml
-        description: Shipping address of the customer.
+        description: Shipping address of the customer. A field is `null` when it is not set.
       metadata:
         type: array
-        description: Customer metadata. Included only with expands[]=metadata.
+        description: >-
+          Custom key and value pairs of the customer, oldest first. Request `expands[]=metadata` to
+          include them.
         items:
           $ref: ./CustomerMetadataObject.yaml
       taxes:
         type: array
-        description: Customer taxes. Included only with expands[]=taxes.
+        description: >-
+          Taxes assigned to the customer, oldest first. Lago applies them to fees that get no taxes
+          from their rate card, plan or wallet, in place of the taxes of the billing entity. Request
+          `expands[]=taxes` to include them.
         items:
           $ref: ./TaxObject.yaml
       integration_customers:
         type: array
-        description: Integration mappings. Included only with expands[]=integration_customers.
+        description: >-
+          Links between the customer and its records in accounting, tax and CRM integrations, oldest
+          first. Request `expands[]=integration_customers` to include them.
         items:
           $ref: ./IntegrationCustomerObject.yaml

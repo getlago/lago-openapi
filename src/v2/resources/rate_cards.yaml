@@ -2,12 +2,10 @@ get:
   tags:
     - rate_cards
   summary: List rate cards
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the rate cards of the organization, newest first. Deleted rate cards are not listed. A card must match every supplied filter. Within `product_id[]` or `product_filter_id[]`, any matching ID qualifies. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters are rejected with 400.
 
-
-    Requires the product catalog to be enabled and rate_card read permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` read permission on the API key.
   operationId: findAllRateCards
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -19,62 +17,66 @@ get:
     - name: search_term
       in: query
       required: false
-      description: Searches names and codes.
+      description: Returns rate cards whose name or code contains this text, ignoring case.
       schema:
         type: string
-        description: Text to search.
-        example: example
+        description: Returns rate cards whose name or code contains this text, ignoring case.
+        example: usd
     - name: product_id[]
       in: query
       required: false
-      description: Filter by matching resource identifiers.
+      description: Returns rate cards of any of these products. Repeat the parameter to pass several IDs.
       schema:
         type: array
-        description: Resource identifiers.
+        description: Returns rate cards of any of these products. Repeat the parameter to pass several IDs.
         items:
           type: string
-          description: Resource identifier.
+          description: Lago ID of a product.
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
           format: uuid
     - name: product_filter_id[]
       in: query
       required: false
-      description: Filter by matching resource identifiers.
+      description: Returns rate cards scoped to any of these product filters. Repeat the parameter to pass several IDs.
       schema:
         type: array
-        description: Resource identifiers.
+        description: Returns rate cards scoped to any of these product filters. Repeat the parameter to pass several IDs.
         items:
           type: string
-          description: Resource identifier.
+          description: Lago ID of a product filter.
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
           format: uuid
     - name: code
       in: query
       required: false
-      description: Code.
+      description: Returns the rate card with this exact code.
       schema:
         type: string
-        description: Exact code.
-        example: example_code
+        description: Returns the rate card with this exact code.
+        example: compute_usd
     - name: product_code
       in: query
       required: false
-      description: Product code.
+      description: Returns rate cards of the product with this code.
       schema:
         type: string
-        description: Exact code.
-        example: example_code
+        description: Returns rate cards of the product with this code.
+        example: api_requests
     - name: product_filter_code
       in: query
       required: false
-      description: Product filter code.
+      description: >-
+        Returns rate cards scoped to a product filter with this code, on any product. Add
+        `product_code` to target the filter of one product.
       schema:
         type: string
-        description: Exact code.
-        example: example_code
+        description: >-
+          Returns rate cards scoped to a product filter with this code, on any product. Add
+          `product_code` to target the filter of one product.
+        example: eu
   responses:
     "200":
-      description: Successful response
+      description: Page of rate cards
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -94,19 +96,21 @@ post:
   tags:
     - rate_cards
   summary: Create rate card
-  description: Requires the product catalog to be enabled and rate_card write
-    permission on the API key.
+  description: |-
+    Creates a rate card that prices a product, or the usage that one of its filters selects. Send `rates` to set its prices in the same request, or add them later with the rate endpoints. An unknown `product_code`, `product_filter_code` or tax code returns 404. Lago sends the `rate_card.created` webhook, without `rate_card_rate.created` webhooks for the rates sent here.
+
+    Requires the product catalog to be enabled and `rate_card` write permission on the API key.
   operationId: createRateCard
   requestBody:
     required: true
-    description: Request payload
+    description: Rate card creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RateCardCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

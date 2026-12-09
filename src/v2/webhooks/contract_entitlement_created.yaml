@@ -1,7 +1,7 @@
 post:
   operationId: contractEntitlementCreated
   summary: A feature entitlement has been added to a contract
-  description: Contract entitlement created
+  description: A feature entitlement starts to apply to a contract
   parameters:
     - $ref: "../parameters/webhook_signature.yaml"
     - $ref: "../parameters/webhook_signature_algorithm.yaml"
@@ -25,7 +25,7 @@ post:
             webhook_type:
               type: string
               description: |-
-                Type of the webhook event.
+                Event name identifying the change to this entitlement.
                 Sent once for each feature entitlement that a write makes apply to a contract. No webhook is sent when the write changes nothing.
                 Sent only to organizations with the product catalog and entitlement events enabled.
               enum:
@@ -33,14 +33,14 @@ post:
               example: contract_entitlement.created
             object_type:
               type: string
-              description: Type of the object sent in the webhook.
+              description: Name of the payload field containing the contract entitlement.
               enum:
                 - contract_entitlement
               example: contract_entitlement
             organization_id:
               type: string
               format: "uuid"
-              description: Unique identifier of the organization, created by Lago.
+              description: Lago ID of the organization that the event belongs to.
               example: "1a901a90-1a90-1a90-1a90-1a901a901a90"
             contract_entitlement:
               $ref: "../schemas/ContractEntitlementObject.yaml"

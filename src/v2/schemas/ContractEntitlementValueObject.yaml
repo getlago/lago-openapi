@@ -1,5 +1,5 @@
 type: object
-description: Effective value of a contract entitlement privilege.
+description: Value of a privilege of a feature entitlement, as it applies to a contract.
 required:
   - privilege_code
   - value
@@ -8,7 +8,7 @@ required:
 properties:
   privilege_code:
     type: string
-    description: Privilege code.
+    description: Code of the privilege, unique within its feature.
     example: seats
   value:
     type:
@@ -17,16 +17,19 @@ properties:
       - integer
       - boolean
       - "null"
-    description: Value cast to the privilege type.
-    example: 10
+    description: >-
+      Value in effect for the contract: the override of the contract when there is one, otherwise the
+      value of the plan. Its type follows the value type of the privilege, such as an integer for a
+      number of seats.
+    example: 20
   plan_value:
     type: *a1
-    description: Value inherited from the plan, or null when the plan has no value.
+    description: Value set by the plan of the contract. `null` when the plan sets no value for this privilege.
     example: 10
   source:
     type: string
-    description: Source of the effective value.
-    example: plan
+    description: Origin of `value`. `contract` when the contract overrides or adds the value, `plan` when it comes from the plan.
+    example: contract
     enum:
       - plan
       - contract

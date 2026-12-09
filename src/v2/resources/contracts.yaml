@@ -2,12 +2,12 @@ get:
   tags:
     - contracts
   summary: List contracts
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Returns the contracts of the organization, newest first by creation time. The list uses cursor pagination: send `meta.next_cursor` as `after`, or `meta.prev_cursor` as `before`, to get the next or previous page. The `page` and `per_page` parameters return a 400 error.
 
+    Without `status[]`, contracts of every status are returned. When several filters are sent, a contract must match all of them.
 
-    Requires the product catalog to be enabled and contract read permission on the API key.
+    Requires the product catalog to be enabled and `contract` read permission on the API key.
   operationId: findAllContracts
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -19,28 +19,38 @@ get:
     - name: search_term
       in: query
       required: false
-      description: Searches contract name, external ID and Lago ID; plan name and
-        code; and customer name, email and external ID. Ignored when external_id
-        is provided. Customer fields are not searched when external_customer_id
-        is provided.
+      description: >-
+        Returns contracts that contain this text, ignoring case, in their name or `external_id`, in the
+        name or code of their plan, or in the name, first name, last name, email or `external_id` of
+        their customer. A full Lago ID also matches the contract with that ID. Ignored when
+        `external_id` is sent. Customer fields are not searched when `external_customer_id` is sent.
       schema:
         type: string
-        description: Searches contract name, external ID and Lago ID; plan name and
-          code; and customer name, email and external ID. Ignored when
-          external_id is provided. Customer fields are not searched when
-          external_customer_id is provided.
-        example: example
+        description: >-
+          Returns contracts that contain this text, ignoring case, in their name or `external_id`, in the
+          name or code of their plan, or in the name, first name, last name, email or `external_id` of
+          their customer. A full Lago ID also matches the contract with that ID. Ignored when
+          `external_id` is sent. Customer fields are not searched when `external_customer_id` is sent.
+        example: annual
     - name: status[]
       in: query
       required: false
-      description: Statuses to include. Also accepts scalar status. Defaults to every status since Lago v1.58.0; earlier servers default to active.
+      description: >-
+        Statuses of the contracts to return. Repeat `status[]` to send several, or send a single
+        `status`. Unknown values are ignored, and a filter left with no known value returns no
+        contract. Without it, every status is returned since Lago v1.58.0. Earlier versions return
+        only `active` contracts.
       schema:
         type: array
-        description: Contract statuses.
+        description: >-
+          Statuses of the contracts to return. Repeat `status[]` to send several, or send a single
+          `status`. Unknown values are ignored, and a filter left with no known value returns no
+          contract. Without it, every status is returned since Lago v1.58.0. Earlier versions return
+          only `active` contracts.
         items:
           type: string
-          description: Lifecycle status.
-          example: pending
+          description: Status of the contracts to include, such as `active` or `terminated`.
+          example: active
           enum:
             - draft
             - pending
@@ -50,50 +60,64 @@ get:
     - name: plan_code
       in: query
       required: false
-      description: Plan code.
+      description: Returns the contracts created from the plan with this code. Exact match.
       schema:
         type: string
-        description: Exact identifier.
-        example: example
+        description: Returns the contracts created from the plan with this code. Exact match.
+        example: startup_plan
     - name: external_customer_id
       in: query
       required: false
-      description: External customer id.
+      description: Returns the contracts of the customer with this `external_id`. Exact match.
       schema:
         type: string
-        description: Exact identifier.
-        example: example
+        description: Returns the contracts of the customer with this `external_id`. Exact match.
+        example: customer_123
     - name: external_id
       in: query
       required: false
-      description: External id.
+      description: >-
+        Returns the contracts with this `external_id`, including canceled and terminated ones. Exact
+        match.
       schema:
         type: string
-        description: Exact identifier.
-        example: example
+        description: >-
+          Returns the contracts with this `external_id`, including canceled and terminated ones. Exact
+          match.
+        example: contract_123
     - name: has_rate_overrides
       in: query
       required: false
-      description: Has rate overrides.
+      description: >-
+        When `true`, returns the contracts where a rate phase of an applied rate card has a rate
+        override, including an override copied from the plan. When `false`, returns the other
+        contracts.
       schema:
         type: boolean
-        description: Whether the contract has a pricing override.
-        example: false
+        description: >-
+          When `true`, returns the contracts where a rate phase of an applied rate card has a rate
+          override, including an override copied from the plan. When `false`, returns the other
+          contracts.
+        example: true
     - name: billing_entity_ids[]
       in: query
       required: false
-      description: Billing entity ids[].
+      description: >-
+        Returns the contracts billed by any of these billing entities, given by Lago ID. A contract
+        without a billing entity of its own is billed by the billing entity of its customer.
       schema:
         type: array
-        description: Billing entities.
+        description: >-
+          Returns the contracts billed by any of these billing entities, given by Lago ID. A contract
+          without a billing entity of its own is billed by the billing entity of its customer.
         items:
           type: string
-          description: Billing entity identifier.
+          description: Lago ID of a billing entity.
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
           format: uuid
   responses:
     "200":
-      description: Successful response
+      description: Page of contracts
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -113,31 +137,27 @@ post:
   tags:
     - contracts
   summary: Create contract
-  description: >-
-    Creates a contract for an existing customer. The plan is optional. One
-    draft, pending or active contract may use an external_id at a time. A plan
-    supplies the initial applied rate cards.
+  description: |-
+    Creates a contract for an existing customer. With `plan_code`, Lago copies the rate cards of the plan onto the contract, with their units and rate phases. Without a plan, price the contract by attaching rate cards with `POST /contracts/{contract_external_id}/applied_rate_cards`.
 
-    A nonblank code is required. It is immutable and must be unique for the
-    external_id within the organization, including canceled and terminated
-    contracts. Reusing the code returns 422 value_already_exist on code.
+    The start date sets the status: `active` when the start has arrived, `pending` when it is in the future. Lago activates a pending contract when its start arrives. A start in the past bills the periods elapsed since then. Send `status` as `draft` to prepare the contract without billing it, whatever its start: a draft keeps its rate cards, phases and settings editable until you publish it with `POST /contracts/{external_id}/publish`.
 
-    With status draft, the contract is prepared without billing, whatever its
-    start date: its rate cards and overrides can be edited until it is
-    published with POST /contracts/{external_id}/publish.
+    Only one draft, pending or active contract can use an `external_id` at a time: a second one returns 422 `value_already_exists` on `external_id`. Reuse the `external_id` once its contract is canceled or terminated, with a new `code`. A `code` already used with this `external_id`, even by a canceled or terminated contract, returns 422 `value_already_exist` on `code`.
 
-    Requires the product catalog to be enabled and contract write permission on the API key.
+    Lago sends `contract.created`, then `contract.started` when the contract starts at creation.
+
+    Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: createContract
   requestBody:
     required: true
-    description: Request payload
+    description: Contract creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -1,5 +1,7 @@
 type: object
-description: Payment Method.
+description: >-
+  A payment method that a customer saved at its payment provider, such as a card, and that Lago can
+  charge.
 required:
   - lago_id
   - lago_customer_id
@@ -16,47 +18,59 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the payment method.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_customer_id:
     type: string
-    description: Customer identifier created by Lago.
+    description: Lago ID of the customer who owns the payment method.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_customer_id:
     type: string
-    description: Customer external identifier.
+    description: ID in your system of the customer who owns the payment method, its `external_id`.
     example: customer_123
   is_default:
     type: boolean
-    description: Is default.
-    example: false
+    description: >-
+      Whether Lago charges this payment method when a payment names no other method. A customer has
+      at most one default payment method.
+    example: true
   payment_provider_code:
     type:
       - string
       - "null"
-    description: Payment provider code.
-    example: stripe
+    description: >-
+      Code of the payment provider connection that the payment method belongs to. `null` when the
+      method is linked to no connection.
+    example: stripe_eu
   payment_provider_name:
     type:
       - string
       - "null"
-    description: Payment provider name.
-    example: Stripe
+    description: >-
+      Name of the payment provider connection in Lago. `null` when the method is linked to no
+      connection.
+    example: Stripe EU
   payment_provider_type:
     type:
       - string
       - "null"
-    description: Payment provider type.
+    description: >-
+      Payment provider that the payment method belongs to, such as `stripe` or `adyen`. `null` when
+      the method is linked to no connection.
     example: stripe
   provider_method_id:
     type: string
-    description: Provider method id.
-    example: example
+    description: >-
+      ID of the payment method at the payment provider, such as a Stripe payment method ID.
+    example: pm_1N2b3c4d5e6f7g8h
   details:
     type: object
-    description: Details stored for the payment method. A key is present only when the payment provider sent it. Cards saved through Stripe have every key, cards saved through Moneyhash every key but `type`, and Stripe payment methods that are not cards only `type`. Other payment methods, and those saved before Lago kept details, have an empty object.
+    description: >-
+      Details available from the payment provider. For example, a card can include its brand, last
+      four digits, and expiration date. A non-card method can contain only its type. Missing values
+      are omitted. An empty object means Lago has no details to return.
     properties:
       type:
         type: string
@@ -92,6 +106,8 @@ properties:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: >-
+      UTC deletion timestamp, with microsecond precision. `null` until the payment method is
+      deleted.
     example: null
     format: date-time

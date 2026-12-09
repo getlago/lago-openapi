@@ -2,30 +2,31 @@ parameters:
   - name: feature_code
     in: path
     required: true
-    description: Code of the parent feature.
+    description: Unique code of the feature that owns the privilege. An unknown code returns 404.
     schema:
       type: string
-      description: Code of the parent feature.
+      description: Unique code of the feature that owns the privilege. An unknown code returns 404.
       example: analytics
   - name: code
     in: path
     required: true
-    description: Feature Privilege code.
+    description: Code of the privilege to act on, unique within the feature. An unknown or deleted code returns 404.
     schema:
       type: string
-      description: Feature Privilege code.
-      example: example_code
+      description: Code of the privilege to act on, unique within the feature. An unknown or deleted code returns 404.
+      example: seats
 get:
   tags:
     - feature_privileges
   summary: Retrieve a privilege
-  description: Returns the requested record. Requires the product catalog to be
-    enabled and feature read or write permission on the API key, according to
-    the HTTP method.
+  description: |-
+    Retrieves a privilege of the feature by its code. A deleted privilege returns 404.
+
+    Requires the product catalog to be enabled and `feature` read permission on the API key.
   operationId: findFeaturePrivilege
   responses:
     "200":
-      description: Successful response
+      description: Feature privilege
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -45,21 +46,21 @@ put:
   tags:
     - feature_privileges
   summary: Update a privilege
-  description: Updates the name and select options. PUT and PATCH accept partial
-    updates. Existing select options cannot be removed. The code and value type
-    cannot be changed. Requires the product catalog to be enabled and feature
-    read or write permission on the API key, according to the HTTP method.
+  description: |-
+    Updates the fields sent and keeps the others. Only `name` and `select_options` can change. New `select_options` replace the list and must keep every current value, or the request returns 422. Lago sends the `feature.updated` webhook, and `plan.updated` for each plan that grants the feature, even when nothing changed.
+
+    Requires the product catalog to be enabled and `feature` write permission on the API key.
   operationId: updateFeaturePrivilege
   requestBody:
     required: true
-    description: Request payload
+    description: Feature privilege update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/FeaturePrivilegeUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Feature privilege
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -81,21 +82,21 @@ patch:
   tags:
     - feature_privileges
   summary: Update a privilege
-  description: Updates the name and select options. PUT and PATCH accept partial
-    updates. Existing select options cannot be removed. The code and value type
-    cannot be changed. Requires the product catalog to be enabled and feature
-    read or write permission on the API key, according to the HTTP method.
+  description: |-
+    Updates the fields sent and keeps the others. Only `name` and `select_options` can change. New `select_options` replace the list and must keep every current value, or the request returns 422. Lago sends the `feature.updated` webhook, and `plan.updated` for each plan that grants the feature, even when nothing changed.
+
+    Requires the product catalog to be enabled and `feature` write permission on the API key.
   operationId: patchFeaturePrivilege
   requestBody:
     required: true
-    description: Request payload
+    description: Feature privilege update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/FeaturePrivilegeUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Feature privilege
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -117,15 +118,15 @@ delete:
   tags:
     - feature_privileges
   summary: Delete a privilege
-  description: Soft-deletes the privilege and removes its entitlement values.
-    No `plan_entitlement.*` or `contract_entitlement.*` webhook is sent for the
-    entitlements it changes. Requires the product catalog to be enabled and feature read or write
-    permission on the API key, according to the HTTP method.
+  description: |-
+    Deletes the privilege and the values that plan and contract entitlements give it. Lago sends the `feature.updated` webhook, and `plan.updated` for each plan that grants the feature. No `plan_entitlement.*` or `contract_entitlement.*` webhook is sent for the entitlements it changes.
+
+    Requires the product catalog to be enabled and `feature` write permission on the API key.
   operationId: destroyFeaturePrivilege
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Feature privilege
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

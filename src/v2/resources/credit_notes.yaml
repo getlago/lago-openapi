@@ -2,15 +2,12 @@ get:
   tags:
     - credit_notes
   summary: List credit notes
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the finalized credit notes of the organization, newest first by creation time, including credit notes of subscription invoices. Draft credit notes, which belong to draft invoices, are left out. Use `after` or `before` to page through results. The endpoint rejects `page` and `per_page`.
 
-    Lists finalized credit notes of the organization, including credit notes for legacy invoices. This list does not support created_at_from or created_at_to.
+    Filters combine with AND. Unknown values of `credit_status`, `refund_status`, `reason` and `types[]` are ignored: when no known value is left, the filter does not apply. The list does not filter on `created_at_from` or `created_at_to`, and does not accept `expands[]`.
 
-    Requires the product catalog to be enabled and credit_note read permission on the API key.
-
-    Unknown values for credit_status, refund_status, reason and types[] are ignored rather than rejected. If no supported values remain for a filter, that filter is not applied.
+    Requires the product catalog to be enabled and `credit_note` read permission on the API key.
   operationId: findAllCreditNotes
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -20,50 +17,65 @@ get:
     - name: search_term
       in: query
       required: false
-      description: Search term.
+      description: >-
+        Text to search for. Returns credit notes whose number or Lago ID contains it, or whose
+        customer's name, first name, last name, external ID or email contains it. The match ignores
+        case.
       schema:
         type: string
-        description: Search term.
-        example: example
+        description: >-
+          Text to search for. Returns credit notes whose number or Lago ID contains it, or whose
+          customer's name, first name, last name, external ID or email contains it. The match
+          ignores case.
+        example: CN001
     - name: external_customer_id
       in: query
       required: false
-      description: External customer id.
+      description: Return credit notes of the customer with this `external_id`. The match is exact.
       schema:
         type: string
-        description: External customer id.
-        example: example
+        description: >-
+          Return credit notes of the customer with this `external_id`. The match is exact.
+        example: customer_123
     - name: currency
       in: query
       required: false
-      description: Currency as an ISO 4217 code.
+      description: >-
+        Return credit notes in this currency, as an uppercase three-letter ISO 4217 code. The match
+        is exact.
       schema:
         type: string
-        description: Currency as an ISO 4217 code.
-        example: example
+        description: >-
+          Return credit notes in this currency, as an uppercase three-letter ISO 4217 code. The
+          match is exact.
+        example: USD
     - name: invoice_number
       in: query
       required: false
-      description: Invoice number.
+      description: Return the credit notes of the invoice with this number. The match is exact.
       schema:
         type: string
-        description: Invoice number.
-        example: example
+        description: Return the credit notes of the invoice with this number. The match is exact.
+        example: INV-001-007
     - name: purchase_order_number
       in: query
       required: false
-      description: Purchase order number.
+      description: >-
+        Return credit notes of invoices with this purchase order number. The match is exact and
+        ignores case.
       schema:
         type: string
-        description: Purchase order number.
-        example: example
+        description: >-
+          Return credit notes of invoices with this purchase order number. The match is exact and
+          ignores case.
+        example: PO-123
     - name: credit_status
       in: query
       required: false
-      description: Credit status.
+      description: Return credit notes with this credit status. An unknown value is ignored.
       schema:
         type: string
-        description: Credit status.
+        description: Return credit notes with this credit status. An unknown value is ignored.
         example: available
         enum:
           - available
@@ -72,10 +84,10 @@ get:
     - name: refund_status
       in: query
       required: false
-      description: Refund status.
+      description: Return credit notes with this refund status. An unknown value is ignored.
       schema:
         type: string
-        description: Refund status.
+        description: Return credit notes with this refund status. An unknown value is ignored.
         example: pending
         enum:
           - pending
@@ -84,10 +96,10 @@ get:
     - name: reason
       in: query
       required: false
-      description: Reason.
+      description: Return credit notes issued for this reason. An unknown value is ignored.
       schema:
         type: string
-        description: Reason for issuing the credit note.
+        description: Return credit notes issued for this reason. An unknown value is ignored.
         example: duplicated_charge
         enum:
           - duplicated_charge
@@ -99,66 +111,96 @@ get:
     - name: self_billed
       in: query
       required: false
-      description: Self billed.
+      description: >-
+        `true` returns credit notes of self-billed invoices, issued for customers with the `partner`
+        account type. `false` returns the others.
       schema:
         type: boolean
-        description: Whether the invoice is self-billed.
+        description: >-
+          `true` returns credit notes of self-billed invoices, issued for customers with the
+          `partner` account type. `false` returns the others.
         example: false
     - name: issuing_date_from
       in: query
       required: false
-      description: Issuing date from.
+      description: >-
+        Return credit notes issued on or after this date, as `YYYY-MM-DD`. An invalid date returns
+        422.
       schema:
         type: string
-        description: Issuing date bound.
-        example: 2022-04-29
+        description: >-
+          Return credit notes issued on or after this date, as `YYYY-MM-DD`. An invalid date returns
+          422.
+        example: "2025-03-01"
         format: date
     - name: issuing_date_to
       in: query
       required: false
-      description: Issuing date to.
+      description: >-
+        Return credit notes issued on or before this date, as `YYYY-MM-DD`. An invalid date returns
+        422.
       schema:
         type: string
-        description: Issuing date bound.
-        example: 2022-04-29
+        description: >-
+          Return credit notes issued on or before this date, as `YYYY-MM-DD`. An invalid date
+          returns 422.
+        example: "2025-03-31"
         format: date
     - name: amount_from
       in: query
       required: false
-      description: Amount from.
+      description: >-
+        Return credit notes with a `total_amount_cents` greater than or equal to this amount, in
+        cents.
       schema:
         type: integer
-        description: Credit note amount bound, in cents.
-        example: 100
+        description: >-
+          Return credit notes with a `total_amount_cents` greater than or equal to this amount, in
+          cents.
+        example: 1000
     - name: amount_to
       in: query
       required: false
-      description: Amount to.
+      description: >-
+        Return credit notes with a `total_amount_cents` lower than or equal to this amount, in
+        cents.
       schema:
         type: integer
-        description: Credit note amount bound, in cents.
-        example: 100
+        description: >-
+          Return credit notes with a `total_amount_cents` lower than or equal to this amount, in
+          cents.
+        example: 50000
     - name: billing_entity_codes[]
       in: query
       required: false
-      description: Billing entity codes[].
+      description: >-
+        Return credit notes of invoices issued by the billing entities with these codes. An unknown
+        or archived code returns 404.
       schema:
         type: array
-        description: Billing entities.
+        description: >-
+          Return credit notes of invoices issued by the billing entities with these codes. An
+          unknown or archived code returns 404.
         items:
           type: string
-          description: Billing entity code.
+          description: Code of one billing entity.
           example: main
     - name: types[]
       in: query
       required: false
-      description: Types[].
+      description: >-
+        Return credit notes with a positive amount of at least one of these kinds: `credit` for
+        `credit_amount_cents`, `refund` for `refund_amount_cents`, `offset` for
+        `offset_amount_cents`. Unknown values are ignored.
       schema:
         type: array
-        description: Amount types to include.
+        description: >-
+          Return credit notes with a positive amount of at least one of these kinds: `credit` for
+          `credit_amount_cents`, `refund` for `refund_amount_cents`, `offset` for
+          `offset_amount_cents`. Unknown values are ignored.
         items:
           type: string
-          description: Credit note amount type.
+          description: One kind of amount to look for.
           example: credit
           enum:
             - credit
@@ -166,7 +208,7 @@ get:
             - offset
   responses:
     "200":
-      description: Successful response
+      description: Page of credit notes
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -188,23 +230,25 @@ post:
   tags:
     - credit_notes
   summary: Create credit note
-  description: >-
-    Requires a premium license and an eligible invoice. Credits are allocated
-    across credit, refund and offset amounts. Product and legacy invoice fees
-    can be credited.
+  description: |-
+    Creates a credit note that credits fees of an invoice, of the product catalog or of subscription billing. Lago computes the taxes of the credited items. Split the total into `credit_amount_cents`, `refund_amount_cents` and `offset_amount_cents`: their sum must match the credited items plus taxes, within 1 cent. Use the estimate endpoint first to get the amounts.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    Once the credit note is finalized, Lago sends the `credit_note.created` webhook, generates the PDF and emails it when the email settings of the billing entity include it. The refund starts with the payment provider when the invoice was paid through Stripe, GoCardless or Adyen. The offset reduces the amount due on the invoice. A credit note on a draft invoice stays a draft until the invoice is finalized, and cannot be retrieved until then.
+
+    Requires a premium license, otherwise Lago returns 403. An unknown invoice or fee returns 404. An invoice that cannot be credited returns 422 `invalid_type_or_status`, and amounts above what the invoice or a fee allows return 422.
+
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: createCreditNote
   requestBody:
     required: true
-    description: Request payload
+    description: Credit note to create
     content:
       application/json:
         schema:
           $ref: ../schemas/CreditNoteCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Credit note
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

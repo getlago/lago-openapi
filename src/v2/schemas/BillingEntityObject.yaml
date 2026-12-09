@@ -1,5 +1,7 @@
 type: object
-description: Billing Entity.
+description: >-
+  A company of the organization that issues invoices and other billing documents, with its address,
+  document numbering and the default billing settings of its customers.
 required:
   - code
   - name
@@ -37,94 +39,112 @@ required:
 properties:
   code:
     type: string
-    description: Code.
-    example: example
+    description: >-
+      Code of the billing entity, unique among active billing entities. Use it in the billing entity
+      paths and in the `billing_entity_code` of a customer.
+    example: piedpiper_fr
   name:
     type: string
-    description: Name.
-    example: example
+    description: >-
+      Name of the billing entity. Billing emails are sent under this name, and invoices show it when
+      `legal_name` is not set.
+    example: Pied Piper France
   default_currency:
     type: string
-    description: Default currency.
-    example: example
+    description: Default currency of the billing entity, as a three-letter ISO 4217 code.
+    example: EUR
   country:
     type:
       - string
       - "null"
-    description: Country.
-    example: example
+    description: >-
+      Country of the billing entity's address, as a two-letter ISO 3166-1 code in uppercase.
+      E-invoicing needs `FR` or `DE`, and EU tax management an EU country.
+    example: FR
   address_line1:
     type:
       - string
       - "null"
-    description: Address line1.
-    example: example
+    description: First line of the billing entity's address, shown on its invoices.
+    example: 10 rue de Rivoli
   address_line2:
     type:
       - string
       - "null"
-    description: Address line2.
-    example: example
+    description: Second line of the billing entity's address, shown on its invoices.
+    example: 3rd floor
   phone:
     type:
       - string
       - "null"
-    description: Phone.
-    example: example
+    description: Phone number of the billing entity, with its country calling code.
+    example: +33 1 98 76 54 32
   city:
     type:
       - string
       - "null"
-    description: City.
-    example: example
+    description: City of the billing entity's address, shown on its invoices.
+    example: Paris
   state:
     type:
       - string
       - "null"
-    description: State.
-    example: example
+    description: State, province or region of the billing entity's address, shown on its invoices.
+    example: Ile-de-France
   zipcode:
     type:
       - string
       - "null"
-    description: Zipcode.
-    example: example
+    description: Postal or ZIP code of the billing entity's address, shown on its invoices.
+    example: "75004"
   einvoicing:
     type: boolean
-    description: Einvoicing.
+    description: >-
+      Whether the billing entity issues electronic invoices in XML along with the PDF. Only
+      available for a billing entity in France (`FR`) or Germany (`DE`).
     example: false
   email:
     type:
       - string
       - "null"
-    description: Email.
-    example: billing@acme.example
+    description: >-
+      Email address of the billing entity, shown on its invoices and used as the reply-to address of
+      its billing emails. Lago sends no billing email to customers without it.
+    example: billing@piedpiper.example
   legal_name:
     type:
       - string
       - "null"
-    description: Legal name.
-    example: example
+    description: Registered legal name of the billing entity. Invoices show it in place of `name`.
+    example: Pied Piper France SAS
   legal_number:
     type:
       - string
       - "null"
-    description: Legal number.
-    example: example
+    description: Company registration number of the billing entity, shown on its invoices.
+    example: "987654321"
   timezone:
     type: string
-    description: Timezone.
-    example: example
+    description: >-
+      Timezone of the billing entity, as an IANA name. Customers without a timezone of their own use
+      it for their billing periods and invoice dates.
+    example: Europe/Paris
   email_settings:
     type: array
-    description: Enabled email notification types.
+    description: >-
+      Billing events for which Lago emails the document to the customer. Empty when Lago sends no
+      billing email automatically.
     items:
       type: string
-      description: Enabled email notification types.
+      description: >-
+        Billing event: `invoice.finalized`, `credit_note.created` or `payment_receipt.created`.
       example: invoice.finalized
   document_numbering:
     type: string
-    description: Document numbering scope.
+    description: >-
+      How Lago numbers invoices. `per_customer` uses one sequence per customer, such as
+      `PIE-1A90-001-001`. `per_billing_entity` uses one sequence for the billing entity, with the
+      year and month, such as `PIE-1A90-202503-001`.
     example: per_customer
     enum:
       - per_customer
@@ -133,43 +153,58 @@ properties:
     type:
       - string
       - "null"
-    description: Document number prefix.
-    example: example
+    description: >-
+      Prefix of the document numbers of the billing entity, 1 to 10 characters in uppercase. By
+      default, Lago builds it from the first letters of the name and the end of the Lago ID.
+    example: PIE-1A90
   tax_identification_number:
     type:
       - string
       - "null"
-    description: Tax identification number.
-    example: example
+    description: >-
+      Tax identification number of the billing entity, such as its EU VAT number, shown on its
+      invoices.
+    example: FR45987654321
   finalize_zero_amount_invoice:
     type: boolean
-    description: Finalize zero amount invoice.
-    example: false
+    description: >-
+      Whether Lago finalizes an invoice whose fees total zero, for customers whose own setting is
+      `inherit`. When `false`, Lago closes the invoice without finalizing it.
+    example: true
   invoice_footer:
     type:
       - string
       - "null"
-    description: Invoice footer.
-    example: Example
+    description: Text shown at the bottom of the billing entity's invoices.
+    example: Thank you for your business.
   invoice_grace_period:
     type: integer
-    description: Invoice grace period.
-    example: 1
+    description: >-
+      Number of days invoices stay in draft before Lago finalizes them, for customers without a
+      grace period of their own.
+    example: 3
   document_locale:
     type: string
-    description: Document locale.
-    example: example
+    description: >-
+      Language of the billing documents and emails, for customers without a language of their own,
+      such as `fr`.
+    example: fr
   eu_tax_management:
     type:
       - boolean
       - "null"
-    description: Eu tax management.
+    description: >-
+      Whether Lago assigns EU VAT taxes to the billing entity's customers, based on their country
+      and tax identification number. `null` for a billing entity that never set it.
     example: false
   periodic_invoice_issuing_date_anchor:
     type:
       - string
       - "null"
-    description: Date used to issue periodic invoices.
+    description: >-
+      Date a periodic invoice is issued on, before any adjustment, for customers without a setting
+      of their own: `current_period_end` for the last day of the billing period, or
+      `next_period_start` for the first day of the next one.
     example: current_period_end
     enum:
       - current_period_end
@@ -179,7 +214,10 @@ properties:
     type:
       - string
       - "null"
-    description: Adjustment applied to periodic invoice issuing dates.
+    description: >-
+      For customers without a setting of their own. `keep_anchor` keeps the anchor date as the issue
+      date. `align_with_finalization_date` moves the issue date to the end of the grace period, when
+      Lago finalizes the invoice.
     example: keep_anchor
     enum:
       - keep_anchor
@@ -187,19 +225,21 @@ properties:
       - null
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the billing entity.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   is_default:
     type: boolean
-    description: Whether this is the organization default billing entity.
-    example: false
+    description: >-
+      Whether this is the default billing entity of the organization: its oldest active billing
+      entity. A customer created without `billing_entity_code` belongs to it.
+    example: true
   logo_url:
     type:
       - string
       - "null"
-    description: Logo URL.
-    example: https://cdn.acme.example/logo.png
+    description: URL of the logo shown on the billing entity's invoices. `null` when no logo is set.
+    example: https://api.lago.example/logos/piedpiper.png
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
@@ -214,24 +254,33 @@ properties:
     type:
       - string
       - "null"
-    description: Archived at.
+    description: >-
+      UTC timestamp when the billing entity was archived, with microsecond precision. `null` for an
+      active billing entity.
     example: null
     format: date-time
   deleted_at:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: >-
+      UTC deletion timestamp, with microsecond precision. `null` until the billing entity is
+      deleted.
     example: null
     format: date-time
   taxes:
     type: array
-    description: Assigned taxes. Included only with expands[]=taxes.
+    description: >-
+      Taxes of the billing entity, oldest first. Lago applies them to fees of its customers that get
+      no taxes from their rate card, plan, wallet or customer. Request `expands[]=taxes` to include
+      them.
     items:
       $ref: ./TaxObject.yaml
   selected_invoice_custom_sections:
     type: array
-    description: Selected sections. Included only with
-      expands[]=selected_invoice_custom_sections.
+    description: >-
+      Invoice custom sections shown on the invoices of the billing entity's customers that have no
+      selection of their own, oldest first. Request `expands[]=selected_invoice_custom_sections` to
+      include them.
     items:
       $ref: ./InvoiceCustomSectionObject.yaml

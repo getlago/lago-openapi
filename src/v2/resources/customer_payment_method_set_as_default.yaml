@@ -2,34 +2,33 @@ parameters:
   - name: customer_external_id
     in: path
     required: true
-    description: Customer external identifier.
+    description: The customer's `external_id`, its ID in your system.
     schema:
       type: string
-      description: Customer external identifier.
-      example: external_123
+      description: The customer's `external_id`, its ID in your system.
+      example: customer_123
   - name: lago_id
     in: path
     required: true
-    description: Payment method identifier created by Lago.
+    description: Lago ID of the payment method. It must belong to the customer in the path.
     schema:
       type: string
-      description: Payment method identifier created by Lago.
+      description: Lago ID of the payment method. It must belong to the customer in the path.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 put:
   tags:
     - customers
   summary: Set the default customer payment method
-  description: >-
-    Sets this payment method as the customer default. No request body is
-    required.
+  description: |-
+    Makes this payment method the customer's default one and removes the default flag from the others. Lago charges the default payment method when a payment names no other method. Send the request without a body. A method that is already the default is returned unchanged. A single-use payment token returns a 422 `single_use_payment_method` error.
 
-    Requires the product catalog to be enabled and payment_method write permission on the API key.
+    Requires the product catalog to be enabled and `payment_method` write permission on the API key.
   operationId: setDefaultCustomerPaymentMethod
   x-lago-cli-action: set-default-payment-method
   responses:
     "200":
-      description: Successful response
+      description: Payment method
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

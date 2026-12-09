@@ -2,51 +2,57 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: Contract external id.
+    description: >-
+      `external_id` of the contract in your system. When several contracts share it, send
+      `contract_code` to pick one.
     schema:
       type: string
-      description: Contract external id.
-      example: external_123
+      description: >-
+        `external_id` of the contract in your system. When several contracts share it, send
+        `contract_code` to pick one.
+      example: contract_123
   - name: applied_rate_card_code
     in: path
     required: true
-    description: Code of the rate card applied to the parent, returned as
-      rate_card_code on the applied rate card.
+    description: >-
+      Code of the rate card applied to the contract, as returned in `rate_card_code`. It identifies
+      the applied rate card on the contract.
     schema:
       type: string
-      description: Code of the rate card applied to the parent, returned as
-        rate_card_code on the applied rate card.
+      description: >-
+        Code of the rate card applied to the contract, as returned in `rate_card_code`. It identifies
+        the applied rate card on the contract.
       example: compute_usd
   - name: code
     in: path
     required: true
-    description: Code.
+    description: Code of the rate phase, unique among the phases of the applied rate card.
     schema:
       type: string
-      description: Code.
-      example: example_code
+      description: Code of the rate phase, unique among the phases of the applied rate card.
+      example: introductory
   - $ref: ../parameters/contract_code.yaml
 put:
   tags:
     - contract_rate_phases
   summary: Update rate phase
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates a rate phase of a rate card applied to a `draft` or `pending` contract. Other contracts return 422 `contract_locked`. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same.
 
-    A null rate_override removes the override. Structural rate card fields are not overridable. Parent locking rules apply.
+    A new `position` moves the phase, and the phases in between shift by one. The last phase stays last and indefinite. A `rate_override` object replaces the current override, and `null` removes it. An override cannot change the fields that define the rate card itself, such as `billing_timing` or `currency`: they return 422 `not_overridable`. Lago sends `contract_rate_card.updated`.
 
-    Requires the product catalog to be enabled and contract_rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
   operationId: updateContractRatePhase
   requestBody:
     required: true
-    description: Request payload
+    description: Rate phase update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RatePhaseUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract rate phase
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -68,23 +74,23 @@ patch:
   tags:
     - contract_rate_phases
   summary: Update rate phase
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates a rate phase of a rate card applied to a `draft` or `pending` contract. Other contracts return 422 `contract_locked`. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same.
 
-    A null rate_override removes the override. Structural rate card fields are not overridable. Parent locking rules apply.
+    A new `position` moves the phase, and the phases in between shift by one. The last phase stays last and indefinite. A `rate_override` object replaces the current override, and `null` removes it. An override cannot change the fields that define the rate card itself, such as `billing_timing` or `currency`: they return 422 `not_overridable`. Lago sends `contract_rate_card.updated`.
 
-    Requires the product catalog to be enabled and contract_rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
   operationId: patchContractRatePhase
   requestBody:
     required: true
-    description: Request payload
+    description: Rate phase update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RatePhaseUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract rate phase
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -106,16 +112,15 @@ delete:
   tags:
     - contract_rate_phases
   summary: Delete rate phase
-  description: >-
-    Removes the phase and renumbers later positions. The final indefinite phase
-    and the only remaining phase cannot be deleted.
+  description: |-
+    Deletes a rate phase of a rate card applied to a `draft` or `pending` contract, with its rate override. The later phases move up by one. Other contracts return 422 `contract_locked`. The last, indefinite phase cannot be deleted (422 `indefinite_phase_not_deletable`), nor the only phase (422 `cannot_delete_last_phase`). Lago sends `contract_rate_card.updated`.
 
-    Requires the product catalog to be enabled and contract_rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
   operationId: destroyContractRatePhase
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Contract rate phase
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

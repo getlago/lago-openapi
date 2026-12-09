@@ -2,20 +2,20 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: External identifier of the contract.
+    description: ID of the contract in your system.
     schema:
       type: string
-      description: External identifier of the contract.
+      description: ID of the contract in your system.
       example: contract_123
   - $ref: ../parameters/contract_code.yaml
 get:
   tags:
     - contract_wallets
   summary: List all wallets
-  description: Returns a cursor-paginated list, newest first. Offset pagination
-    parameters are rejected. Catalog wallets must also be enabled for the
-    organization. Requires the product catalog to be enabled and contract_wallet
-    read or write permission on the API key, according to the HTTP method.
+  description: |-
+    Lists the wallets of a contract, newest first. Pass `after` or `before` to move between pages. Offset parameters `page` and `per_page` are rejected.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
   operationId: findAllContractWallets
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -26,7 +26,7 @@ get:
     - $ref: ../parameters/created_at_to.yaml
   responses:
     "200":
-      description: Successful response
+      description: Page of contract wallets
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -37,30 +37,34 @@ get:
           example:
             contract_wallets:
               - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                external_contract_id: contract_123
+                contract_code: initial
+                external_customer_id: customer_123
                 code: prepaid
-                name: null
+                name: Prepaid credits
                 invoice_display_name: null
                 currency: USD
                 tax_application: tax_on_consumption
                 priority: 50
                 applies_to:
-                  include: []
-                top_up_min_amount_cents: null
-                top_up_max_amount_cents: null
-                created_at: 2022-04-29T08:59:51.123456Z
-                updated_at: 2022-04-29T08:59:51.123456Z
-                deleted_at: null
-                lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
-                external_contract_id: contract_123
-                contract_code: null
-                external_customer_id: customer_123
-                balance_cents: 0
+                  include:
+                    - type: fee_type
+                      code: metered
+                top_up_min_amount_cents: 1000
+                top_up_max_amount_cents: 100000
+                balance_cents: 50000
                 ongoing_balance_cents: 0
+                credits_balance: "500.00"
+                credits_ongoing_balance: "0.00"
                 last_ongoing_balance_sync_at: null
                 terminated_at: null
+                created_at: 2025-03-01T00:00:00.000000Z
+                updated_at: 2025-03-01T00:00:00.000000Z
+                deleted_at: null
             meta:
-              ? next_cursor
-              ? prev_cursor
+              next_cursor: null
+              prev_cursor: null
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":
@@ -75,21 +79,21 @@ post:
   tags:
     - contract_wallets
   summary: Create a wallet
-  description: Creates a wallet on a live contract (draft, pending or active).
-    Catalog wallets must also be enabled for the organization. Requires the
-    product catalog to be enabled and contract_wallet read or write permission
-    on the API key, according to the HTTP method.
+  description: |-
+    Adds a wallet to a contract. The wallet currency must be the contract currency. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error. Lago already copies the wallet templates of the contract plan when the contract is created, so use this endpoint for additional wallets.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
   operationId: createContractWallet
   requestBody:
     required: true
-    description: Request payload
+    description: Contract wallet creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractWalletCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract wallet
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

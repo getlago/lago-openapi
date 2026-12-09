@@ -2,24 +2,25 @@ parameters:
   - name: activity_id
     in: path
     required: true
-    description: Activity id.
+    description: Unique ID of the activity log entry, as returned in `activity_id`.
     schema:
       type: string
-      description: Activity id.
-      example: example_code
+      description: Unique ID of the activity log entry, as returned in `activity_id`.
+      example: 1a901a90-1a90-1a90-1a90-1a901a901a90
 get:
   tags:
     - activity_logs
   summary: Retrieve activity log
-  description: >-
-    Requires a premium license and available log storage. No expansions are
-    supported.
+  description: |-
+    Retrieves one recorded action, with the user who made it, the affected resource and the recorded changes. No expansions are supported.
 
-    Requires the product catalog to be enabled and activity_log read permission on the API key.
+    Lago returns 403 `feature_unavailable` if the instance lacks a premium license or activity logging is unavailable.
+
+    Requires the product catalog to be enabled and `activity_log` read permission on the API key.
   operationId: findActivityLog
   responses:
     "200":
-      description: Successful response
+      description: Activity log
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -2,38 +2,39 @@ parameters:
   - name: plan_code
     in: path
     required: true
-    description: Catalog plan code.
+    description: Code of the catalog plan.
     schema:
       type: string
-      description: Catalog plan code.
+      description: Code of the catalog plan.
       example: standard
   - name: wallet_code
     in: path
     required: true
-    description: Wallet code.
+    description: Code of the wallet template, unique within the plan.
     schema:
       type: string
-      description: Wallet code.
+      description: Code of the wallet template, unique within the plan.
       example: prepaid
   - name: code
     in: path
     required: true
-    description: Alert code.
+    description: Code of the alert template, unique within the wallet template.
     schema:
       type: string
-      description: Alert code.
+      description: Code of the alert template, unique within the wallet template.
       example: low_balance
 get:
   tags:
     - plan_wallet_alerts
   summary: Retrieve a wallet alert
-  description: Returns the alert. Requires the product catalog to be enabled and
-    alert read or write permission on the API key, according to the HTTP method.
-    Catalog wallets must also be enabled for the organization.
+  description: |-
+    Retrieves an alert template of a wallet template, with its thresholds.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `alert` read permission on the API key.
   operationId: findPlanWalletAlert
   responses:
     "200":
-      description: Successful response
+      description: Catalog wallet alert
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -53,22 +54,21 @@ put:
   tags:
     - plan_wallet_alerts
   summary: Update a wallet alert
-  description: PUT and PATCH accept partial updates to the name and thresholds.
-    Sending code or alert_type is rejected. A supplied threshold list replaces
-    the existing list. Requires the product catalog to be enabled and alert read
-    or write permission on the API key, according to the HTTP method. Catalog
-    wallets must also be enabled for the organization.
+  description: |-
+    Updates the name or the thresholds of an alert template. Send only the fields to change. `thresholds` replaces the whole list. Sending `code` or `alert_type` returns a 422 `value_cannot_be_changed` error. Alerts already copied to contract wallets do not change.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `alert` write permission on the API key.
   operationId: updatePlanWalletAlert
   requestBody:
     required: true
-    description: Request payload
+    description: Catalog wallet alert update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/CatalogWalletAlertUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Catalog wallet alert
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -90,22 +90,21 @@ patch:
   tags:
     - plan_wallet_alerts
   summary: Update a wallet alert
-  description: PUT and PATCH accept partial updates to the name and thresholds.
-    Sending code or alert_type is rejected. A supplied threshold list replaces
-    the existing list. Requires the product catalog to be enabled and alert read
-    or write permission on the API key, according to the HTTP method. Catalog
-    wallets must also be enabled for the organization.
+  description: |-
+    Updates the name or the thresholds of an alert template. Send only the fields to change. `thresholds` replaces the whole list. Sending `code` or `alert_type` returns a 422 `value_cannot_be_changed` error. Alerts already copied to contract wallets do not change.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `alert` write permission on the API key.
   operationId: patchPlanWalletAlert
   requestBody:
     required: true
-    description: Request payload
+    description: Catalog wallet alert update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/CatalogWalletAlertUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Catalog wallet alert
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -127,15 +126,15 @@ delete:
   tags:
     - plan_wallet_alerts
   summary: Delete a wallet alert
-  description: Deletes the alert and its thresholds. Requires the product catalog
-    to be enabled and alert read or write permission on the API key, according
-    to the HTTP method. Catalog wallets must also be enabled for the
-    organization.
+  description: |-
+    Deletes an alert template and its thresholds for good. Alerts already copied to contract wallets stay. Returns the deleted alert.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `alert` write permission on the API key.
   operationId: destroyPlanWalletAlert
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Catalog wallet alert
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

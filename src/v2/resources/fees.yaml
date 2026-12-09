@@ -2,13 +2,12 @@ get:
   tags:
     - fees
   summary: List fees
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the product fees of the organization, newest first by creation time. Use `after` or `before` to page through results. The endpoint rejects `page` and `per_page`.
 
-    Only product fees are returned. Fees can be listed before they have an invoice. Legacy fees are excluded.
+    The list includes fees not on an invoice yet, such as fees billed in advance that their rate card keeps off invoices. It leaves out deleted fees, credit purchase fees, and fees not priced from the product catalog, which the v1 API serves. Filters combine with AND. Lists do not accept `expands[]`.
 
-    Requires the product catalog to be enabled and fee read permission on the API key.
+    Requires the product catalog to be enabled and `fee` read permission on the API key.
   operationId: findAllFees
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -20,19 +19,19 @@ get:
     - name: lago_invoice_id
       in: query
       required: false
-      description: Lago invoice id.
+      description: Return the fees of the invoice with this Lago ID. A value that is not a UUID returns 422.
       schema:
         type: string
-        description: Invoice identifier.
+        description: Return the fees of the invoice with this Lago ID. A value that is not a UUID returns 422.
         example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         format: uuid
     - name: payment_status
       in: query
       required: false
-      description: Payment status.
+      description: Return fees with this payment status. Another value returns 422.
       schema:
         type: string
-        description: Payment status of the fee.
+        description: Return fees with this payment status. Another value returns 422.
         example: pending
         enum:
           - pending
@@ -42,99 +41,126 @@ get:
     - name: external_customer_id
       in: query
       required: false
-      description: External customer id.
+      description: Return fees of the customer with this `external_id`, including a deleted customer. The match is exact.
       schema:
         type: string
-        description: External customer id.
-        example: example
+        description: Return fees of the customer with this `external_id`, including a deleted customer. The match is exact.
+        example: customer_123
     - name: external_contract_id
       in: query
       required: false
-      description: External contract id.
+      description: Return fees billed by the contract with this `external_id`. The match is exact.
       schema:
         type: string
-        description: External contract id.
-        example: example
+        description: Return fees billed by the contract with this `external_id`. The match is exact.
+        example: contract_123
     - name: product_code
       in: query
       required: false
-      description: Product code.
+      description: Return fees billing the product with this code, including a deleted product. The match is exact.
       schema:
         type: string
-        description: Product code.
-        example: example
+        description: Return fees billing the product with this code, including a deleted product. The match is exact.
+        example: api_requests
     - name: rate_card_code
       in: query
       required: false
-      description: Rate card code.
+      description: Return fees priced by the rate card with this code, including a deleted rate card. The match is exact.
       schema:
         type: string
-        description: Rate card code.
-        example: example
+        description: Return fees priced by the rate card with this code, including a deleted rate card. The match is exact.
+        example: compute_usd
     - name: currency
       in: query
       required: false
-      description: Currency as an ISO 4217 code.
+      description: Return fees in this currency, as a three-letter ISO 4217 code. The match ignores case.
       schema:
         type: string
-        description: Currency as an ISO 4217 code.
-        example: example
+        description: Return fees in this currency, as a three-letter ISO 4217 code. The match ignores case.
+        example: USD
     - name: event_transaction_id
       in: query
       required: false
-      description: Event transaction id.
+      description: Return the fees created by the event with this `transaction_id`, for metered fees billed in advance on each event.
       schema:
         type: string
-        description: Event transaction id.
-        example: example
+        description: Return the fees created by the event with this `transaction_id`, for metered fees billed in advance on each event.
+        example: txn_20250301_0001
     - name: succeeded_at_from
       in: query
       required: false
-      description: Inclusive lower bound on succeeded at. A date starts at midnight UTC.
+      description: >-
+        Return fees with a `succeeded_at` at or after this time, as an ISO 8601 date or timestamp. A date
+        starts at midnight UTC. An invalid value returns 422.
       schema:
         type: string
-        example: 2022-04-29T00:00:00Z
+        description: >-
+          Return fees with a `succeeded_at` at or after this time, as an ISO 8601 date or timestamp. A date
+          starts at midnight UTC. An invalid value returns 422.
+        example: "2025-03-01T00:00:00Z"
     - name: succeeded_at_to
       in: query
       required: false
-      description: Inclusive upper bound on succeeded at. A date-only upper bound
-        includes the whole UTC day.
+      description: >-
+        Return fees with a `succeeded_at` at or before this time, as an ISO 8601 date or timestamp. A date
+        includes that whole UTC day. An invalid value returns 422.
       schema:
         type: string
-        example: 2022-04-29T00:00:00Z
+        description: >-
+          Return fees with a `succeeded_at` at or before this time, as an ISO 8601 date or timestamp. A date
+          includes that whole UTC day. An invalid value returns 422.
+        example: "2025-03-31T23:59:59Z"
     - name: failed_at_from
       in: query
       required: false
-      description: Inclusive lower bound on failed at. A date starts at midnight UTC.
+      description: >-
+        Return fees with a `failed_at` at or after this time, as an ISO 8601 date or timestamp. A date
+        starts at midnight UTC. An invalid value returns 422.
       schema:
         type: string
-        example: 2022-04-29T00:00:00Z
+        description: >-
+          Return fees with a `failed_at` at or after this time, as an ISO 8601 date or timestamp. A date
+          starts at midnight UTC. An invalid value returns 422.
+        example: "2025-03-01T00:00:00Z"
     - name: failed_at_to
       in: query
       required: false
-      description: Inclusive upper bound on failed at. A date-only upper bound
-        includes the whole UTC day.
+      description: >-
+        Return fees with a `failed_at` at or before this time, as an ISO 8601 date or timestamp. A date
+        includes that whole UTC day. An invalid value returns 422.
       schema:
         type: string
-        example: 2022-04-29T00:00:00Z
+        description: >-
+          Return fees with a `failed_at` at or before this time, as an ISO 8601 date or timestamp. A date
+          includes that whole UTC day. An invalid value returns 422.
+        example: "2025-03-31T23:59:59Z"
     - name: refunded_at_from
       in: query
       required: false
-      description: Inclusive lower bound on refunded at. A date starts at midnight UTC.
+      description: >-
+        Return fees with a `refunded_at` at or after this time, as an ISO 8601 date or timestamp. A date
+        starts at midnight UTC. An invalid value returns 422.
       schema:
         type: string
-        example: 2022-04-29T00:00:00Z
+        description: >-
+          Return fees with a `refunded_at` at or after this time, as an ISO 8601 date or timestamp. A date
+          starts at midnight UTC. An invalid value returns 422.
+        example: "2025-03-01T00:00:00Z"
     - name: refunded_at_to
       in: query
       required: false
-      description: Inclusive upper bound on refunded at. A date-only upper bound
-        includes the whole UTC day.
+      description: >-
+        Return fees with a `refunded_at` at or before this time, as an ISO 8601 date or timestamp. A date
+        includes that whole UTC day. An invalid value returns 422.
       schema:
         type: string
-        example: 2022-04-29T00:00:00Z
+        description: >-
+          Return fees with a `refunded_at` at or before this time, as an ISO 8601 date or timestamp. A date
+          includes that whole UTC day. An invalid value returns 422.
+        example: "2025-03-31T23:59:59Z"
   responses:
     "200":
-      description: Successful response
+      description: Page of fees
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

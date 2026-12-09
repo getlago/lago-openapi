@@ -2,40 +2,46 @@ parameters:
   - name: code
     in: path
     required: true
-    description: Code.
+    description: >-
+      Code of the billing entity, as returned in its `code`. Archived billing entities are found
+      too. When an active and an archived billing entity share the code, the active one is used.
     schema:
       type: string
-      description: Code.
-      example: example_code
+      description: >-
+        Code of the billing entity, as returned in its `code`. Archived billing entities are found
+        too. When an active and an archived billing entity share the code, the active one is used.
+      example: piedpiper_fr
 get:
   tags:
     - billing_entities
   summary: Retrieve billing entity
-  description: >-
-    Returns an active entity matching the code, or an archived entity if no
-    active entity has that code. Relationships are included only when requested
-    with expands[].
+  description: |-
+    Retrieves a billing entity by its code. Use `expands[]` to include its taxes or its invoice custom sections.
 
-    Requires the product catalog to be enabled and billing_entity read permission on the API key.
+    Requires the product catalog to be enabled and `billing_entity` read permission on the API key.
   operationId: findBillingEntity
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in this response. Repeat `expands[]` to request several. An
+        unsupported name returns a 400 `invalid_expand` error.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in this response. Repeat `expands[]` to request several. An
+          unsupported name returns a 400 `invalid_expand` error.
         items:
           type: string
+          description: Name of a related record, `taxes` or `selected_invoice_custom_sections`.
           enum:
             - taxes
             - selected_invoice_custom_sections
           example: taxes
   responses:
     "200":
-      description: Successful response
+      description: Billing entity
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -55,23 +61,23 @@ put:
   tags:
     - billing_entities
   summary: Update billing entity
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the billing entity. Send only the fields to change: omitted fields keep their value. Lago ignores `code`, which cannot change. `tax_codes` and `invoice_custom_section_codes` replace the assigned list when sent, and an empty array removes every assignment. An unknown tax or invoice custom section code returns a 404 error.
 
-    The code cannot be changed. Billing configuration fields are top-level fields. Empty tax_codes or invoice_custom_section_codes arrays remove the corresponding assignments.
+    Changing `invoice_grace_period` or the periodic invoice issuing date settings also moves the dates of the draft invoices of this billing entity, in a background job. Without a premium license, Lago ignores `timezone`, `email_settings` and `invoice_grace_period`. Expansions are not supported on this operation.
 
-    Requires the product catalog to be enabled and billing_entity write permission on the API key.
+    Requires the product catalog to be enabled and `billing_entity` write permission on the API key.
   operationId: updateBillingEntity
   requestBody:
     required: true
-    description: Request payload
+    description: Billing entity update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/BillingEntityUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Billing entity
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -93,23 +99,23 @@ patch:
   tags:
     - billing_entities
   summary: Update billing entity
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the billing entity. Send only the fields to change: omitted fields keep their value. Lago ignores `code`, which cannot change. `tax_codes` and `invoice_custom_section_codes` replace the assigned list when sent, and an empty array removes every assignment. An unknown tax or invoice custom section code returns a 404 error.
 
-    The code cannot be changed. Billing configuration fields are top-level fields. Empty tax_codes or invoice_custom_section_codes arrays remove the corresponding assignments.
+    Changing `invoice_grace_period` or the periodic invoice issuing date settings also moves the dates of the draft invoices of this billing entity, in a background job. Without a premium license, Lago ignores `timezone`, `email_settings` and `invoice_grace_period`. Expansions are not supported on this operation.
 
-    Requires the product catalog to be enabled and billing_entity write permission on the API key.
+    Requires the product catalog to be enabled and `billing_entity` write permission on the API key.
   operationId: patchBillingEntity
   requestBody:
     required: true
-    description: Request payload
+    description: Billing entity update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/BillingEntityUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Billing entity
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

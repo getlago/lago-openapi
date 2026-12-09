@@ -2,24 +2,23 @@ parameters:
   - name: feature_code
     in: path
     required: true
-    description: Code of the parent feature.
+    description: Unique code of the feature that owns the privileges. An unknown code returns 404.
     schema:
       type: string
-      description: Code of the parent feature.
+      description: Unique code of the feature that owns the privileges. An unknown code returns 404.
       example: analytics
 get:
   tags:
     - feature_privileges
   summary: List all privileges
-  description: Returns the complete list without pagination metadata, newest
-    privilege first, ties broken by Lago identifier.
-    Pagination parameters are rejected. Requires the product catalog to be enabled and
-    feature read or write permission on the API key, according to the HTTP
-    method.
+  description: |-
+    Lists all the privileges of the feature in one response, newest first. Deleted privileges are not listed. The list has no pagination: the `limit`, `after`, `before`, `include_total_count`, `page` and `per_page` parameters are rejected with 400.
+
+    Requires the product catalog to be enabled and `feature` read permission on the API key.
   operationId: findAllFeaturePrivileges
   responses:
     "200":
-      description: Successful response
+      description: Feature privileges
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -32,7 +31,7 @@ get:
               - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
                 feature_code: analytics
                 code: seats
-                name: null
+                name: Seats
                 value_type: integer
                 select_options: null
                 created_at: 2022-04-29T08:59:51.123456Z
@@ -50,21 +49,21 @@ post:
   tags:
     - feature_privileges
   summary: Create a privilege
-  description: Adds a privilege to the feature. At most 50 privileges are allowed
-    per feature. Omitted value_type defaults to string. Requires the product
-    catalog to be enabled and feature read or write permission on the API key,
-    according to the HTTP method.
+  description: |-
+    Adds a privilege to the feature. A feature has at most 50 privileges, and a 51st returns 422. A `code` already used by another privilege of the feature returns 422. Lago sends the `feature.updated` webhook.
+
+    Requires the product catalog to be enabled and `feature` write permission on the API key.
   operationId: createFeaturePrivilege
   requestBody:
     required: true
-    description: Request payload
+    description: Feature privilege creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/FeaturePrivilegeCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Feature privilege
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

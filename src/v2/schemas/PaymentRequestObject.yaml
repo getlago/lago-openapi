@@ -1,5 +1,6 @@
 type: object
-description: Payment Request.
+description: >-
+  A request to collect, in one payment, the amount still due on overdue invoices of one customer.
 required:
   - lago_id
   - lago_customer_id
@@ -14,35 +15,43 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the payment request.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_customer_id:
     type: string
-    description: Customer identifier.
+    description: Lago ID of the customer asked to pay.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_customer_id:
     type: string
-    description: External customer identifier.
+    description: ID in your system of the customer asked to pay, its `external_id`.
     example: customer_123
   email:
     type:
       - string
       - "null"
-    description: Email.
+    description: >-
+      Email address Lago sends the payment request to. Defaults to the customer's `email` at
+      creation. `null` when neither was set.
     example: billing@acme.example
   amount_cents:
     type: integer
-    description: Amount cents.
-    example: 100
+    description: >-
+      Amount requested, in the smallest unit of `currency`, such as cents. Lago computes it at
+      creation: the totals of the invoices, minus the amounts already paid and the offsets of
+      finalized credit notes.
+    example: 12000
   currency:
     type: string
-    description: Currency as an ISO 4217 code.
-    example: USD
+    description: >-
+      Currency of the payment request and of all its invoices, as a three-letter ISO 4217 code.
+    example: EUR
   payment_status:
     type: string
-    description: Payment status.
+    description: >-
+      Status of the collection: `pending` until a payment settles it or fails, `succeeded` once it
+      is paid, or `failed` when the payment failed.
     example: pending
     enum:
       - pending
@@ -50,10 +59,10 @@ properties:
       - failed
   lago_invoice_ids:
     type: array
-    description: Invoices included in the payment request.
+    description: Lago IDs of the overdue invoices that the payment request covers.
     items:
       type: string
-      description: Invoice identifier.
+      description: Lago ID of an overdue invoice in the payment request.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
   created_at:

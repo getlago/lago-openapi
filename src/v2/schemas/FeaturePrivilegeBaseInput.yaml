@@ -1,26 +1,32 @@
 type: object
-description: Attributes of a new feature privilege.
+description: Privilege to create on a feature.
 required:
   - code
 properties:
   code:
     type: string
-    description: Unique privilege code within the feature.
+    description: >-
+      Unique code of the privilege within the feature. Plan and contract entitlements set a value
+      for the privilege by this code. Surrounding spaces are removed. It cannot change after
+      creation.
     example: seats
     maxLength: 255
   name:
     type:
       - string
       - "null"
-    description: Privilege name.
+    description: Name of the privilege, shown in the Lago app.
     example: Seats
     maxLength: 255
   value_type:
     type:
       - string
       - "null"
-    description: Type of entitlement values. Omitted or null defaults to string.
-    example: string
+    description: >-
+      Type of the value that entitlements give the privilege: `integer`, `string`, `boolean`, or
+      `select` for one of `select_options`. Defaults to `string` when omitted or `null`. It cannot
+      change after creation.
+    example: integer
     enum:
       - integer
       - string
@@ -32,11 +38,12 @@ properties:
     type:
       - array
       - "null"
-    description: Allowed string values. Required and nonempty for a select
-      privilege; ignored for other types.
+    description: >-
+      Values that entitlements can choose from. Required and nonempty when `value_type` is
+      `select`, and ignored for the other types.
     items:
       type: string
-      description: Allowed value.
+      description: Value that an entitlement can choose.
       example: premium
 allOf:
   - if:
@@ -54,5 +61,5 @@ allOf:
           minItems: 1
           items:
             type: string
-            description: Allowed value.
+            description: Value that an entitlement can choose.
             example: premium

@@ -2,34 +2,35 @@ parameters:
   - name: credit_note_id
     in: path
     required: true
-    description: Credit note identifier.
+    description: Lago ID of the finalized credit note whose metadata to change.
     schema:
       type: string
-      description: Credit note identifier.
+      description: Lago ID of the finalized credit note whose metadata to change.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
   - name: key
     in: path
     required: true
-    description: Metadata key.
+    description: Metadata key to remove from the credit note. An unknown key leaves the metadata unchanged.
     schema:
       type: string
-      description: Metadata key.
-      example: example_code
+      description: Metadata key to remove from the credit note. An unknown key leaves the metadata unchanged.
+      example: reference
 delete:
   tags:
     - credit_notes
   summary: Delete one credit note metadata key
-  description: >-
-    Deletes one metadata key from a finalized credit note and returns the
-    remaining metadata.
+  description: |-
+    Removes one key from the metadata of a credit note and returns the remaining metadata.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    A credit note without metadata, or a draft credit note, returns 404.
+
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: deleteCreditNoteMetadataKey
   x-lago-cli-action: delete-metadata-key
   responses:
     "200":
-      description: Successful response
+      description: Metadata
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

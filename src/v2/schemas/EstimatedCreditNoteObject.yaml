@@ -1,5 +1,7 @@
 type: object
-description: An estimate, not a persisted credit note.
+description: >-
+  Amounts and taxes that a credit note would have for the requested items, and the most that can be
+  credited or refunded. Lago saves nothing.
 required:
   - lago_invoice_id
   - invoice_number
@@ -15,48 +17,58 @@ required:
 properties:
   lago_invoice_id:
     type: string
-    description: Invoice identifier.
+    description: Lago ID of the invoice to credit.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   invoice_number:
     type: string
-    description: Invoice number.
-    example: INV-001
+    description: Number of the invoice to credit.
+    example: INV-001-007
   currency:
     type: string
-    description: Currency as an ISO 4217 code.
+    description: Three-letter ISO 4217 code of the currency of the amounts, the currency of the invoice.
     example: USD
   sub_total_excluding_taxes_amount_cents:
     type: integer
-    description: Estimated amount excluding tax, in cents.
-    example: 100
+    description: >-
+      Amount that would be credited before taxes, in cents: the sum of the items, minus the share of
+      invoice discounts.
+    example: 1000
   taxes_amount_cents:
     type: integer
-    description: Estimated tax amount, in cents.
-    example: 20
+    description: Tax that would be credited back, in cents.
+    example: 200
   sub_total_including_taxes_amount_cents:
     type: integer
-    description: Estimated amount including tax, in cents.
-    example: 120
+    description: "`sub_total_excluding_taxes_amount_cents` plus `taxes_amount_cents`, in cents."
+    example: 1200
   total_amount_cents:
     type: integer
-    description: Estimated total amount, in cents.
-    example: 120
+    description: >-
+      Total that the credit note would have, in cents. Split it into credit, refund and offset
+      amounts when you create the credit note.
+    example: 1200
   max_creditable_amount_cents:
     type: integer
-    description: Maximum amount that can be credited, in cents.
-    example: 120
+    description: >-
+      Most you can issue as `credit_amount_cents` for these items, in cents. Use it as the upper
+      bound when you create the credit note.
+    example: 1200
   max_refundable_amount_cents:
     type: integer
-    description: Maximum refundable amount, in cents.
-    example: 120
+    description: >-
+      Most you can issue as `refund_amount_cents` for these items, in cents. It is limited by what
+      was paid on the invoice minus earlier refunds, and is `0` on an unpaid invoice.
+    example: 1200
   items:
     type: array
-    description: Estimated fee credits. Always included.
+    description: Requested fees with the amount to credit on each. Always included, without `expands[]`.
     items:
       $ref: ./CreditNoteItemObject.yaml
   applied_taxes:
     type: array
-    description: Estimated taxes. Always included.
+    description: >-
+      Taxes that would be credited back, with the amount of each tax. Always included, without
+      `expands[]`.
     items:
       $ref: ./CreditNoteAppliedTaxObject.yaml

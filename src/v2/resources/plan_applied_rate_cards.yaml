@@ -2,21 +2,19 @@ parameters:
   - name: plan_code
     in: path
     required: true
-    description: Plan code.
+    description: Code of the catalog plan.
     schema:
       type: string
-      description: Plan code.
-      example: example_code
+      description: Code of the catalog plan.
+      example: standard
 get:
   tags:
     - plan_applied_rate_cards
   summary: List plan applied rate cards
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the rate cards attached to a catalog plan, newest first. Pass `after` or `before` to move between pages. Offset parameters `page` and `per_page` are rejected.
 
-
-    Requires the product catalog to be enabled and plan_rate_card read permission on the API key.
+    Requires the product catalog to be enabled and `plan_rate_card` read permission on the API key.
   operationId: findAllPlanAppliedRateCards
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -27,7 +25,7 @@ get:
     - $ref: ../parameters/created_at_to.yaml
   responses:
     "200":
-      description: Successful response
+      description: Page of plan applied rate cards
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -49,22 +47,23 @@ post:
   tags:
     - plan_applied_rate_cards
   summary: Create applied rate card
-  description: >-
-    Attaches a rate card in the same currency. Only one rate card may price each
-    product/filter combination. Plans attached to contracts are locked.
+  description: |-
+    Attaches a rate card to a catalog plan. The rate card must use the plan currency, and the plan can hold only one rate card for each product and product filter pair. Send `rate_phases` to set the pricing phases in the same request. Without it, the card starts with one indefinite phase coded `default`. Lago sends a `plan_rate_card.created` webhook.
 
-    Requires the product catalog to be enabled and plan_rate_card write permission on the API key.
+    Returns a 422 `plan_locked` error while the plan has a contract that is not canceled. Contracts copy the rate cards of their plan when they are created on it or moved to it.
+
+    Requires the product catalog to be enabled and `plan_rate_card` write permission on the API key.
   operationId: createPlanAppliedRateCard
   requestBody:
     required: true
-    description: Request payload
+    description: Plan applied rate card creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/PlanAppliedRateCardCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan applied rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

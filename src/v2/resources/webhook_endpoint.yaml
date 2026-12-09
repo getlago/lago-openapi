@@ -2,39 +2,42 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the webhook endpoint.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Unique Lago ID of the webhook endpoint.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 get:
   tags:
     - webhook_endpoints
   summary: Retrieve webhook endpoint
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves the webhook endpoint with its URL, event subscriptions and signature algorithm. Request `expands[]=signing_keys` to include the keys that verify its deliveries.
 
-    Requires the product catalog to be enabled and webhook_endpoint read permission on the API key. Requesting expands[]=signing_keys also requires webhook_endpoint write permission and returns 403 without it.
+    Requires the product catalog to be enabled and `webhook_endpoint` read permission on the API key. Requesting `expands[]=signing_keys` also requires `webhook_endpoint` write permission and returns 403 without it.
   operationId: findWebhookEndpoint
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response. `signing_keys` adds the secrets that verify
+        the endpoint's deliveries.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response. `signing_keys` adds the secrets that verify
+          the endpoint's deliveries.
         items:
           type: string
+          description: Name of a relationship to include.
           enum:
             - signing_keys
           example: signing_keys
   responses:
     "200":
-      description: Successful response
+      description: Webhook endpoint
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -54,38 +57,39 @@ put:
   tags:
     - webhook_endpoints
   summary: Update webhook endpoint
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
-    Switching to standard_webhooks creates the endpoint's signing key, or reuses
-    the key kept from an earlier switch; request expands[]=signing_keys to read it.
+  description: |-
+    Updates the webhook endpoint. Send only the fields you want to change. An endpoint that still uses `jwt` or `hmac` keeps it until you switch it to `standard_webhooks`. The switch creates a signing key for the endpoint, or reuses the key kept from an earlier switch. Request `expands[]=signing_keys` to read it.
 
-
-    Requires the product catalog to be enabled and webhook_endpoint write permission on the API key.
+    Requires the product catalog to be enabled and `webhook_endpoint` write permission on the API key.
   operationId: updateWebhookEndpoint
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response. `signing_keys` adds the secrets that verify
+        the endpoint's deliveries.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response. `signing_keys` adds the secrets that verify
+          the endpoint's deliveries.
         items:
           type: string
+          description: Name of a relationship to include.
           enum:
             - signing_keys
           example: signing_keys
   requestBody:
     required: true
-    description: Request payload
+    description: Webhook endpoint update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/WebhookEndpointUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Webhook endpoint
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -107,38 +111,39 @@ patch:
   tags:
     - webhook_endpoints
   summary: Update webhook endpoint
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
-    Switching to standard_webhooks creates the endpoint's signing key, or reuses
-    the key kept from an earlier switch; request expands[]=signing_keys to read it.
+  description: |-
+    Updates the webhook endpoint. Send only the fields you want to change. An endpoint that still uses `jwt` or `hmac` keeps it until you switch it to `standard_webhooks`. The switch creates a signing key for the endpoint, or reuses the key kept from an earlier switch. Request `expands[]=signing_keys` to read it.
 
-
-    Requires the product catalog to be enabled and webhook_endpoint write permission on the API key.
+    Requires the product catalog to be enabled and `webhook_endpoint` write permission on the API key.
   operationId: patchWebhookEndpoint
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response. `signing_keys` adds the secrets that verify
+        the endpoint's deliveries.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response. `signing_keys` adds the secrets that verify
+          the endpoint's deliveries.
         items:
           type: string
+          description: Name of a relationship to include.
           enum:
             - signing_keys
           example: signing_keys
   requestBody:
     required: true
-    description: Request payload
+    description: Webhook endpoint update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/WebhookEndpointUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Webhook endpoint
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -160,16 +165,14 @@ delete:
   tags:
     - webhook_endpoints
   summary: Delete webhook endpoint
-  description: >-
-    Permanently deletes the endpoint and its delivery records. Returns the
-    deleted endpoint configuration without a deleted_at field. Expansions are
-    not supported; a nonempty expands[] returns 400 expand_not_supported.
+  description: |-
+    Permanently deletes the webhook endpoint, its signing keys and its delivery history. Lago stops sending webhooks to its URL. The response holds the deleted endpoint. It has no `deleted_at` field because the endpoint is not kept. Expansions are not supported, and a nonempty `expands[]` returns 400 `expand_not_supported`.
 
-    Requires the product catalog to be enabled and webhook_endpoint write permission on the API key.
+    Requires the product catalog to be enabled and `webhook_endpoint` write permission on the API key.
   operationId: destroyWebhookEndpoint
   responses:
     "200":
-      description: Successful response
+      description: Webhook endpoint
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

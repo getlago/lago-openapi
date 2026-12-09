@@ -1,37 +1,41 @@
 type: object
-description: Request payload.
+description: Request body to update a wallet template of a catalog plan. Fields left out keep their value.
 required:
   - plan_wallet
 properties:
   plan_wallet:
     type: object
-    description: Resource attributes.
+    description: Settings of the wallet template to change.
     properties:
       code:
         type: string
-        description: Wallet code, unique within its plan or contract.
+        description: >-
+          Code of the wallet template, unique within the plan. Cannot change while the plan has a
+          contract that is not canceled.
         example: prepaid
         pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
       name:
         type:
           - string
           - "null"
-        description: Wallet name.
+        description: Name of the wallet. Credit purchase invoices show it when `invoice_display_name` is empty.
         example: Prepaid credits
       invoice_display_name:
         type:
           - string
           - "null"
-        description: Wallet name displayed on invoices.
+        description: Name of the wallet on credit purchase invoices. When empty, invoices show `name`.
         example: Prepaid credits
       currency:
         type: string
-        description: Currency as an ISO 4217 code. Must match the plan or contract currency.
+        description: Currency of the wallet, as a three-letter ISO 4217 code. Must be the currency of the plan.
         example: USD
         pattern: ^[A-Z]{3}$
       tax_application:
         type: string
-        description: Whether tax applies when credits are purchased or consumed.
+        description: >-
+          When credit purchases are taxed. `tax_on_purchase` taxes the invoice of each credit
+          purchase. `tax_on_consumption` bills credit purchases without tax.
         example: tax_on_consumption
         enum:
           - tax_on_consumption
@@ -39,7 +43,7 @@ properties:
         default: tax_on_consumption
       priority:
         type: integer
-        description: Spending priority, from 1 (highest) to 50 (lowest).
+        description: Spending priority of the wallet, from 1 (highest) to 50 (lowest).
         example: 50
         minimum: 1
         maximum: 50
@@ -48,52 +52,56 @@ properties:
         type:
           - integer
           - "null"
-        description: Minimum top-up amount in cents, or null for no minimum.
-        example: 100
+        description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+        example: 1000
         minimum: 0
       top_up_max_amount_cents:
         type:
           - integer
           - "null"
-        description: Maximum top-up amount in cents, or null for no maximum. Must be at
-          least the minimum when both are set.
-        example: 10000
+        description: >-
+          Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
+          Must be at least `top_up_min_amount_cents` when both are set.
+        example: 100000
         minimum: 0
       tax_codes:
         type:
           - array
           - "null"
-        description: Complete set of tax codes attached to the wallet, used only by
-          tax_on_purchase wallets. An empty array removes the wallet-specific
-          taxes, so taxes fall back to the plan, then the customer, then the
-          billing entity. Null or omission keeps the current taxes.
+        description: >-
+          Complete list of tax codes for credit purchases of a `tax_on_purchase` wallet. It replaces
+          the current taxes, and an empty list removes them, so purchases use the taxes of the plan,
+          then of the customer, then of the billing entity. When `null` or omitted, the taxes stay.
+          An unknown code returns a 404 error.
         items:
           type: string
-          description: Tax code.
-          example: vat
+          description: Code of an existing tax.
+          example: french_standard_vat
       applies_to:
         anyOf:
           - $ref: ./CatalogWalletAppliesToInput.yaml
           - type: "null"
-        description: Complete fee selector set. An empty object or empty include list
-          clears selectors and allows every fee. Null or omission preserves
-          existing selectors.
+        description: >-
+          Complete set of selectors. It replaces the current selectors, and an empty object or empty
+          `include` list removes them all. When `null` or omitted, the selectors stay.
       metadata:
         type:
           - object
           - "null"
-        description: Metadata keys and values. Replaces existing metadata; null clears
-          it. Omission preserves it.
+        description: >-
+          Metadata of the wallet template, as key and value pairs. Up to 50 keys of at most 100
+          characters each. An object replaces all current keys, and `null` removes the metadata.
+          Omit it to keep the current keys.
         additionalProperties:
           type:
             - string
             - "null"
-          description: Metadata value.
-          example: example
+          description: Value stored under this key, at most 255 characters, or `null`.
+          example: marketing
           maxLength: 255
         maxProperties: 50
         example:
-          reference: example
+          cost_center: marketing
         propertyNames:
           maxLength: 100
     minProperties: 1

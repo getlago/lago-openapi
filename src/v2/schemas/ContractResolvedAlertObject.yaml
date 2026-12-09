@@ -1,7 +1,7 @@
 type: object
 description: >-
   Thresholds of a contract alert no longer crossed.
-  Contract alerts send the `alert.resolved` event with this body. Other alerts send the same event with another body: subscription alerts and customer wallet alerts use the body described in the v1 API reference, and alerts on plan and contract wallets use their own v2 body, with `lago_wallet_id` and `wallet_code`. Only this body has `scope`, and only contract alerts use the `usage_amount` and `usage_units` alert types.
+  Contract alerts send the `alert.resolved` event with this body. Other alerts send the same event with another body: subscription alerts and customer wallet alerts use the body described in the v1 API reference, and contract wallet alerts use their own v2 body, with `lago_wallet_id` and `wallet_code`. Only this body has `scope`, and only contract alerts use the `usage_amount` and `usage_units` alert types.
 required:
   - lago_id
   - lago_alert_id
@@ -24,12 +24,12 @@ properties:
   lago_id:
     type: string
     format: uuid
-    description: Unique identifier of this record in the alert history, created by Lago.
+    description: Unique Lago ID of this event in the history of the alert.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
   lago_alert_id:
     type: string
     format: uuid
-    description: Unique identifier of the alert, created by Lago.
+    description: Lago ID of the alert that the event belongs to.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
   alert_code:
     type: string
@@ -39,7 +39,7 @@ properties:
     type:
       - string
       - "null"
-    description: Name of the alert.
+    description: Display name of the alert. `null` when it has none.
     example: Opus tokens
   alert_type:
     $ref: ./ContractAlertTypeEnum.yaml
@@ -47,34 +47,34 @@ properties:
     type:
       - string
       - "null"
-    description: Currency of the contract, in which `usage_amount` values are expressed in cents. Null for `usage_units` alerts.
+    description: Currency of the contract, as a three-letter ISO 4217 code, in whose cents the values of `usage_amount` alerts are expressed. `null` for `usage_units` alerts.
     example: USD
   lago_contract_id:
     type: string
     format: uuid
-    description: Unique identifier of the contract evaluated, created by Lago.
+    description: Lago ID of the contract whose usage was evaluated.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
   external_contract_id:
     type: string
-    description: External identifier of the contract.
-    example: ctr_123
+    description: "`external_id` of the contract whose usage was evaluated."
+    example: contract_123
   external_customer_id:
     type: string
-    description: External identifier of the customer of the contract.
-    example: acme
+    description: "`external_id` of the customer who holds the contract."
+    example: customer_123
   current_value:
     type: string
     pattern: "^-?[0-9]+(\\.[0-9]+)?$"
-    description: Value read at this evaluation, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts.
+    description: Usage read at this evaluation, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts.
     example: "1200000.0"
   previous_value:
     type: string
     pattern: "^-?[0-9]+(\\.[0-9]+)?$"
-    description: Value read at the previous evaluation, sent as a decimal string, in the unit of `current_value`.
+    description: Usage read at the previous evaluation, sent as a decimal string, in the unit of `current_value`.
     example: "800000.0"
   scope:
     type: array
-    description: Part of the contract the alert watches. An empty list means the usage of every metered product on the contract. Otherwise the list holds one entry, for one product or one product filter.
+    description: Part of the contract that the alert watches. An empty list means the usage of every metered product of the contract. Otherwise the list holds one entry, for one product or one product filter.
     maxItems: 1
     items:
       $ref: ./ContractAlertScopeObject.yaml
@@ -87,10 +87,10 @@ properties:
     type:
       - array
       - "null"
-    description: Labels of the threshold lines still crossed, the threshold code or, for a threshold without a code, its value.
+    description: Labels of the threshold lines still crossed after this event, each the code of its threshold or, for a threshold without a code, its value.
     items:
       type: string
-      description: Label of a threshold line still crossed.
+      description: Code of a threshold still crossed, or its value when it has no code.
       example: warn
     example:
       - warn
@@ -98,7 +98,7 @@ properties:
     type:
       - boolean
       - "null"
-    description: True when no threshold line of the alert is still crossed.
+    description: "`true` when no threshold line of the alert is still crossed after this event."
     example: false
   reason:
     type:

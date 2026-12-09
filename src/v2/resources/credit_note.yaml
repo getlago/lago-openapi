@@ -2,32 +2,38 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the credit note.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the credit note.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 get:
   tags:
     - credit_notes
   summary: Retrieve credit note
-  description: >-
-    Retrieves a finalized credit note. Draft or unknown credit notes return 404.
+  description: |-
+    Retrieves a finalized credit note by its Lago ID. Use `expands[]` to include its items, taxes, customer, errors or metadata. A draft credit note, on a draft invoice, returns 404.
 
-    Requires the product catalog to be enabled and credit_note read permission on the API key.
+    Requires the product catalog to be enabled and `credit_note` read permission on the API key.
   operationId: findCreditNote
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the credit note, one level deep. Repeat the parameter for
+        each one, as in `expands[]=items&expands[]=applied_taxes`. Another name returns 400
+        `invalid_expand`.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the credit note, one level deep. Repeat the parameter for
+          each one, as in `expands[]=items&expands[]=applied_taxes`. Another name returns 400
+          `invalid_expand`.
         items:
           type: string
+          description: Name of one related record to include.
           enum:
             - items
             - applied_taxes
@@ -37,7 +43,7 @@ get:
           example: items
   responses:
     "200":
-      description: Successful response
+      description: Credit note
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -57,23 +63,23 @@ put:
   tags:
     - credit_notes
   summary: Update credit note
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the refund status or the metadata of a credit note. Send only the fields to change. PUT and PATCH take the same body. Metadata keys are merged into the existing metadata. Use the metadata endpoints to replace or delete it.
 
-    Only refund_status and metadata are accepted. Metadata updates merge keys. Draft credit notes return 404.
+    Lago sends no webhook for this change. A draft credit note returns 404.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: updateCreditNote
   requestBody:
     required: true
-    description: Request payload
+    description: Credit note fields to update
     content:
       application/json:
         schema:
           $ref: ../schemas/CreditNoteUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Credit note
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -95,23 +101,23 @@ patch:
   tags:
     - credit_notes
   summary: Update credit note
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the refund status or the metadata of a credit note. Send only the fields to change. PUT and PATCH take the same body. Metadata keys are merged into the existing metadata. Use the metadata endpoints to replace or delete it.
 
-    Only refund_status and metadata are accepted. Metadata updates merge keys. Draft credit notes return 404.
+    Lago sends no webhook for this change. A draft credit note returns 404.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: patchCreditNote
   requestBody:
     required: true
-    description: Request payload
+    description: Credit note fields to update
     content:
       application/json:
         schema:
           $ref: ../schemas/CreditNoteUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Credit note
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

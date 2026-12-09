@@ -1,5 +1,5 @@
 type: object
-description: Catalog Plan.
+description: Catalog plan, the template whose rate cards and wallets each contract on the plan copies.
 required:
   - lago_id
   - name
@@ -12,47 +12,58 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the catalog plan.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   name:
     type: string
-    description: Name.
-    example: example
+    description: Name of the plan. Invoices show it when neither the contract name nor `invoice_display_name` is set.
+    example: Standard
   code:
     type: string
-    description: Code.
-    example: example
+    description: Code of the plan, unique among the plans of the organization. It identifies the plan in API paths.
+    example: standard
   description:
     type:
       - string
       - "null"
-    description: Description.
-    example: example
+    description: Free-text description of the plan, or `null` when none is set.
+    example: Monthly plan for small teams.
   invoice_display_name:
     type:
       - string
       - "null"
-    description: Invoice display name.
-    example: example
+    description: >-
+      Name of the plan on invoices of contracts that have no name of their own. When `null`, invoices
+      show `name`.
+    example: Standard plan
   currency:
     type: string
-    description: Currency as an ISO 4217 code.
+    description: >-
+      Currency of the plan, as a three-letter ISO 4217 code. Its rate cards and wallets use this
+      currency, and its contracts are invoiced in it.
     example: USD
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   deleted_at:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the plan is deleted.
     example: null
     format: date-time
   taxes:
     type: array
-    description: Present only with expands[]=taxes on retrieval.
+    description: >-
+      Taxes that apply to the plan, the most recently attached first. Request `expands[]=taxes` to
+      include them.
     items:
       $ref: ./TaxObject.yaml
+  metadata:
+    $ref: ./CatalogPlanMetadata.yaml
+    description: >-
+      Metadata of the plan. Request `expands[]=metadata` to include it. `null` when the plan has no
+      metadata, and an empty object when an empty set of keys was saved.

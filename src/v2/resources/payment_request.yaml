@@ -2,25 +2,24 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the payment request, as returned in its `lago_id`.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the payment request, as returned in its `lago_id`.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 get:
   tags:
     - payment_requests
   summary: Retrieve payment request
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves a payment request by its Lago ID, with its collection status and the invoices it covers. No expansions are supported.
 
-    Requires the product catalog to be enabled and payment_request read permission on the API key.
+    Requires the product catalog to be enabled and `payment_request` read permission on the API key.
   operationId: findPaymentRequest
   responses:
     "200":
-      description: Successful response
+      description: Payment request
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -1,5 +1,7 @@
 type: object
-description: Rate Phase.
+description: >-
+  Pricing phase of an applied rate card. Phases run one after the other in position order, each for
+  a number of billing cycles, and the last one lasts indefinitely.
 required:
   - lago_id
   - code
@@ -11,38 +13,42 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the rate phase.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   code:
     type: string
-    description: Code.
-    example: example
+    description: >-
+      Code of the phase, unique within the applied rate card. It stays the same when the phase moves,
+      while `position` gives its place in the sequence.
+    example: introductory
   position:
     type: integer
-    description: Position.
+    description: Place of the phase in the sequence, starting at 1 for the phase that runs first.
     example: 1
   name:
     type:
       - string
       - "null"
-    description: Name.
-    example: example
+    description: Name of the phase, or `null` when none is set. Current usage reports it as `rate_phase_name`.
+    example: Introductory offer
   billing_interval_cycle_count:
     type:
       - integer
       - "null"
-    description: Billing interval cycle count.
-    example: 1
+    description: >-
+      Number of billing cycles the phase lasts, at the billing interval of its rate override or of
+      the rate. `null` for the last phase, which lasts indefinitely.
+    example: 3
   rate_override:
     anyOf:
       - $ref: ./RateOverrideObject.yaml
       - type: "null"
-    description: Pricing override, or null to use the effective rate card rate.
+    description: Pricing that replaces the rate of the rate card during this phase, or `null` when the phase uses the rate of the rate card.
   deleted_at:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the phase is deleted.
     example: null
     format: date-time

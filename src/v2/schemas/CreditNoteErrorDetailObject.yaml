@@ -1,5 +1,5 @@
 type: object
-description: Error attached to a credit note.
+description: An error that Lago recorded while processing a credit note.
 required:
   - lago_id
   - error_code
@@ -7,13 +7,15 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the error.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   error_code:
     type: string
-    description: Error category.
-    example: not_provided
+    description: >-
+      Kind of error. A credit note records `tax_error` when Lago cannot report it to the tax
+      provider.
+    example: tax_error
     enum:
       - not_provided
       - tax_error
@@ -21,5 +23,7 @@ properties:
       - invoice_generation_error
   details:
     type: object
-    description: Details.
+    description: >-
+      Information about the error. For a `tax_error`, `tax_error` holds the error code returned by
+      the tax provider.
     additionalProperties: true

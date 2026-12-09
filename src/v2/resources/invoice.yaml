@@ -2,33 +2,38 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the invoice. An invoice of subscription billing, or a deleted invoice, returns 404.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the invoice. An invoice of subscription billing, or a deleted invoice, returns 404.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 get:
   tags:
     - invoices
   summary: Retrieve invoice
-  description: >-
-    Returns a product-catalog invoice. Legacy-only invoices return 404.
-    Expanding more than 1000 fees returns 400 expansion_too_large.
+  description: |-
+    Retrieves an invoice of the product catalog by its Lago ID. Use `expands[]` to include its fees, taxes, customer, contracts, custom sections or errors.
 
-    Requires the product catalog to be enabled and invoice read permission on the API key.
+    `expands[]=fees` on an invoice with more than 1,000 fees returns 400 `expansion_too_large`. Page through its fees with `GET /fees?lago_invoice_id={lago_id}` instead.
+
+    Requires the product catalog to be enabled and `invoice` read permission on the API key.
   operationId: findInvoice
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the invoice, one level deep. Repeat the parameter for each
+        one, as in `expands[]=fees&expands[]=customer`. Another name returns 400 `invalid_expand`.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the invoice, one level deep. Repeat the parameter for each
+          one, as in `expands[]=fees&expands[]=customer`. Another name returns 400 `invalid_expand`.
         items:
           type: string
+          description: Name of one related record to include.
           enum:
             - fees
             - applied_taxes
@@ -39,7 +44,7 @@ get:
           example: fees
   responses:
     "200":
-      description: Successful response
+      description: Invoice
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -59,23 +64,23 @@ put:
   tags:
     - invoices
   summary: Update invoice
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Records the payment status of an invoice, for example after a payment collected outside Lago. PUT and PATCH take the same body.
 
-    Only payment_status is editable. Voided invoices reject updates.
+    When the status changes, Lago sends the `invoice.payment_status_updated` webhook and gives every fee of the invoice the same status. `succeeded` also clears `payment_overdue`, cancels a payment still pending at the payment provider and expires open payment links. A voided invoice returns 422 `update_on_voided_invoice`. A draft returns 422 `payment_status_update_on_draft_invoice` when the status changes.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: updateInvoice
   requestBody:
     required: true
-    description: Request payload
+    description: Invoice update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/InvoiceUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Invoice
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -97,23 +102,23 @@ patch:
   tags:
     - invoices
   summary: Update invoice
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Records the payment status of an invoice, for example after a payment collected outside Lago. PUT and PATCH take the same body.
 
-    Only payment_status is editable. Voided invoices reject updates.
+    When the status changes, Lago sends the `invoice.payment_status_updated` webhook and gives every fee of the invoice the same status. `succeeded` also clears `payment_overdue`, cancels a payment still pending at the payment provider and expires open payment links. A voided invoice returns 422 `update_on_voided_invoice`. A draft returns 422 `payment_status_update_on_draft_invoice` when the status changes.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: patchInvoice
   requestBody:
     required: true
-    description: Request payload
+    description: Invoice update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/InvoiceUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Invoice
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -135,16 +140,16 @@ delete:
   tags:
     - invoices
   summary: Delete invoice
-  description: >-
-    Only draft invoices not synchronized to an external integration can be
-    deleted. The response has status deleted; the invoice object does not expose
-    deleted_at.
+  description: |-
+    Deletes a draft invoice, with its draft credit notes, and sends the `invoice.deleted` webhook. The response returns the invoice with the status `deleted`. The invoice is then no longer listed or retrievable.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    A visible catalog invoice in another state returns 422 with `not_deletable`. A missing or already deleted invoice returns 404. A draft already synchronized to an integration returns 422 `invoice_synced_to_external_system`.
+
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: destroyInvoice
   responses:
     "200":
-      description: Successful response
+      description: Invoice
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

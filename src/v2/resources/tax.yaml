@@ -2,19 +2,19 @@ parameters:
   - name: code
     in: path
     required: true
-    description: Code of the tax within the organization.
+    description: Code of the tax to act on. An unknown or deleted code returns 404.
     schema:
       type: string
+      description: Code of the tax to act on. An unknown or deleted code returns 404.
       example: standard_vat
 get:
   tags:
     - taxes
   summary: Retrieve a tax
   description: |-
-    Retrieves a non-deleted tax by its code.
-    Requires the product catalog to be enabled and tax read permission on the API key.
-    Unknown taxes and taxes belonging to another organization return 404.
-    Assignments and relationship counts are not returned. Taxes have no supported expansions; a nonempty expands[] returns 400.
+    Retrieves a tax by its code. A deleted tax returns 404.
+
+    Requires the product catalog to be enabled and `tax` read permission on the API key.
   operationId: findTax
   responses:
     '200':
@@ -39,12 +39,9 @@ put:
     - taxes
   summary: Update a tax
   description: |-
-    Updates a non-deleted tax identified by the code in the path.
-    Requires the product catalog to be enabled and tax write permission on the API key.
-    Both PUT and PATCH accept partial updates. Omitted fields keep their current values.
-    The tax wrapper must be nonempty. The code field can rename the tax if no other tax of the organization, including a deleted one, uses the new code.
-    The applied_to_organization parameter is ignored and existing assignments are not changed by this parameter.
-    Taxes have no supported expansions; a nonempty expands[] returns 400 before updating the tax.
+    Updates the fields sent and keeps the others. A new `code` already used by another tax that is not deleted returns 422. Lago refreshes the draft invoices of the customers the tax applies to. Finalized invoices keep the values they were issued with. The `applied_to_organization` field of API v1 is ignored.
+
+    Requires the product catalog to be enabled and `tax` write permission on the API key.
   operationId: updateTax
   requestBody:
     required: true
@@ -56,7 +53,7 @@ put:
         example:
           tax:
             rate: '5.5'
-            description: Reduced VAT
+            description: Reduced VAT rate applied in France.
   responses:
     '200':
       description: Tax updated
@@ -82,11 +79,9 @@ patch:
     - taxes
   summary: Partially update a tax
   description: |-
-    Updates only the supplied fields of a non-deleted tax identified by its code.
-    Requires the product catalog to be enabled and tax write permission on the API key.
-    Behaves the same as PUT. The tax wrapper must be nonempty, and omitted fields keep their current values.
-    The applied_to_organization parameter is ignored and existing assignments are not changed by this parameter.
-    Taxes have no supported expansions; a nonempty expands[] returns 400 before updating the tax.
+    Updates the fields sent and keeps the others, as `PUT` does. A new `code` already used by another tax that is not deleted returns 422. Lago refreshes the draft invoices of the customers the tax applies to. Finalized invoices keep the values they were issued with. The `applied_to_organization` field of API v1 is ignored.
+
+    Requires the product catalog to be enabled and `tax` write permission on the API key.
   operationId: patchTax
   x-lago-cli-action: patch
   requestBody:
@@ -98,7 +93,7 @@ patch:
           $ref: '../schemas/TaxUpdateInput.yaml'
         example:
           tax:
-            name: Reduced VAT
+            name: Reduced VAT rate
   responses:
     '200':
       description: Tax updated
@@ -124,10 +119,9 @@ delete:
     - taxes
   summary: Delete a tax
   description: |-
-    Deletes a tax identified by its code and returns it with a non-null deleted_at timestamp.
-    Requires the product catalog to be enabled and tax write permission on the API key.
-    Deleted taxes are no longer returned by listing or retrieval. An unknown or already deleted tax returns 404.
-    Taxes have no supported expansions; a nonempty expands[] returns 400 before deletion.
+    Deletes the tax and removes it from every billing entity, customer, plan, rate card and wallet that applied it. Lago removes it from draft invoices and refreshes them. Finalized invoices keep it. The response returns the tax with its `deleted_at`. A deleted tax returns 404, and its code can be used again.
+
+    Requires the product catalog to be enabled and `tax` write permission on the API key.
   operationId: destroyTax
   responses:
     '200':
@@ -145,7 +139,7 @@ delete:
               name: VAT
               code: standard_vat
               rate: 20
-              description: Standard VAT
+              description: Standard VAT rate applied in France.
               created_at: '2022-04-29T08:59:51.123456Z'
               updated_at: '2022-04-30T10:00:00.123456Z'
               deleted_at: '2022-04-30T10:00:00.123456Z'

@@ -1,7 +1,7 @@
 post:
   operationId: planEntitlementDeleted
   summary: A feature entitlement has been removed from a plan
-  description: Plan entitlement deleted
+  description: A feature entitlement was removed from a plan
   parameters:
     - $ref: "../parameters/webhook_signature.yaml"
     - $ref: "../parameters/webhook_signature_algorithm.yaml"
@@ -25,8 +25,8 @@ post:
             webhook_type:
               type: string
               description: |-
-                Type of the webhook event.
-                Sent once for each feature entitlement that a write removes from a catalog plan.
+                Event name identifying the change to this entitlement.
+                Sent once for each feature entitlement that a write removes from a plan.
                 The entitlement carries the `values` it had before the delete, and `deleted_at` is set.
                 Sent only to organizations with the product catalog and entitlement events enabled.
               enum:
@@ -34,14 +34,14 @@ post:
               example: plan_entitlement.deleted
             object_type:
               type: string
-              description: Type of the object sent in the webhook.
+              description: Name of the payload field containing the plan entitlement.
               enum:
                 - plan_entitlement
               example: plan_entitlement
             organization_id:
               type: string
               format: "uuid"
-              description: Unique identifier of the organization, created by Lago.
+              description: Lago ID of the organization that the event belongs to.
               example: "1a901a90-1a90-1a90-1a90-1a901a901a90"
             plan_entitlement:
               $ref: "../schemas/PlanEntitlementObject.yaml"

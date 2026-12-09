@@ -1,5 +1,7 @@
 type: object
-description: Contract.
+description: >-
+  A contract: the agreement under which Lago bills a customer. It sets the rate cards that price the
+  products of the customer, when billing starts and ends, and how the invoices are built.
 required:
   - lago_id
   - external_id
@@ -23,44 +25,57 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the contract.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_id:
     type: string
-    description: External id.
-    example: example
+    description: >-
+      ID you assign to the contract in your system. If several records share this ID, include
+      `contract_code` to retrieve a specific contract.
+    example: contract_123
   code:
     type:
       - string
       - "null"
-    description: Immutable contract code. Null for existing contracts created without a code.
+    description: >-
+      Code of the contract, unique among the contracts that share its `external_id`. It cannot change.
+      `null` for contracts created before a code was required.
     example: initial
   lago_customer_id:
     type: string
-    description: Customer identifier created by Lago.
+    description: Lago ID of the customer who holds the contract.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_customer_id:
     type: string
-    description: External customer identifier.
+    description: "`external_id` of the customer who holds the contract."
     example: customer_123
   name:
     type:
       - string
       - "null"
-    description: Name.
-    example: example
+    description: Display name of the contract. `null` when it has none.
+    example: Annual agreement
   plan_code:
     type:
       - string
       - "null"
-    description: Optional plan code. Plan-less contracts use directly attached rate cards.
-    example: standard
+    description: >-
+      Code of the plan that the contract was created from, also when the plan was deleted later.
+      `null` for a contract without a plan, priced only by the rate cards applied to it.
+    example: startup_plan
   status:
     type: string
-    description: Lifecycle status. A draft never bills until it is published.
-    example: pending
+    description: |-
+      Lifecycle status of the contract.
+
+      - `draft`: being prepared. It does not bill until it is published.
+      - `pending`: published, waiting for its start. Lago activates it when `started_at` arrives.
+      - `active`: started. Its rate cards bill.
+      - `terminated`: ended after it started, by a deletion or when `ended_at` passed.
+      - `canceled`: deleted before it started. It never billed.
+    example: active
     enum:
       - draft
       - pending
@@ -69,85 +84,113 @@ properties:
       - canceled
   consolidate_invoice:
     type: boolean
-    description: Consolidate invoice.
-    example: false
+    description: >-
+      When `true`, the rate cards of the contract billed on the same day can share one invoice with
+      other rate cards of the customer that have the same currency, billing entity, payment method and
+      purchase order number. When `false`, each billing of a rate card of the contract has its own
+      invoice.
+    example: true
   purchase_order_number:
     type:
       - string
       - "null"
-    description: Purchase order number.
-    example: example
+    description: >-
+      Purchase order number of the customer, copied to the invoices of the contract. `null` when none
+      is set.
+    example: PO-123
   billing_anchor_date:
     type:
       - string
       - "null"
-    description: Optional billing anchor.
-    example: null
+    description: >-
+      Billing anchor set on the contract. The billing cycles of the rate cards align to this date. `null`
+      when none was set: the rate cards then align to the start date. See
+      `effective_billing_anchor_date` for the date in use.
+    example: "2025-03-15"
     format: date
   effective_billing_anchor_date:
     type:
       - string
       - "null"
-    description: Resolved billing anchor.
-    example: null
+    description: >-
+      Billing anchor in use: `billing_anchor_date` when set, otherwise the start date in the timezone of
+      the customer. Rate cards without an anchor of their own align their billing cycles to it. `null`
+      only when the contract has no start date.
+    example: "2025-03-15"
     format: date
   skip_invoice_custom_sections:
     type: boolean
-    description: Skip invoice custom sections.
+    description: When `true`, the contract adds no invoice custom section to its invoices.
     example: false
   started_at:
     type:
       - string
       - "null"
-    description: Started at.
-    example: null
+    description: >-
+      Start of the contract, in UTC, with microsecond precision. Lago activates a pending contract at
+      this time, and the rate cards start on this day in the timezone of the customer.
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   ended_at:
     type:
       - string
       - "null"
-    description: Ended at.
+    description: >-
+      Planned end of the contract, in UTC, with microsecond precision. When it passes, Lago terminates
+      the active contract. `null` when no end is planned.
     example: null
     format: date-time
   terminated_at:
     type:
       - string
       - "null"
-    description: Terminated at.
+    description: >-
+      Time the contract was terminated, in UTC, with microsecond precision: when it was deleted while
+      active, or its `ended_at`. `null` unless `status` is `terminated`.
     example: null
     format: date-time
   canceled_at:
     type:
       - string
       - "null"
-    description: Canceled at.
+    description: >-
+      Time the contract was canceled by a deletion as a draft or pending contract, in UTC, with
+      microsecond precision. `null` unless `status` is `canceled`.
     example: null
     format: date-time
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-02-20T10:30:00.123456Z
     format: date-time
   updated_at:
     type: string
     description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-02-20T10:30:00.123456Z
     format: date-time
   applied_rate_cards:
     type: array
-    description: Present only with expands[]=applied_rate_cards.
+    description: >-
+      Rate cards applied to the contract, newest first. Request `expands[]=applied_rate_cards` to
+      include them.
     items:
       $ref: ./ContractAppliedRateCardObject.yaml
   plan:
     anyOf:
       - $ref: ./CatalogPlanObject.yaml
       - type: "null"
-    description: Present only with expands[]=plan.
+    description: >-
+      Plan that the contract was created from, also when it was deleted later. `null` for a contract
+      without a plan. Request `expands[]=plan` to include it.
   customer:
     $ref: ./CustomerObject.yaml
-    description: Present only with expands[]=customer.
+    description: >-
+      Customer who holds the contract, also when it was deleted later. Request `expands[]=customer` to
+      include it.
   invoice_custom_sections:
     type: array
-    description: Present only with expands[]=invoice_custom_sections.
+    description: >-
+      Invoice custom sections selected for the invoices of the contract, the last selected first.
+      Request `expands[]=invoice_custom_sections` to include them.
     items:
       $ref: ./InvoiceCustomSectionObject.yaml

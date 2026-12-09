@@ -2,33 +2,42 @@ parameters:
   - name: external_id
     in: path
     required: true
-    description: External id.
+    description: >-
+      `external_id` of the contract in your system. When several contracts share it, send
+      `contract_code` to pick one.
     schema:
       type: string
-      description: External id.
-      example: external_123
+      description: >-
+        `external_id` of the contract in your system. When several contracts share it, send
+        `contract_code` to pick one.
+      example: contract_123
   - $ref: ../parameters/contract_code.yaml
 get:
   tags:
     - contracts
   summary: Retrieve contract
-  description: >-
-    Returns the contract identified by its external ID. Use contract_code when
-    multiple contracts share that external ID, including historical contracts.
+  description: |-
+    Returns the contract with this `external_id`, whatever its status. When several contracts share the `external_id`, including canceled and terminated ones, send `contract_code` to pick one.
 
-    Requires the product catalog to be enabled and contract read permission on the API key.
+    Use `expands[]` to include the applied rate cards, the plan, the customer or the invoice custom sections of the contract.
+
+    Requires the product catalog to be enabled and `contract` read permission on the API key.
   operationId: findContract
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response. Repeat `expands[]` to request several. Only the
+        listed names are supported, one level deep. Any other name returns a 400 error.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response. Repeat `expands[]` to request several. Only the
+          listed names are supported, one level deep. Any other name returns a 400 error.
         items:
           type: string
+          description: Name of a related record to include.
           enum:
             - applied_rate_cards
             - plan
@@ -37,7 +46,7 @@ get:
           example: applied_rate_cards
   responses:
     "200":
-      description: Successful response
+      description: Contract
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -59,23 +68,27 @@ put:
   tags:
     - contracts
   summary: Update contract
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-    External ID, contract code, and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
+    - For a draft or pending contract, you can change the name, plan, billing dates, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, and `invoice_custom_section`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+    - A terminated or canceled contract returns 422 with `contract_locked`.
 
-    Requires the product catalog to be enabled and contract write permission on the API key.
+    The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
+
+    Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: updateContract
   requestBody:
     required: true
-    description: Request payload
+    description: Contract update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -97,23 +110,27 @@ patch:
   tags:
     - contracts
   summary: Update contract
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-    External ID, contract code, and customer are immutable. Lifecycle status determines which other fields can change: a draft is edited like a pending contract.
+    - For a draft or pending contract, you can change the name, plan, billing dates, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, and `invoice_custom_section`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+    - A terminated or canceled contract returns 422 with `contract_locked`.
 
-    Requires the product catalog to be enabled and contract write permission on the API key.
+    The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
+
+    Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: patchContract
   requestBody:
     required: true
-    description: Request payload
+    description: Contract update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -135,15 +152,18 @@ delete:
   tags:
     - contracts
   summary: Delete contract
-  description: >-
-    DELETE ends the contract lifecycle; it does not delete the record. Active
-    contracts are terminated; draft and pending contracts are canceled.
+  description: |-
+    Ends the contract and returns it. The contract itself is kept.
 
-    Requires the product catalog to be enabled and contract write permission on the API key.
+    An `active` contract is terminated: `status` becomes `terminated`, `terminated_at` is set to now, and Lago schedules the last billing of its rate cards up to that time. A `draft` or `pending` contract is canceled: `status` becomes `canceled`, `canceled_at` is set, and nothing is billed. In both cases, the alerts of the contract wallets are deleted. Lago sends `contract.terminated` or `contract.canceled`.
+
+    A contract already terminated or canceled returns 422 `cannot_terminate`.
+
+    Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: destroyContract
   responses:
     "200":
-      description: Successful response
+      description: Contract
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -2,25 +2,25 @@ parameters:
   - name: log_id
     in: path
     required: true
-    description: Log id.
+    description: Unique ID of the security log entry, as returned in `log_id`.
     schema:
       type: string
-      description: Log id.
-      example: example_code
+      description: Unique ID of the security log entry, as returned in `log_id`.
+      example: 1a901a90-1a90-1a90-1a90-1a901a901a90
 get:
   tags:
     - security_logs
   summary: Retrieve security log
-  description: >-
-    Requires a premium license, available log storage and security logs enabled
-    for the organization. Records older than 90 days are excluded. No expansions
-    are supported.
+  description: |-
+    Retrieves one security event with the user, the affected resources and the device involved. Entries older than 90 days return 404. No expansions are supported.
 
-    Requires the product catalog to be enabled and security_log read permission on the API key.
+    Without a premium license, Lago returns 403 `feature_unavailable`. With a premium license, Lago returns 403 `forbidden` if security logs are disabled for the organization, or 403 `feature_unavailable` if they are enabled but unavailable on the instance.
+
+    Requires the product catalog to be enabled and `security_log` read permission on the API key.
   operationId: findSecurityLog
   responses:
     "200":
-      description: Successful response
+      description: Security log
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

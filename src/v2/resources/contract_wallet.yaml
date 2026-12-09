@@ -2,47 +2,51 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: External identifier of the contract.
+    description: ID of the contract in your system.
     schema:
       type: string
-      description: External identifier of the contract.
+      description: ID of the contract in your system.
       example: contract_123
   - $ref: ../parameters/contract_code.yaml
   - name: code
     in: path
     required: true
-    description: Contract Wallet code.
+    description: Code of the wallet, unique within the contract.
     schema:
       type: string
-      description: Contract Wallet code.
-      example: example_code
+      description: Code of the wallet, unique within the contract.
+      example: prepaid
 get:
   tags:
     - contract_wallets
   summary: Retrieve a wallet
-  description: Returns the requested record. Catalog wallets must also be enabled
-    for the organization. Requires the product catalog to be enabled and
-    contract_wallet read or write permission on the API key, according to the
-    HTTP method.
+  description: |-
+    Retrieves a wallet of a contract, with its balances. Request `expands[]=taxes` to include its taxes and `expands[]=metadata` to include its metadata.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
   operationId: findContractWallet
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include. Only the listed expansions are supported.
+      description: >-
+        Related records to include in the response, one level deep. Repeat `expands[]` to request
+        several. Any other name returns a 400 error.
       schema:
         type: array
-        description: Relationship names.
+        description: >-
+          Related records to include in the response, one level deep. Repeat `expands[]` to request
+          several. Any other name returns a 400 error.
         items:
           type: string
-          description: Relationship name.
+          description: Name of a relationship to include. `taxes` adds the wallet taxes and `metadata` adds its metadata.
           example: taxes
           enum:
             - taxes
             - metadata
   responses:
     "200":
-      description: Successful response
+      description: Contract wallet
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -64,23 +68,21 @@ put:
   tags:
     - contract_wallets
   summary: Update a wallet
-  description: PUT and PATCH accept partial updates. Only live contracts can be
-    edited. The wallet code, currency and tax application cannot change.
-    Supplied taxes, metadata and selectors replace their corresponding values.
-    Catalog wallets must also be enabled for the organization. Requires the
-    product catalog to be enabled and contract_wallet read or write permission
-    on the API key, according to the HTTP method.
+  description: |-
+    Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
   operationId: updateContractWallet
   requestBody:
     required: true
-    description: Request payload
+    description: Contract wallet update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractWalletUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract wallet
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -102,23 +104,21 @@ patch:
   tags:
     - contract_wallets
   summary: Update a wallet
-  description: PUT and PATCH accept partial updates. Only live contracts can be
-    edited. The wallet code, currency and tax application cannot change.
-    Supplied taxes, metadata and selectors replace their corresponding values.
-    Catalog wallets must also be enabled for the organization. Requires the
-    product catalog to be enabled and contract_wallet read or write permission
-    on the API key, according to the HTTP method.
+  description: |-
+    Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
   operationId: patchContractWallet
   requestBody:
     required: true
-    description: Request payload
+    description: Contract wallet update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractWalletUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract wallet
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -140,16 +140,17 @@ delete:
   tags:
     - contract_wallets
   summary: Delete a wallet
-  description: Soft-deletes a wallet of a live contract only when it has no
-    positive balance, unsettled inbound transactions or credit allocations.
-    Catalog wallets must also be enabled for the organization. Requires the
-    product catalog to be enabled and contract_wallet read or write permission
-    on the API key, according to the HTTP method.
+  description: |-
+    Deletes a wallet of a contract, with its alerts. Returns the deleted wallet with its `deleted_at`.
+
+    The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error. A wallet with a positive balance, or with an inbound transaction that is not settled, returns a 403 `wallet_holds_credit` error. A wallet with credit allocations returns a 403 `wallet_has_credit_allocations` error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
   operationId: destroyContractWallet
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Contract wallet
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

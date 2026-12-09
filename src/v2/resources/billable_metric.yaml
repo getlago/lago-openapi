@@ -2,38 +2,41 @@ parameters:
   - name: code
     in: path
     required: true
-    description: Code.
+    description: Code of the billable metric to act on. An unknown or deleted code returns 404.
     schema:
       type: string
-      description: Code.
-      example: example_code
+      description: Code of the billable metric to act on. An unknown or deleted code returns 404.
+      example: api_requests
 get:
   tags:
     - billable_metrics
   summary: Retrieve billable metric
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves a billable metric by its code. A deleted metric returns 404. Request `expands[]=filters` to include its filters.
 
-    Requires the product catalog to be enabled and billable_metric read permission on the API key.
+    Requires the product catalog to be enabled and `billable_metric` read permission on the API key.
   operationId: findBillableMetric
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response. `filters` adds the filters of the metric. Any
+        other name returns 400.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response. `filters` adds the filters of the metric. Any
+          other name returns 400.
         items:
           type: string
+          description: Name of a relationship to include.
           enum:
             - filters
           example: filters
   responses:
     "200":
-      description: Successful response
+      description: Billable metric
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -53,23 +56,23 @@ put:
   tags:
     - billable_metrics
   summary: Update billable metric
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the fields sent and keeps the others. Lago sends the `billable_metric.updated` webhook.
 
     Once a plan or a product, including a deleted product, uses the metric, only the name, description and permitted filter changes can be updated. Changing `code`, `aggregation_type`, `weighted_interval`, `field_name`, `recurring`, `rounding_function`, `rounding_precision` or `expression` returns 422 with `attached_to_plan`, or `attached_to_product` when only products use it. Sending a field's current value is accepted. Filter values referenced by product filters cannot be removed.
 
-    Requires the product catalog to be enabled and billable_metric write permission on the API key.
+    Requires the product catalog to be enabled and `billable_metric` write permission on the API key.
   operationId: updateBillableMetric
   requestBody:
     required: true
-    description: Request payload
+    description: Billable metric update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/BillableMetricUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Billable metric
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -91,23 +94,23 @@ patch:
   tags:
     - billable_metrics
   summary: Update billable metric
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the fields sent and keeps the others. Lago sends the `billable_metric.updated` webhook.
 
     Once a plan or a product, including a deleted product, uses the metric, only the name, description and permitted filter changes can be updated. Changing `code`, `aggregation_type`, `weighted_interval`, `field_name`, `recurring`, `rounding_function`, `rounding_precision` or `expression` returns 422 with `attached_to_plan`, or `attached_to_product` when only products use it. Sending a field's current value is accepted. Filter values referenced by product filters cannot be removed.
 
-    Requires the product catalog to be enabled and billable_metric write permission on the API key.
+    Requires the product catalog to be enabled and `billable_metric` write permission on the API key.
   operationId: patchBillableMetric
   requestBody:
     required: true
-    description: Request payload
+    description: Billable metric update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/BillableMetricUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Billable metric
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -129,17 +132,14 @@ delete:
   tags:
     - billable_metrics
   summary: Delete billable metric
-  description: >-
-    Soft-deletes the metric and all its charges and alerts. Draft invoices
-    containing those charges are marked for refresh. The deleted charges stop
-    billing that usage. A metric referenced by a product filter cannot be
-    deleted.
+  description: |-
+    Deletes the billable metric, with its filters, charges and alerts. Products that use it keep a reference to the deleted metric. Lago refreshes the draft invoices of plans that use it, and sends the `billable_metric.deleted` webhook. A metric whose filters a product filter uses cannot be deleted and returns 422.
 
-    Requires the product catalog to be enabled and billable_metric write permission on the API key.
+    Requires the product catalog to be enabled and `billable_metric` write permission on the API key.
   operationId: destroyBillableMetric
   responses:
     "200":
-      description: Successful response
+      description: Billable metric
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -1,5 +1,5 @@
 type: object
-description: Rate Card.
+description: Pricing of a product, or of the usage that one of its filters selects, in one currency. Its rates set the price over time.
 required:
   - lago_id
   - name
@@ -19,23 +19,25 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the rate card.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   name:
     type: string
-    description: Name.
-    example: example
+    description: Name of the rate card, shown in the Lago app.
+    example: API requests in USD
   code:
     type: string
-    description: Code.
-    example: example
+    description: >-
+      Unique code of the rate card among the organization's rate cards that are not deleted. Plans,
+      contracts and the rate card endpoints refer to the card by this code.
+    example: compute_usd
   description:
     type:
       - string
       - "null"
-    description: Description.
-    example: example
+    description: Free-text description of the rate card. `null` when none is set.
+    example: Default USD pricing for API requests.
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
@@ -50,44 +52,51 @@ properties:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the rate card is deleted.
     example: null
     format: date-time
   product_code:
     type: string
-    description: Code of the priced product.
+    description: Code of the product the card prices.
     example: api_requests
   product_filter_code:
     type:
       - string
       - "null"
-    description: Code of the priced filter, or null for the product default.
+    description: Code of the product filter whose usage the card prices. `null` when the card prices the product without a filter.
     example: eu
   currency:
     type: string
-    description: Currency as an ISO 4217 code.
+    description: Three-letter ISO 4217 code of the currency the card bills in.
     example: USD
   billing_timing:
     type: string
-    description: When fees are billed.
+    description: >-
+      When Lago bills the fees of the card. `arrears` bills at the end of each billing period.
+      `advance` bills a `fixed` product at the start of the period, and a `metered` product as its
+      usage events arrive.
     example: arrears
     enum:
       - arrears
       - advance
   proration:
     type: boolean
-    description: Proration.
+    description: Whether Lago prorates the fees of a partial billing period.
     example: false
   display_on_invoice:
     type: boolean
-    description: Display on invoice.
-    example: false
+    description: >-
+      Whether the fees of the card appear on invoices. `false` only for a `metered` product billed
+      in `advance`, whose fees Lago creates without an invoice.
+    example: true
   regroup_paid_fees:
     type:
       - string
       - "null"
-    description: Whether paid advance fees are regrouped into an invoice. Null keeps
-      fees standalone.
+    description: >-
+      What Lago does with the paid fees of a card whose `display_on_invoice` is `false`. `invoice`
+      groups them into an invoice at the end of the billing period. `null` leaves them without an
+      invoice.
     example: invoice
     enum:
       - invoice
@@ -96,29 +105,36 @@ properties:
     type:
       - string
       - "null"
-    description: Applied pricing unit code.
-    example: example
+    description: Code of the pricing unit that the rates of the card are expressed in. `null` when the rates are in `currency`.
+    example: tokens
   active_rate:
     anyOf:
       - $ref: ./RateCardRateObject.yaml
       - type: "null"
-    description: Present only with expands[]=active_rate. Null until a rate becomes
-      effective.
+    description: >-
+      Rate in effect now: the started rate with the latest `effective_from`. `null` until the first
+      rate starts. Request `expands[]=active_rate` to include it.
   rates:
     type: array
-    description: Present only with expands[]=rates. Sorted by effective_from, newest first.
+    description: >-
+      Rates of the card that are not deleted, latest `effective_from` first. Request
+      `expands[]=rates` to include them.
     items:
       $ref: ./RateCardRateObject.yaml
   taxes:
     type: array
-    description: Present only with expands[]=taxes.
+    description: >-
+      Taxes applied to the fees of the card, most recently applied first. Request `expands[]=taxes`
+      to include them.
     items:
       $ref: ./TaxObject.yaml
   product:
     $ref: ./ProductObject.yaml
-    description: Present only with expands[]=product.
+    description: Product the card prices. Request `expands[]=product` to include it.
   product_filter:
     anyOf:
       - $ref: ./ProductFilterObject.yaml
       - type: "null"
-    description: Present only with expands[]=product_filter.
+    description: >-
+      Product filter whose usage the card prices, or `null` for a card without a filter. Request
+      `expands[]=product_filter` to include it.

@@ -1,5 +1,7 @@
 type: object
-description: Effective feature entitlement of a contract.
+description: >-
+  A feature entitlement that applies to a contract: the feature granted by the plan or by the
+  contract, with the privilege values in effect.
 required:
   - lago_contract_id
   - feature_code
@@ -8,23 +10,26 @@ required:
 properties:
   lago_contract_id:
     type: string
-    description: Identifier of the contract.
+    description: Lago ID of the contract that the entitlement applies to.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   feature_code:
     type: string
-    description: Feature code.
+    description: Code of the feature that the entitlement grants.
     example: analytics
   source:
     type: string
-    description: Source of the feature entitlement. Individual privilege values can
-      have a different source.
+    description: >-
+      Origin of the feature: `plan` when the plan of the contract grants it, `contract` when only the
+      contract grants it. Each value has its own `source`.
     example: plan
     enum:
       - plan
       - contract
   values:
     type: array
-    description: Effective privilege values, including plan values and contract overrides, newest privilege first.
+    description: >-
+      Privilege values in effect for the contract, the values of the plan merged with the overrides of
+      the contract, newest privilege first.
     items:
       $ref: ./ContractEntitlementValueObject.yaml

@@ -1,38 +1,43 @@
 type: object
-description: Request payload.
+description: Feature to create, wrapped in the `feature` key.
 required:
   - feature
 properties:
   feature:
     type: object
-    description: Resource attributes.
+    description: Code, name, description and initial privileges of the feature.
     required:
       - code
     properties:
       code:
         type: string
-        description: Unique feature code within the organization.
+        description: >-
+          Unique code of the feature among the organization's features that are not deleted. Plans
+          and contracts grant the feature by this code. Surrounding spaces are removed. It cannot
+          change after creation.
         example: analytics
         maxLength: 255
       name:
         type:
           - string
           - "null"
-        description: Feature name.
+        description: Name of the feature, shown in the Lago app.
         example: Analytics
         maxLength: 255
       description:
         type:
           - string
           - "null"
-        description: Feature description.
-        example: Analytics access.
+        description: Free-text description of what the feature gives access to.
+        example: Access to the analytics dashboards.
         maxLength: 600
       privileges:
         type:
           - array
           - "null"
-        description: Initial privileges. At most 50 privileges are allowed.
+        description: >-
+          Privileges to create with the feature, at most 50. Each `code` must be unique within the
+          list. Omit it, or send `null` or an empty array, to create the feature without privileges.
         items:
           $ref: ./FeaturePrivilegeBaseInput.yaml
         maxItems: 50

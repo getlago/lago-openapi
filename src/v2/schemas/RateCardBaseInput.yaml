@@ -3,27 +3,35 @@ minProperties: 1
 properties:
   name:
     type: string
-    description: Name shown in the catalog.
-    example: Compute
+    description: Name of the rate card, shown in the Lago app.
+    example: API requests in USD
   code:
     type: string
-    description: Unique code within the organization.
-    example: example_code
+    description: >-
+      Unique code of the rate card among the organization's rate cards that are not deleted. Plans,
+      contracts and the rate card endpoints refer to the card by this code. Letters, digits, `_`,
+      `-` and `.` are allowed.
+    example: compute_usd
     pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
   description:
     type:
       - string
       - "null"
-    description: Internal description.
-    example: Compute charges.
+    description: Free-text description of the rate card.
+    example: Default USD pricing for API requests.
   currency:
     type: string
-    description: ISO 4217 billing currency.
+    description: >-
+      Three-letter ISO 4217 code of the currency the card bills in. Plans and contracts can apply
+      the card only in their own currency.
     example: USD
     pattern: ^[A-Z]{3}$
   billing_timing:
     type: string
-    description: When fees are billed.
+    description: >-
+      When Lago bills the fees of the card. `arrears` bills at the end of each billing period.
+      `advance` bills a `fixed` product at the start of the period, and a `metered` product as its
+      usage events arrive. Defaults to `arrears`.
     example: arrears
     enum:
       - arrears
@@ -31,19 +39,27 @@ properties:
     default: arrears
   proration:
     type: boolean
-    description: Whether charges are prorated.
+    description: >-
+      Whether Lago prorates the fees of a partial billing period. For a `metered` product, the
+      billable metric must be `recurring` and must not use `weighted_sum_agg`. Defaults to `false`.
     example: false
     default: false
   display_on_invoice:
     type: boolean
-    description: Whether generated fees are shown on invoices.
+    description: >-
+      Whether the fees of the card appear on invoices. Defaults to `true`. `false` is allowed only
+      for a `metered` product billed in `advance`: Lago then creates each fee without an invoice.
     example: true
     default: true
   regroup_paid_fees:
     type:
       - string
       - "null"
-    description: Only for hidden advance fees. Null keeps paid fees standalone.
+    description: >-
+      What Lago does with the paid fees of a card whose `display_on_invoice` is `false`. `invoice`
+      groups them into an invoice at the end of the billing period. `null` leaves them without an
+      invoice. `invoice` is allowed only with `billing_timing` `advance` and `display_on_invoice`
+      `false`.
     example: invoice
     enum:
       - invoice
@@ -52,34 +68,37 @@ properties:
     type:
       - string
       - "null"
-    description: Pricing unit code, or null for currency pricing.
+    description: >-
+      Code of the pricing unit that the rates of the card are expressed in. Each rate then needs
+      `applied_pricing_unit_conversion_rate`. `null` prices directly in `currency`. A code that is
+      not a pricing unit of the organization returns 422.
     example: tokens
   tax_codes:
     type: array
-    description: Tax codes to assign. An empty array clears the assignments.
+    description: Codes of the taxes applied to the fees of the card. An unknown code returns 404.
     items:
       type: string
-      description: Tax code.
+      description: Code of a tax of the organization.
       example: standard_vat
   product_code:
     type: string
-    description: Code of the product being priced.
+    description: Code of the product the card prices. An unknown code returns 404. It cannot change after creation.
     example: api_requests
   product_filter_code:
     type:
       - string
       - "null"
-    description: Filter code belonging to this product.
+    description: >-
+      Code of a filter of the product, to price only the usage that the filter selects. Omit it or
+      send `null` to price the product without a filter. An unknown code returns 404. It cannot
+      change after creation.
     example: eu
   rates:
     type: array
-    description: Initial effective-dated rates. A failure rolls back the card and its rates.
+    description: >-
+      Rates to create with the card, in array order. The first can start as early as January 1, 1970
+      UTC. Omitting its start date uses that date. Each additional rate needs a unique start of
+      today or later, after any rate already in effect. Future rates can be supplied out of date
+      order. If any rate fails, Lago rolls back the card and all its rates.
     items:
-      allOf:
-        - $ref: ./RateCardRateBaseInput.yaml
-        - type: object
-          required:
-            - code
-            - effective_from
-            - rate_model
-            - billing_interval_unit
+      $ref: ./RateCardRateCreateFields.yaml
