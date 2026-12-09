@@ -2,52 +2,44 @@ parameters:
   - name: external_id
     in: path
     required: true
-    description: External id.
+    description: >-
+      `external_id` of the contract in your system. When several contracts share it, send
+      `contract_code` to pick one.
     schema:
       type: string
-      description: External id.
-      example: external_123
+      description: >-
+        `external_id` of the contract in your system. When several contracts share it, send
+        `contract_code` to pick one.
+      example: contract_123
   - $ref: ../parameters/contract_code.yaml
 post:
   tags:
     - contracts
   summary: Publish contract
-  description: >-
-    Publishes a draft contract so billing can start; it is the only way out of
-    draft. A draft whose start is ahead becomes pending and starts on its start
-    date. A draft whose start has passed becomes active now: the first period
-    that is due is billed at once, and each further period elapsed since the
-    start is billed on a following hourly run. Usage billed in advance and
-    received while the contract was a draft is not billed.
+  description: |-
+    Publishes a draft contract so that it can bill. A draft whose start is in the future becomes `pending`, and Lago activates it when the start arrives. A draft whose start has passed becomes `active` at once, and Lago bills the periods elapsed since the start, which can produce several invoices. Rate cards that bill usage in advance do not bill the usage events received while the contract was a draft.
 
-    Publishing a pending or active contract again publishes nothing; a pending
-    contract whose start has passed is activated. Sends the
-    contract.published webhook, then contract.started when the contract
-    becomes active.
+    Lago sends `contract.published`, then `contract.started` when the contract becomes active. Publishing a `pending` or `active` contract again changes nothing and sends nothing, except that a pending contract whose start has passed is activated. A retry is therefore safe.
 
-    Errors (422): cannot_publish on contract for a terminated or canceled
-    contract; already_ended on ended_at; customer_deleted on customer;
-    active_contract_exists or value_already_exists on external_id when another
-    active or pending contract uses the external id; value_is_mandatory on
-    contract_code when several contracts share the external id and none is
-    given, or value_is_invalid when it is blank; concurrency_conflict on base
-    when another operation holds the customer's billing schedule, which a retry
-    resolves.
+    The request returns 422 when the contract is canceled or terminated (`cannot_publish`), has no `started_at` (`value_is_mandatory`), has an `ended_at` in the past (`already_ended`), belongs to a deleted customer (`customer_deleted`), or shares its `external_id` with a pending or active contract (`active_contract_exists` or `value_already_exists`). A `concurrency_conflict` error means that another operation holds the contract: retry once it ends.
 
-    Requires Lago v1.58.0 or later, the product catalog to be enabled and
-    contract write permission on the API key.
+    Requires Lago v1.58.0 or later, the product catalog to be enabled and `contract` write permission on the API key.
   operationId: publishContract
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response. Repeat `expands[]` to request several. Only the
+        listed names are supported, one level deep. Any other name returns a 400 error.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response. Repeat `expands[]` to request several. Only the
+          listed names are supported, one level deep. Any other name returns a 400 error.
         items:
           type: string
+          description: Name of a related record to include.
           enum:
             - applied_rate_cards
             - plan
@@ -56,7 +48,7 @@ post:
           example: applied_rate_cards
   responses:
     "200":
-      description: Successful response
+      description: Contract
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

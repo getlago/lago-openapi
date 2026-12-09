@@ -1,5 +1,5 @@
 type: object
-description: Product Category.
+description: Category that groups products in the catalog and on invoices.
 required:
   - lago_id
   - name
@@ -12,29 +12,31 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the product category.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   name:
     type: string
-    description: Name.
-    example: example
+    description: Name of the product category, shown in the Lago app. Invoices use it when `invoice_display_name` is blank.
+    example: Compute
   code:
     type: string
-    description: Code.
-    example: example
+    description: Unique code of the product category in the organization. Products and the category endpoints refer to the category by this code.
+    example: compute
   description:
     type:
       - string
       - "null"
-    description: Description.
-    example: example
+    description: Free-text description of the product category. `null` when none is set.
+    example: Compute services billed on usage.
   invoice_display_name:
     type:
       - string
       - "null"
-    description: Invoice display name.
-    example: example
+    description: >-
+      Name of the category on invoices, where it groups the fees of its products. `null` or blank
+      when invoices use `name`.
+    example: Compute services
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
@@ -49,6 +51,6 @@ properties:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the category is deleted.
     example: null
     format: date-time

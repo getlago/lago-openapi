@@ -2,10 +2,10 @@ get:
   tags:
     - features
   summary: List all features
-  description: Returns a cursor-paginated list, newest first. Offset pagination
-    parameters are rejected. Requires the product catalog to be enabled and
-    feature read or write permission on the API key, according to the HTTP
-    method.
+  description: |-
+    Lists the features of the organization, newest first, without their privileges. Deleted features are not listed. Use `after` and `before` to navigate. The `page` and `per_page` parameters are rejected with 400.
+
+    Requires the product catalog to be enabled and `feature` read permission on the API key.
   operationId: findAllFeatures
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -17,14 +17,14 @@ get:
     - name: search_term
       in: query
       required: false
-      description: Searches feature names, codes and descriptions.
+      description: Returns features whose name, code or description contains this text, ignoring case.
       schema:
         type: string
-        description: Text to search.
+        description: Returns features whose name, code or description contains this text, ignoring case.
         example: analytics
   responses:
     "200":
-      description: Successful response
+      description: Page of features
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -36,14 +36,14 @@ get:
             features:
               - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
                 code: analytics
-                name: null
-                description: null
+                name: Analytics
+                description: Access to the analytics dashboards.
                 created_at: 2022-04-29T08:59:51.123456Z
                 updated_at: 2022-04-29T08:59:51.123456Z
                 deleted_at: null
             meta:
-              ? next_cursor
-              ? prev_cursor
+              next_cursor: null
+              prev_cursor: null
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":
@@ -56,34 +56,39 @@ post:
   tags:
     - features
   summary: Create a feature
-  description: Creates a feature and optionally up to 50 initial privileges.
-    Requires the product catalog to be enabled and feature read or write
-    permission on the API key, according to the HTTP method.
+  description: |-
+    Creates a feature, with up to 50 privileges. A `code` already used by another feature that is not deleted returns 422. Request `expands[]=privileges` to include the created privileges in the response. Lago sends the `feature.created` webhook.
+
+    Requires the product catalog to be enabled and `feature` write permission on the API key.
   operationId: createFeature
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include. Only the listed expansions are supported.
+      description: >-
+        Related records to include in the response. `privileges` adds the privileges of the
+        feature. Any other name returns 400.
       schema:
         type: array
-        description: Relationship names.
+        description: >-
+          Related records to include in the response. `privileges` adds the privileges of the
+          feature. Any other name returns 400.
         items:
           type: string
-          description: Relationship name.
+          description: Name of a relationship to include.
           example: privileges
           enum:
             - privileges
   requestBody:
     required: true
-    description: Request payload
+    description: Feature creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/FeatureCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Feature
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

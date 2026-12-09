@@ -2,13 +2,12 @@ get:
   tags:
     - security_logs
   summary: List security logs
-  description: >-
-    Returns a cursor-paginated list ordered by log time, newest first. Use after
-    or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists security events of the organization, such as API key changes, member changes and logins from new devices, newest first by `logged_at`, then by `log_id`. Use `after` or `before` to navigate. The `page` and `per_page` parameters are rejected. Only entries from the last 90 days are returned.
 
-    Requires a premium license and available log storage. Security logs must also be enabled for the organization. Results are ordered by logged_at and log_id, both descending, within the fixed 90-day retention period.
+    Requires a premium license and the security logs option enabled for the organization. Self-hosted instances also need ClickHouse configured. Otherwise the request returns 403.
 
-    Requires the product catalog to be enabled and security_log read permission on the API key.
+    Requires the product catalog to be enabled and `security_log` read permission on the API key.
   operationId: findAllSecurityLogs
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -18,71 +17,78 @@ get:
     - name: from_date
       in: query
       required: false
-      description: Inclusive lower bound as an ISO 8601 date or timestamp. A date is
-        interpreted as midnight UTC.
+      description: >-
+        Return entries logged at or after this ISO 8601 date or timestamp. A date alone means
+        midnight UTC.
       schema:
         type: string
-        description: Inclusive lower bound as an ISO 8601 date or timestamp. A date is
-          interpreted as midnight UTC.
-        example: 2022-04-29T08:59:51.123456Z
+        description: >-
+          Return entries logged at or after this ISO 8601 date or timestamp. A date alone means
+          midnight UTC.
+        example: "2025-03-01T00:00:00Z"
     - name: to_date
       in: query
       required: true
-      description: Inclusive upper bound as an ISO 8601 date or timestamp. A date is
-        interpreted as midnight UTC. Required; a request without it returns 422.
+      description: >-
+        Return entries logged at or before this ISO 8601 date or timestamp. A date alone means
+        midnight UTC at the start of that day, so later entries of that day are excluded. A request
+        without it returns 422.
       schema:
         type: string
-        description: Inclusive upper bound as an ISO 8601 date or timestamp. A date is
-          interpreted as midnight UTC. Required; a request without it returns
-          422.
-        example: 2022-04-29T08:59:51.123456Z
+        description: >-
+          Return entries logged at or before this ISO 8601 date or timestamp. A date alone means
+          midnight UTC at the start of that day, so later entries of that day are excluded. A request
+          without it returns 422.
+        example: "2025-03-31T23:59:59Z"
     - name: user_ids[]
       in: query
       required: false
-      description: User ids[].
+      description: Return entries about actions of the organization members with any of these user IDs.
       schema:
         type: array
-        description: User ids.
+        description: Return entries about actions of the organization members with any of these user IDs.
         items:
           type: string
-          description: User ids.
-          example: example
+          description: Lago ID of a user.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     - name: api_key_ids[]
       in: query
       required: false
-      description: Api key ids[].
+      description: Return entries about actions made with any of these API keys.
       schema:
         type: array
-        description: Api key ids.
+        description: Return entries about actions made with any of these API keys.
         items:
           type: string
-          description: Api key ids.
-          example: example
+          description: Lago ID of an API key.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     - name: log_types[]
       in: query
       required: false
-      description: Log types[].
+      description: Return entries whose `log_type` matches any of these values.
       schema:
         type: array
-        description: Log types.
+        description: Return entries whose `log_type` matches any of these values.
         items:
           type: string
-          description: Log types.
-          example: example
+          description: >-
+            Category of security event: `api_key`, `billing_entity`, `export`, `integration`,
+            `organization`, `role`, `user` or `webhook_endpoint`.
+          example: api_key
     - name: log_events[]
       in: query
       required: false
-      description: Log events[].
+      description: Return entries whose `log_event` matches any of these values.
       schema:
         type: array
-        description: Log events.
+        description: Return entries whose `log_event` matches any of these values.
         items:
           type: string
-          description: Log events.
-          example: example
+          description: Security event, written `<log_type>.<action>`, such as `api_key.rotated`.
+          example: api_key.rotated
   responses:
     "200":
-      description: Successful response
+      description: Page of security logs
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

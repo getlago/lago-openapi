@@ -2,50 +2,48 @@ parameters:
   - name: plan_code
     in: path
     required: true
-    description: Plan code.
+    description: Code of the catalog plan.
     schema:
       type: string
-      description: Plan code.
-      example: example_code
+      description: Code of the catalog plan.
+      example: standard
   - name: applied_rate_card_code
     in: path
     required: true
-    description: Code of the rate card applied to the parent, returned as
-      rate_card_code on the applied rate card.
+    description: Code of the rate card attached to the plan, as returned in `rate_card_code`.
     schema:
       type: string
-      description: Code of the rate card applied to the parent, returned as
-        rate_card_code on the applied rate card.
+      description: Code of the rate card attached to the plan, as returned in `rate_card_code`.
       example: compute_usd
   - name: code
     in: path
     required: true
-    description: Code.
+    description: Code of the rate phase, unique within the applied rate card.
     schema:
       type: string
-      description: Code.
-      example: example_code
+      description: Code of the rate phase, unique within the applied rate card.
+      example: introductory
 put:
   tags:
     - plan_rate_phases
   summary: Update rate phase
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates a pricing phase of a rate card attached to a catalog plan. Send only the fields to change. A new `position` moves the phase and shifts the phases in between. The last, indefinite phase stays last. A `rate_override` object replaces the current override, and `null` removes it. Lago sends a `plan_rate_card.updated` webhook.
 
-    A null rate_override removes the override. Structural rate card fields are not overridable. Parent locking rules apply.
+    Returns a 422 `plan_locked` error while the plan has a contract that is not canceled.
 
-    Requires the product catalog to be enabled and plan_rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `plan_rate_card` write permission on the API key.
   operationId: updatePlanRatePhase
   requestBody:
     required: true
-    description: Request payload
+    description: Rate phase update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RatePhaseUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan rate phase
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -67,23 +65,23 @@ patch:
   tags:
     - plan_rate_phases
   summary: Update rate phase
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates a pricing phase of a rate card attached to a catalog plan. Send only the fields to change. A new `position` moves the phase and shifts the phases in between. The last, indefinite phase stays last. A `rate_override` object replaces the current override, and `null` removes it. Lago sends a `plan_rate_card.updated` webhook.
 
-    A null rate_override removes the override. Structural rate card fields are not overridable. Parent locking rules apply.
+    Returns a 422 `plan_locked` error while the plan has a contract that is not canceled.
 
-    Requires the product catalog to be enabled and plan_rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `plan_rate_card` write permission on the API key.
   operationId: patchPlanRatePhase
   requestBody:
     required: true
-    description: Request payload
+    description: Rate phase update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RatePhaseUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan rate phase
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -105,16 +103,17 @@ delete:
   tags:
     - plan_rate_phases
   summary: Delete rate phase
-  description: >-
-    Removes the phase and renumbers later positions. The final indefinite phase
-    and the only remaining phase cannot be deleted.
+  description: |-
+    Removes a pricing phase and its rate override from a rate card attached to a catalog plan. The phases after it move up by one. The last, indefinite phase and the only phase of a card cannot be removed. Lago sends a `plan_rate_card.updated` webhook and returns the removed phase with its `deleted_at`.
 
-    Requires the product catalog to be enabled and plan_rate_card write permission on the API key.
+    Returns a 422 `plan_locked` error while the plan has a contract that is not canceled.
+
+    Requires the product catalog to be enabled and `plan_rate_card` write permission on the API key.
   operationId: destroyPlanRatePhase
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Plan rate phase
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

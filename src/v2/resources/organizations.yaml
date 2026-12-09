@@ -2,15 +2,14 @@ get:
   tags:
     - organizations
   summary: Retrieve the organization
-  description: >-
-    Returns the organization associated with the API key. No expansions are
-    supported.
+  description: |-
+    Retrieves the organization that owns the API key. No expansions are supported.
 
-    Requires the product catalog to be enabled and organization read permission on the API key.
+    Requires the product catalog to be enabled and `organization` read permission on the API key.
   operationId: findOrganization
   responses:
     "200":
-      description: Successful response
+      description: Organization
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -28,22 +27,21 @@ put:
   tags:
     - organizations
   summary: Update the organization
-  description: >-
-    Updates email and slug. Omitted fields are unchanged. Name and events_store
-    are read-only.
+  description: |-
+    Updates the `email` and `slug` of the organization that owns the API key. Omitted fields keep their value. `name` and `events_store` cannot change through the API. Changing `email` also changes the email of the default billing entity.
 
-    Requires the product catalog to be enabled and organization write permission on the API key.
+    Requires the product catalog to be enabled and `organization` write permission on the API key.
   operationId: updateOrganization
   requestBody:
     required: true
-    description: Request payload
+    description: Organization update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/OrganizationUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Organization
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

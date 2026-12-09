@@ -2,42 +2,47 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: External identifier of the contract.
+    description: >-
+      `external_id` of the contract in your system. When several contracts share it, send
+      `contract_code` to pick one.
     schema:
       type: string
-      description: External identifier of the contract.
+      description: >-
+        `external_id` of the contract in your system. When several contracts share it, send
+        `contract_code` to pick one.
       example: contract_123
   - $ref: ../parameters/contract_code.yaml
   - name: code
     in: path
     required: true
-    description: Feature code.
+    description: Code of the feature that the privilege belongs to.
     schema:
       type: string
-      description: Feature code.
+      description: Code of the feature that the privilege belongs to.
       example: analytics
   - name: privilege_code
     in: path
     required: true
-    description: Privilege code.
+    description: Code of the privilege whose value to remove from the contract.
     schema:
       type: string
-      description: Privilege code.
+      description: Code of the privilege whose value to remove from the contract.
       example: seats
 delete:
   tags:
     - contract_entitlements
   summary: Delete an entitlement privilege
-  description: Removes one privilege value and returns the entitlement with its
-    remaining values. Only live contracts can be edited. Pagination and
-    expansions are rejected. Requires the product catalog to be enabled and
-    contract read or write permission on the API key, according to the HTTP
-    method.
+  description: |-
+    Removes the value of one privilege from the contract and returns the entitlement with the values that still apply. When the plan sets the value, the contract stops using it and the plan does not change. A feature or a privilege value that does not apply to the contract returns 404.
+
+    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable`). The request takes no pagination or `expands[]` parameter. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
+
+    Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: destroyContractEntitlementPrivilege
   x-lago-cli-action: delete-privilege
   responses:
     "200":
-      description: Successful response
+      description: Contract entitlement
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

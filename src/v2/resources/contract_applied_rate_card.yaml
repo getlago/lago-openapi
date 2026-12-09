@@ -2,49 +2,58 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: Contract external id.
+    description: >-
+      `external_id` of the contract in your system. When several contracts share it, send
+      `contract_code` to pick one.
     schema:
       type: string
-      description: Contract external id.
-      example: external_123
+      description: >-
+        `external_id` of the contract in your system. When several contracts share it, send
+        `contract_code` to pick one.
+      example: contract_123
   - name: code
     in: path
     required: true
-    description: Code of the rate card applied to the parent, returned as
-      rate_card_code on the applied rate card.
+    description: >-
+      Code of the rate card applied to the contract, as returned in `rate_card_code`. It identifies
+      the applied rate card on the contract.
     schema:
       type: string
-      description: Code of the rate card applied to the parent, returned as
-        rate_card_code on the applied rate card.
+      description: >-
+        Code of the rate card applied to the contract, as returned in `rate_card_code`. It identifies
+        the applied rate card on the contract.
       example: compute_usd
   - $ref: ../parameters/contract_code.yaml
 get:
   tags:
     - contract_applied_rate_cards
   summary: Retrieve applied rate card
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Returns the rate card applied to the contract, identified by its rate card code. Send `expands[]=rate_phases` to include its rate phases and their rate overrides.
 
-    Requires the product catalog to be enabled and contract_rate_card read permission on the API key.
+    Requires the product catalog to be enabled and `contract_rate_card` read permission on the API key.
   operationId: findContractAppliedRateCard
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response. Only `rate_phases` is supported, one level deep.
+        Any other name returns a 400 error.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response. Only `rate_phases` is supported, one level deep.
+          Any other name returns a 400 error.
         items:
           type: string
+          description: Name of a related record to include.
           enum:
             - rate_phases
           example: rate_phases
   responses:
     "200":
-      description: Successful response
+      description: Contract applied rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -66,23 +75,21 @@ put:
   tags:
     - contract_applied_rate_cards
   summary: Update applied rate card
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the units, billing anchor or billing scope of a rate card applied to a `draft` or `pending` contract. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same. A new `billing_anchor_date` or `billing_scope` recomputes the billing schedule of the rate card. Other contracts return 422 `contract_locked`. Lago sends `contract_rate_card.updated`.
 
-    Only pending contracts can be edited.
-
-    Requires the product catalog to be enabled and contract_rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
   operationId: updateContractAppliedRateCard
   requestBody:
     required: true
-    description: Request payload
+    description: Contract applied rate card update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractAppliedRateCardUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract applied rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -104,23 +111,21 @@ patch:
   tags:
     - contract_applied_rate_cards
   summary: Update applied rate card
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the units, billing anchor or billing scope of a rate card applied to a `draft` or `pending` contract. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same. A new `billing_anchor_date` or `billing_scope` recomputes the billing schedule of the rate card. Other contracts return 422 `contract_locked`. Lago sends `contract_rate_card.updated`.
 
-    Only pending contracts can be edited.
-
-    Requires the product catalog to be enabled and contract_rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
   operationId: patchContractAppliedRateCard
   requestBody:
     required: true
-    description: Request payload
+    description: Contract applied rate card update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractAppliedRateCardUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract applied rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -142,15 +147,15 @@ delete:
   tags:
     - contract_applied_rate_cards
   summary: Delete applied rate card
-  description: >-
-    Removes the rate card from a pending contract.
+  description: |-
+    Removes the rate card from a `draft` or `pending` contract, with its rate phases and their rate overrides. The response returns the removed applied rate card, with `deleted_at` set. Other contracts return 422 `contract_locked`. Lago sends `contract_rate_card.deleted`.
 
-    Requires the product catalog to be enabled and contract_rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
   operationId: destroyContractAppliedRateCard
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Contract applied rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

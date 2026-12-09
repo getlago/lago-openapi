@@ -1,6 +1,8 @@
 type: object
-description: Customer mapping to an integration. Provider-specific settings are
-  included as additional top-level fields.
+description: >-
+  Link between a customer and its record in an accounting, tax or CRM integration. Settings of the
+  link, such as `sync_with_provider`, `subsidiary_id` for NetSuite or `targeted_object` for HubSpot,
+  are added as extra top-level fields.
 required:
   - lago_id
   - external_customer_id
@@ -12,20 +14,22 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: >-
+      Unique Lago ID of the integration mapping. Send it as the entry's `id` when you update the
+      customer, to keep or change the mapping.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_customer_id:
     type:
       - string
       - "null"
-    description: Customer identifier in the integration.
-    example: customer_123
+    description: ID of the customer's record in the integration, such as a NetSuite customer ID.
+    example: "4521"
   type:
     type:
       - string
       - "null"
-    description: Integration type.
+    description: Integration service the customer is linked to, such as `netsuite` or `hubspot`.
     example: netsuite
     enum:
       - netsuite
@@ -40,24 +44,30 @@ properties:
     type:
       - string
       - "null"
-    description: Integration code.
-    example: anrok
+    description: Code of the integration connection in Lago.
+    example: netsuite_us
   code:
     type:
       - string
       - "null"
-    description: Mapping code.
-    example: default
+    description: >-
+      Code of the mapping, unique for the customer within its `category`. Defaults to
+      `integration_code`.
+    example: netsuite_us
   is_default:
     type: boolean
-    description: Whether this mapping is the default.
-    example: false
+    description: >-
+      Whether Lago uses this mapping by default for its `category`. The first mapping of a category
+      becomes the default.
+    example: true
   category:
     type:
       - string
       - "null"
-    description: Integration category.
-    example: payment
+    description: >-
+      Kind of integration: `accounting` for NetSuite, Xero and QuickBooks, `tax` for Anrok and
+      Avalara, `crm` for HubSpot and Salesforce.
+    example: accounting
     enum:
       - payment
       - tax

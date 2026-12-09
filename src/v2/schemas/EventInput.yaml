@@ -1,44 +1,56 @@
 type: object
-description: Event to ingest.
+description: A usage event, measured by a billable metric and billed to a contract.
 required:
   - transaction_id
   - code
 properties:
   transaction_id:
     type: string
-    description: Transaction identifier supplied by the sender.
-    example: transaction_123
+    description: >-
+      Unique ID of the event in your system, up to 1,000 characters. Lago uses it with the contract
+      to detect duplicates, so a retried request does not count the same usage twice.
+    example: txn_20250301_0001
     minLength: 1
     maxLength: 1000
   code:
     type: string
-    description: Event code.
+    description: Code of the billable metric that measures this event. Events whose code matches no billable metric are not billed, and Lago reports them in the `events.errors` webhook.
     example: compute
     minLength: 1
   external_contract_id:
     type:
       - string
       - "null"
-    description: External contract identifier.
+    description: External ID of the contract the usage belongs to. Lago bills the event on this contract.
     example: contract_123
   timestamp:
     type:
       - number
       - string
-    description: Unix timestamp in seconds. Defaults to the request time. Must be on
-      or after 1970-01-01 and before 2300-01-01; deployment-specific time limits
-      may also apply.
-    example: 1651222791.123456
+    description: >-
+      Time the usage happened, as a Unix timestamp in seconds, with an optional fraction. Defaults to
+      the time Lago receives the request. It must be on or after January 1, 1970 and before
+      January 1, 2300. Self-hosted instances can also refuse events too far in the past or the
+      future. An invalid value returns 422.
+    example: 1740824130.5
   precise_total_amount_cents:
     type:
       - number
       - string
       - "null"
-    description: Finite amount in cents, as a number or decimal string.
+    description: >-
+      Price of this event in cents, for metrics billed with dynamic pricing. Send a number or a
+      decimal string. Fractions of a cent are kept.
     example: "125.5"
   properties:
     type:
       - object
       - "null"
     additionalProperties: true
-    description: Event properties. Defaults to an empty object.
+    description: >-
+      Values that describe the usage, such as a quantity or a region. Include the property that the
+      billable metric aggregates (`field_name`) and the properties its filters match. Defaults to
+      an empty object.
+    example:
+      gb: 12.5
+      region: eu-west-1

@@ -3,23 +3,28 @@ minProperties: 1
 properties:
   rate_card_code:
     type: string
-    description: Code of the rate card to attach.
+    description: >-
+      Code of the rate card to apply. It must be in the currency of the contract, and no other applied
+      rate card can price the same product and product filter.
     example: compute_usd
   units:
     type:
       - string
       - "null"
-    description: Quantity for fixed pricing. Null uses the default quantity. Sent as
-      a decimal string.
-    example: "1.5"
+    description: >-
+      Quantity to bill for a fixed product, sent as a decimal string, 0 or more. Omitted or `null`,
+      no quantity is set and the rate card bills 0 units. Metered products bill their usage instead.
+    example: "10.0"
     pattern: ^[0-9]+(\.[0-9]+)?$
   rate_phases:
     type:
       - array
       - "null"
-    description: Complete phase sequence with positions exactly 1 through the number
-      of phases. Omitted or null creates one default indefinite phase. An
-      explicit empty list is rejected.
+    description: >-
+      Rate phases of the applied rate card, all at once, with positions from 1 to the number of
+      phases. Only the last phase is indefinite, without `billing_interval_cycle_count`. Omitted or
+      `null`, the rate card gets one indefinite phase with code `default`. An empty list returns 422
+      `value_is_mandatory`.
     items:
       allOf:
         - $ref: ./RatePhaseBaseInput.yaml
@@ -32,13 +37,17 @@ properties:
     type:
       - string
       - "null"
-    description: Billing anchor for this applied card. Defaults to the contract anchor.
+    description: >-
+      Date that the billing cycles of the rate card align to. Omitted or `null`, the rate card uses
+      the `effective_billing_anchor_date` of the contract and follows its changes.
     example: null
     format: date
   billing_scope:
     type: string
-    description: Groups priced segments within a billing cycle or bills each segment
-      separately. Defaults to cycle.
+    description: >-
+      How Lago bills a billing cycle during which the rate of the rate card changes: `cycle` bills the
+      whole cycle at once, `segment` bills each part between two rate changes on its own date. Each
+      part is priced at its own rate in both cases. Defaults to `cycle`.
     example: cycle
     enum:
       - cycle

@@ -1,27 +1,31 @@
 type: object
-description: Request payload.
+description: >-
+  Fields to change on the privilege, wrapped in the `privilege` key. Omitted fields keep their
+  value. The code and the value type cannot change.
 required:
   - privilege
 properties:
   privilege:
     type: object
-    description: Resource attributes.
+    description: Name and options of the privilege.
     properties:
       name:
         type:
           - string
           - "null"
-        description: Privilege name.
+        description: Name of the privilege, shown in the Lago app. Send `null` to remove it.
         example: Seats
         maxLength: 255
       select_options:
         type:
           - array
           - "null"
-        description: Complete list of allowed values for a select privilege. Existing
-          options cannot be removed. Ignored for other privilege types.
+        description: >-
+          Complete list of values that entitlements can choose from, for a `select` privilege. It
+          replaces the current list and must keep every current value, or the request returns 422.
+          Ignored for the other types.
         items:
           type: string
-          description: Allowed value.
+          description: Value that an entitlement can choose.
           example: premium
     minProperties: 1

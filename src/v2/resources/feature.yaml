@@ -2,36 +2,41 @@ parameters:
   - name: code
     in: path
     required: true
-    description: Feature code.
+    description: Code of the feature to act on. An unknown or deleted code returns 404.
     schema:
       type: string
-      description: Feature code.
-      example: example_code
+      description: Code of the feature to act on. An unknown or deleted code returns 404.
+      example: analytics
 get:
   tags:
     - features
   summary: Retrieve a feature
-  description: Returns the requested record. Requires the product catalog to be
-    enabled and feature read or write permission on the API key, according to
-    the HTTP method.
+  description: |-
+    Retrieves a feature by its code. A deleted feature returns 404. Request `expands[]=privileges` to include its privileges.
+
+    Requires the product catalog to be enabled and `feature` read permission on the API key.
   operationId: findFeature
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include. Only the listed expansions are supported.
+      description: >-
+        Related records to include in the response. `privileges` adds the privileges of the
+        feature. Any other name returns 400.
       schema:
         type: array
-        description: Relationship names.
+        description: >-
+          Related records to include in the response. `privileges` adds the privileges of the
+          feature. Any other name returns 400.
         items:
           type: string
-          description: Relationship name.
+          description: Name of a relationship to include.
           example: privileges
           enum:
             - privileges
   responses:
     "200":
-      description: Successful response
+      description: Feature
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -51,21 +56,21 @@ put:
   tags:
     - features
   summary: Update a feature
-  description: Updates the name and description. PUT and PATCH accept partial
-    updates; the code and privileges are not changed. Requires the product
-    catalog to be enabled and feature read or write permission on the API key,
-    according to the HTTP method.
+  description: |-
+    Updates the fields sent and keeps the others. Only `name` and `description` can change. Manage privileges with the privilege endpoints. Lago sends the `feature.updated` webhook, and `plan.updated` for each plan that grants the feature, even when nothing changed.
+
+    Requires the product catalog to be enabled and `feature` write permission on the API key.
   operationId: updateFeature
   requestBody:
     required: true
-    description: Request payload
+    description: Feature update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/FeatureUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Feature
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -87,21 +92,21 @@ patch:
   tags:
     - features
   summary: Update a feature
-  description: Updates the name and description. PUT and PATCH accept partial
-    updates; the code and privileges are not changed. Requires the product
-    catalog to be enabled and feature read or write permission on the API key,
-    according to the HTTP method.
+  description: |-
+    Updates the fields sent and keeps the others. Only `name` and `description` can change. Manage privileges with the privilege endpoints. Lago sends the `feature.updated` webhook, and `plan.updated` for each plan that grants the feature, even when nothing changed.
+
+    Requires the product catalog to be enabled and `feature` write permission on the API key.
   operationId: patchFeature
   requestBody:
     required: true
-    description: Request payload
+    description: Feature update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/FeatureUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Feature
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -123,15 +128,15 @@ delete:
   tags:
     - features
   summary: Delete a feature
-  description: Soft-deletes the feature, its privileges and associated
-    entitlements. No `plan_entitlement.*` or `contract_entitlement.*` webhook is
-    sent for the entitlements it removes. Requires the product catalog to be enabled and feature read or
-    write permission on the API key, according to the HTTP method.
+  description: |-
+    Deletes the feature, its privileges, and every entitlement that grants it. Lago sends the `feature.deleted` webhook, and `plan.updated` for each plan that granted the feature. No `plan_entitlement.*` or `contract_entitlement.*` webhook is sent for the entitlements it removes.
+
+    Requires the product catalog to be enabled and `feature` write permission on the API key.
   operationId: destroyFeature
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Feature
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

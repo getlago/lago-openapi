@@ -1,31 +1,31 @@
 type: object
-description: Part of the contract the alert watches.
+description: Part of the contract that the alert watches, one product or one product filter.
 required:
   - type
   - product_code
 properties:
   type:
     type: string
-    description: What the alert reads. Always `contract`, the usage Lago bills on the contract.
+    description: Source of the usage that the alert reads. Always `contract`, the usage that Lago bills on the contract.
     enum:
       - contract
     example: contract
   product_code:
     type: string
-    description: Code of the product the alert watches.
+    description: Code of the metered product that the alert watches.
     example: llm_tokens
   product_filter_codes:
     type: array
-    description: Code of the product filter the alert watches. Present only when the alert watches one product filter. The list holds one code.
+    description: Code of the product filter that the alert watches, in a list of one code. Present only when the alert watches one product filter.
     minItems: 1
     maxItems: 1
     items:
       type: string
-      description: Code of the product filter.
+      description: Code of a product filter of `product_code`.
       example: opus
   with_product_filters:
     type: boolean
-    description: Present only when the alert watches the whole product. When true, the alert adds the usage of the product's filters to the usage of the product. When false, it reads the product's own usage only.
+    description: Present only when the alert watches the product. When `true`, the alert adds the usage billed by the rate cards of the product filters to the usage of the product. When `false`, it reads only the usage billed by the rate card of the product without a filter.
     example: false
 oneOf:
   - required:

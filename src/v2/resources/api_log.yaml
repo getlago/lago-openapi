@@ -2,24 +2,25 @@ parameters:
   - name: request_id
     in: path
     required: true
-    description: Request id.
+    description: ID of the logged request, as returned in `request_id`.
     schema:
       type: string
-      description: Request id.
-      example: example_code
+      description: ID of the logged request, as returned in `request_id`.
+      example: 1a901a90-1a90-1a90-1a90-1a901a901a90
 get:
   tags:
     - api_logs
-  summary: Retrieve api log
-  description: >-
-    Requires a premium license and available log storage. No expansions are
-    supported.
+  summary: Retrieve API log
+  description: |-
+    Retrieves one logged API request with its body and the response Lago returned. No expansions are supported.
 
-    Requires the product catalog to be enabled and api_log read permission on the API key.
+    Requires a premium license. Self-hosted instances also need ClickHouse and Kafka configured for API logs. Otherwise the request returns 403.
+
+    Requires the product catalog to be enabled and `api_log` read permission on the API key.
   operationId: findApiLog
   responses:
     "200":
-      description: Successful response
+      description: API log
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

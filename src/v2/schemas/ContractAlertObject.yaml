@@ -1,5 +1,5 @@
 type: object
-description: Usage alert on a contract.
+description: A usage alert of a contract. It watches the usage of the contract and sends `alert.triggered` when the usage crosses one of its thresholds.
 required:
   - lago_id
   - external_contract_id
@@ -18,12 +18,12 @@ properties:
   lago_id:
     type: string
     format: uuid
-    description: Unique identifier of the alert, created by Lago.
+    description: Unique Lago ID of the alert.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
   external_contract_id:
     type: string
-    description: External identifier of the contract. The alert follows this external id, so a new contract with the same external id keeps the alert.
-    example: ctr_123
+    description: "`external_id` of the contract that the alert watches. The alert belongs to this `external_id`, not to one contract: a later contract with the same `external_id` keeps the alert."
+    example: contract_123
   code:
     type: string
     description: Code of the alert, unique among the alerts of the contract.
@@ -32,13 +32,13 @@ properties:
     type:
       - string
       - "null"
-    description: Name of the alert.
+    description: Display name of the alert. `null` when it has none.
     example: Opus tokens
   alert_type:
     $ref: ./ContractAlertTypeEnum.yaml
   scope:
     type: array
-    description: Part of the contract the alert watches. An empty list means the usage of every metered product on the contract, which only `usage_amount` alerts support. Otherwise the list holds one entry, for one product or one product filter.
+    description: Part of the contract that the alert watches. An empty list means the usage of every metered product of the contract, which only `usage_amount` alerts support. Otherwise the list holds one entry, for one product or one product filter.
     maxItems: 1
     items:
       $ref: ./ContractAlertScopeObject.yaml
@@ -57,14 +57,14 @@ properties:
   previous_value:
     type: string
     pattern: "^-?[0-9]+(\\.[0-9]+)?$"
-    description: Value read at the last evaluation of the alert, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts.
+    description: Usage read at the last evaluation of the alert, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts. `0.0` until the first evaluation.
     example: "1200000.0"
   last_processed_at:
     type:
       - string
       - "null"
     format: date-time
-    description: UTC timestamp of the last evaluation of the alert, with microsecond precision. Null until the first evaluation.
+    description: UTC timestamp of the last evaluation of the alert, with microsecond precision. `null` until the first evaluation.
     example: 2026-11-05T10:00:00.123456Z
   created_at:
     type: string
@@ -81,5 +81,5 @@ properties:
       - string
       - "null"
     format: date-time
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the alert is deleted.
     example: null

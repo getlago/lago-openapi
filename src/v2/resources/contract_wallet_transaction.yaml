@@ -2,41 +2,41 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: External identifier of the contract.
+    description: ID of the contract in your system.
     schema:
       type: string
-      description: External identifier of the contract.
+      description: ID of the contract in your system.
       example: contract_123
   - $ref: ../parameters/contract_code.yaml
   - name: wallet_code
     in: path
     required: true
-    description: Wallet code.
+    description: Code of the wallet, unique within the contract.
     schema:
       type: string
-      description: Wallet code.
+      description: Code of the wallet, unique within the contract.
       example: prepaid
   - name: id
     in: path
     required: true
-    description: Wallet transaction identifier.
+    description: Unique Lago ID of the wallet transaction.
     schema:
       type: string
-      description: Wallet transaction identifier.
+      description: Unique Lago ID of the wallet transaction.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 get:
   tags:
     - contract_wallet_transactions
   summary: Retrieve a contract wallet transaction
-  description: Returns one transaction belonging to the wallet. Requires the
-    product catalog to be enabled and wallet_transaction read or write
-    permission on the API key, according to the HTTP method. Catalog wallets
-    must also be enabled for the organization.
+  description: |-
+    Retrieves a transaction of a contract wallet. A transaction of another wallet returns a 404 error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `wallet_transaction` read permission on the API key.
   operationId: findContractWalletTransaction
   responses:
     "200":
-      description: Successful response
+      description: Contract wallet transaction
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

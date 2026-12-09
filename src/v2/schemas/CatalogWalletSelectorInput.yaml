@@ -1,14 +1,18 @@
 type: object
-description: Selector identifying fees that a wallet can pay. product_filters
-  requires product_code; only product selectors can enable with_product_filters.
+description: >-
+  Selector of the fees that a wallet can pay. A `product_filters` selector also needs
+  `product_code`, and only a `product` selector accepts `with_product_filters` set to `true`.
 required:
   - type
   - code
 properties:
   type:
     type: string
-    description: Selector type.
-    example: fee_type
+    description: >-
+      What the selector targets. `fee_type` targets the fees of fixed or of metered products,
+      `product_category` the products of a category, `product` one product, and `product_filters` one
+      filter of a product.
+    example: product
     enum:
       - fee_type
       - product_category
@@ -16,19 +20,25 @@ properties:
       - product_filters
   code:
     type: string
-    description: Target code. A fee_type selector accepts fixed or metered.
-    example: metered
+    description: >-
+      Code of the target: `fixed` or `metered` for a `fee_type` selector, or the code of the product
+      category, product or product filter. An unknown code returns a 422 error such as
+      `product_not_found`.
+    example: api_requests
   product_code:
     type: string
-    description: Parent product code. Required for product_filters selectors.
+    description: >-
+      Code of the product that the filter belongs to. Required for a `product_filters` selector, as
+      a filter code is unique only within its product.
     example: api_requests
   with_product_filters:
     type:
       - boolean
       - "null"
-    description: Includes the product filter fees as well as default product fees.
-      Only product selectors accept true.
-    example: false
+    description: >-
+      Whether a `product` selector also covers the filters of the product. Other selector types
+      accept only `false` or `null`. Defaults to `false`.
+    example: true
     default: false
 allOf:
   - if:

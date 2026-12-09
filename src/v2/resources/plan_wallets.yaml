@@ -2,19 +2,19 @@ parameters:
   - name: plan_code
     in: path
     required: true
-    description: Catalog plan code.
+    description: Code of the catalog plan.
     schema:
       type: string
-      description: Catalog plan code.
+      description: Code of the catalog plan.
       example: standard
 get:
   tags:
     - plan_wallets
   summary: List all wallets
-  description: Returns a cursor-paginated list, newest first. Offset pagination
-    parameters are rejected. Catalog wallets must also be enabled for the
-    organization. Requires the product catalog to be enabled and plan_wallet
-    read or write permission on the API key, according to the HTTP method.
+  description: |-
+    Lists the wallet templates of a catalog plan, newest first. Pass `after` or `before` to move between pages. Offset parameters `page` and `per_page` are rejected.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` read permission on the API key.
   operationId: findAllPlanWallets
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -25,7 +25,7 @@ get:
     - $ref: ../parameters/created_at_to.yaml
   responses:
     "200":
-      description: Successful response
+      description: Page of plan wallets
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -36,23 +36,25 @@ get:
           example:
             plan_wallets:
               - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_code: standard
                 code: prepaid
-                name: null
+                name: Prepaid credits
                 invoice_display_name: null
                 currency: USD
                 tax_application: tax_on_consumption
                 priority: 50
                 applies_to:
-                  include: []
-                top_up_min_amount_cents: null
-                top_up_max_amount_cents: null
-                created_at: 2022-04-29T08:59:51.123456Z
-                updated_at: 2022-04-29T08:59:51.123456Z
+                  include:
+                    - type: fee_type
+                      code: metered
+                top_up_min_amount_cents: 1000
+                top_up_max_amount_cents: 100000
+                created_at: 2025-03-01T00:00:00.000000Z
+                updated_at: 2025-03-01T00:00:00.000000Z
                 deleted_at: null
-                plan_code: standard
             meta:
-              ? next_cursor
-              ? prev_cursor
+              next_cursor: null
+              prev_cursor: null
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":
@@ -67,21 +69,21 @@ post:
   tags:
     - plan_wallets
   summary: Create a wallet
-  description: Creates a wallet template copied to new contracts. Catalog wallets
-    must also be enabled for the organization. Requires the product catalog to
-    be enabled and plan_wallet read or write permission on the API key,
-    according to the HTTP method.
+  description: |-
+    Adds a wallet template to a catalog plan. Each contract created on the plan, or moved to it, gets its own wallet copied from the template, with its taxes, selectors, metadata and alerts. The wallet currency must be the plan currency.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
   operationId: createPlanWallet
   requestBody:
     required: true
-    description: Request payload
+    description: Plan wallet creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/PlanWalletCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan wallet
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

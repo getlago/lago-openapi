@@ -2,46 +2,50 @@ parameters:
   - name: plan_code
     in: path
     required: true
-    description: Catalog plan code.
+    description: Code of the catalog plan.
     schema:
       type: string
-      description: Catalog plan code.
+      description: Code of the catalog plan.
       example: standard
   - name: code
     in: path
     required: true
-    description: Plan Wallet code.
+    description: Code of the wallet template, unique within the plan.
     schema:
       type: string
-      description: Plan Wallet code.
-      example: example_code
+      description: Code of the wallet template, unique within the plan.
+      example: prepaid
 get:
   tags:
     - plan_wallets
   summary: Retrieve a wallet
-  description: Returns the requested record. Catalog wallets must also be enabled
-    for the organization. Requires the product catalog to be enabled and
-    plan_wallet read or write permission on the API key, according to the HTTP
-    method.
+  description: |-
+    Retrieves a wallet template of a catalog plan. Request `expands[]=taxes` to include its taxes and `expands[]=metadata` to include its metadata.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` read permission on the API key.
   operationId: findPlanWallet
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include. Only the listed expansions are supported.
+      description: >-
+        Related records to include in the response, one level deep. Repeat `expands[]` to request
+        several. Any other name returns a 400 error.
       schema:
         type: array
-        description: Relationship names.
+        description: >-
+          Related records to include in the response, one level deep. Repeat `expands[]` to request
+          several. Any other name returns a 400 error.
         items:
           type: string
-          description: Relationship name.
+          description: Name of a relationship to include. `taxes` adds the wallet taxes and `metadata` adds its metadata.
           example: taxes
           enum:
             - taxes
             - metadata
   responses:
     "200":
-      description: Successful response
+      description: Plan wallet
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -61,23 +65,21 @@ put:
   tags:
     - plan_wallets
   summary: Update a wallet
-  description: PUT and PATCH accept partial updates. Changes affect new contracts
-    only. The code cannot change after the plan is attached to a contract.
-    Supplied taxes, metadata and selectors replace their corresponding values.
-    Catalog wallets must also be enabled for the organization. Requires the
-    product catalog to be enabled and plan_wallet read or write permission on
-    the API key, according to the HTTP method.
+  description: |-
+    Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
   operationId: updatePlanWallet
   requestBody:
     required: true
-    description: Request payload
+    description: Plan wallet update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/PlanWalletUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan wallet
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -99,23 +101,21 @@ patch:
   tags:
     - plan_wallets
   summary: Update a wallet
-  description: PUT and PATCH accept partial updates. Changes affect new contracts
-    only. The code cannot change after the plan is attached to a contract.
-    Supplied taxes, metadata and selectors replace their corresponding values.
-    Catalog wallets must also be enabled for the organization. Requires the
-    product catalog to be enabled and plan_wallet read or write permission on
-    the API key, according to the HTTP method.
+  description: |-
+    Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
   operationId: patchPlanWallet
   requestBody:
     required: true
-    description: Request payload
+    description: Plan wallet update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/PlanWalletUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan wallet
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -137,15 +137,15 @@ delete:
   tags:
     - plan_wallets
   summary: Delete a wallet
-  description: Soft-deletes the template without changing existing contract
-    wallets. Catalog wallets must also be enabled for the organization. Requires
-    the product catalog to be enabled and plan_wallet read or write permission
-    on the API key, according to the HTTP method.
+  description: |-
+    Deletes a wallet template of a catalog plan, with its alerts and credit allocations. Wallets already copied to contracts stay. Returns the deleted template with its `deleted_at`.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
   operationId: destroyPlanWallet
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Plan wallet
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

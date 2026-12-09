@@ -1,5 +1,5 @@
 type: object
-description: Error attached to an invoice.
+description: A problem Lago recorded while generating or taxing an invoice.
 required:
   - lago_id
   - error_code
@@ -10,12 +10,15 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the error detail.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   error_code:
     type: string
-    description: Error category.
+    description: >-
+      Kind of problem: `tax_error` when the tax provider failed to compute taxes,
+      `tax_voiding_error` when it failed to void them, `invoice_generation_error` when Lago failed to
+      generate the invoice, and `not_provided` otherwise.
     example: not_provided
     enum:
       - not_provided
@@ -24,22 +27,27 @@ properties:
       - invoice_generation_error
   details:
     type: object
-    description: Details.
+    description: >-
+      Information about the problem. Its keys depend on `error_code`. A tax error gives the
+      provider's code in `tax_error` and its message in `tax_error_message`.
     additionalProperties: true
+    example:
+      tax_error: invalidAddress
+      tax_error_message: The address could not be resolved.
   created_at:
     type: string
-    description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When Lago recorded the problem, in UTC.
+    example: 2025-03-01T10:15:30.123456Z
     format: date-time
   updated_at:
     type: string
-    description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When the error detail was last updated, in UTC.
+    example: 2025-03-01T10:15:30.123456Z
     format: date-time
   deleted_at:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: When the problem was cleared, in UTC. Cleared problems are not returned, so the value is `null`.
     example: null
     format: date-time

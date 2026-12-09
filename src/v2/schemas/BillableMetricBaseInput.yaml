@@ -3,40 +3,57 @@ minProperties: 1
 properties:
   name:
     type: string
-    description: Name.
-    example: example
+    description: Name of the billable metric, shown in the Lago app. Required on creation.
+    example: API requests
   code:
     type: string
-    description: Code.
-    example: example
+    description: >-
+      Unique code of the billable metric in the organization. Usage events send this code in their
+      `code` field to be measured by the metric. Required on creation, and it cannot change once a
+      plan or a product uses the metric.
+    example: api_requests
   description:
     type:
       - string
       - "null"
-    description: Description.
-    example: example
+    description: Free-text description of the billable metric. Send `null` to remove it.
+    example: Requests made to the public API, counted per 64 KB of payload.
   field_name:
     type:
       - string
       - "null"
-    description: Field name.
-    example: example
+    description: >-
+      Key in the event `properties` whose value the metric aggregates. Required for every
+      `aggregation_type` except `count_agg`, which ignores it and stores `null`. When `expression`
+      is set, Lago writes the result of the expression to this property.
+    example: requests
   expression:
     type:
       - string
       - "null"
-    description: Expression.
-    example: example
+    description: >-
+      Formula Lago evaluates on each event it receives, to compute the value stored in the property
+      named by `field_name`. It reads `event.code`, `event.timestamp` and
+      `event.properties.<name>`, and supports `+`, `-`, `*`, `/` and the functions `ceil`, `floor`,
+      `round`, `concat`, `least` and `greatest`. A formula that cannot be parsed returns 422. Send
+      `null` or an empty string to remove it.
+    example: ceil(event.properties.payload_kb / 64)
   rounding_precision:
     type:
       - integer
       - "null"
-    description: Rounding precision.
-    example: 1
+    description: >-
+      Number of decimal places kept when `rounding_function` is set. A negative value rounds to
+      tens, hundreds and so on. `null` counts as 0.
+    example: 2
   aggregation_type:
     type: string
-    description: Aggregation method. field_name is required except for count_agg.
-    example: count_agg
+    description: >-
+      How Lago turns the matching events into billable units. `count_agg` counts events, `sum_agg`
+      adds the values of `field_name`, `max_agg` keeps the highest value, `unique_count_agg` counts
+      distinct values, `weighted_sum_agg` weights each value by how long it applies, and
+      `latest_agg` keeps the last value received. Required on creation.
+    example: sum_agg
     enum:
       - count_agg
       - sum_agg
@@ -48,20 +65,28 @@ properties:
     type:
       - string
       - "null"
-    description: Weighting interval. Required for weighted_sum_agg.
+    description: >-
+      Time unit used to weight values when `aggregation_type` is `weighted_sum_agg`. Required for
+      that aggregation, and `seconds` is the only value. Other aggregations ignore it.
     example: seconds
     enum:
       - seconds
       - null
   recurring:
     type: boolean
-    description: Whether values carry over between billing periods.
+    description: >-
+      Whether the aggregated units carry over to the next billing period instead of restarting
+      from 0. Defaults to `false` on creation. Must be `false` when `aggregation_type` is
+      `count_agg`, `max_agg` or `latest_agg`.
     example: false
   rounding_function:
     type:
       - string
       - "null"
-    description: Rounding applied to aggregated values.
+    description: >-
+      Rounding applied to the aggregated units: `ceil` rounds up, `floor` rounds down and `round`
+      rounds to the nearest value, to `rounding_precision` decimal places. `null` keeps the units
+      unrounded.
     example: ceil
     enum:
       - ceil
@@ -70,26 +95,31 @@ properties:
       - null
   filters:
     type: array
-    description: Complete filter definitions. An empty array removes existing
-      filters. Null, malformed filters and non-string values are rejected before
-      any changes are saved.
+    description: >-
+      Event properties whose values can be priced separately. On update, the list replaces the
+      existing filters: a filter that is not sent is deleted, and an empty array deletes them all.
+      A filter or value that a product filter uses cannot be removed and returns 422.
     items:
       type: object
-      description: Billable metric filter.
+      description: Event property and the values it can take.
       required:
         - key
         - values
       properties:
         key:
           type: string
-          description: Unique, nonempty filter key.
+          description: >-
+            Key in the event `properties` that the filter reads. Each filter of the metric needs a
+            distinct, nonempty key.
           example: region
           minLength: 1
         values:
           type: array
-          description: Allowed string values.
+          description: >-
+            Values of the property that can be priced separately. Duplicates are dropped, and a new
+            value cannot start or end with a space.
           items:
             type: string
-            description: Allowed filter value.
+            description: Value the event property can take.
             example: eu
           minItems: 1

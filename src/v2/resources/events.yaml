@@ -2,15 +2,10 @@ get:
   tags:
     - events
   summary: List events
-  description: >-
-    Lists events using event-time filters. ClickHouse returns enriched events
-    ordered by timestamp, external_contract_id, code and transaction_id, all
-    descending. PostgreSQL orders by creation time and identifier, both
-    descending. Cursors are opaque and must not be constructed from response
-    fields. external_subscription_id, created_at_from and created_at_to are
-    rejected. No expansions are supported.
+  description: |-
+    Lists the usage events received by the organization, newest first. Use `after` or `before` with the cursors from `meta` to navigate. Filter on the event time with `timestamp_from` and `timestamp_to`. The `external_subscription_id`, `created_at_from` and `created_at_to` filters are not supported and return 422. No expansions are supported.
 
-    Requires the product catalog to be enabled and event read permission on the API key.
+    Requires the product catalog to be enabled and `event` read permission on the API key.
   operationId: findAllEvents
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -20,59 +15,70 @@ get:
     - name: code
       in: query
       required: false
-      description: Code.
+      description: Return events sent with this billable metric code.
       schema:
         type: string
-        description: Code.
+        description: Return events sent with this billable metric code.
         example: compute
     - name: transaction_id
       in: query
       required: false
-      description: Transaction id.
+      description: Return events sent with this `transaction_id`.
       schema:
         type: string
-        description: Transaction id.
-        example: transaction_id_123
+        description: Return events sent with this `transaction_id`.
+        example: txn_20250301_0001
     - name: external_contract_id
       in: query
       required: false
-      description: External contract id.
+      description: Return events sent for the contract with this external ID.
       schema:
         type: string
-        description: External contract id.
-        example: external_contract_id_123
+        description: Return events sent for the contract with this external ID.
+        example: contract_123
     - name: timestamp_from_started_at
       in: query
       required: false
-      description: Timestamp from started at.
+      description: >-
+        When `true`, return only events whose time is at or after the start of the contract in
+        `external_contract_id`. When several contracts share that external ID, Lago uses the active
+        one, otherwise the last terminated one. Requires `external_contract_id` and cannot be
+        combined with `timestamp_from`.
       schema:
         type: boolean
-        description: Use the contract start time as the lower event-time bound. Requires
-          external_contract_id and cannot be combined with timestamp_from.
+        description: >-
+          When `true`, return only events whose time is at or after the start of the contract in
+          `external_contract_id`. When several contracts share that external ID, Lago uses the active
+          one, otherwise the last terminated one. Requires `external_contract_id` and cannot be
+          combined with `timestamp_from`.
         example: false
     - name: timestamp_from
       in: query
       required: false
-      description: Inclusive lower bound as an ISO 8601 date or timestamp. A date is
-        interpreted as midnight UTC.
+      description: >-
+        Return events whose `timestamp` is at or after this ISO 8601 date or timestamp. A date alone
+        means midnight UTC.
       schema:
         type: string
-        description: Inclusive lower bound as an ISO 8601 date or timestamp. A date is
-          interpreted as midnight UTC.
-        example: 2022-04-29T08:59:51.123456Z
+        description: >-
+          Return events whose `timestamp` is at or after this ISO 8601 date or timestamp. A date alone
+          means midnight UTC.
+        example: "2025-03-01T00:00:00Z"
     - name: timestamp_to
       in: query
       required: false
-      description: Inclusive upper bound as an ISO 8601 date or timestamp. A date is
-        interpreted as midnight UTC.
+      description: >-
+        Return events whose `timestamp` is at or before this ISO 8601 date or timestamp. A date alone
+        means midnight UTC at the start of that day, so later events of that day are excluded.
       schema:
         type: string
-        description: Inclusive upper bound as an ISO 8601 date or timestamp. A date is
-          interpreted as midnight UTC.
-        example: 2022-04-29T08:59:51.123456Z
+        description: >-
+          Return events whose `timestamp` is at or before this ISO 8601 date or timestamp. A date alone
+          means midnight UTC at the start of that day, so later events of that day are excluded.
+        example: "2025-03-31T23:59:59Z"
   responses:
     "200":
-      description: Successful response
+      description: Page of events
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -92,24 +98,23 @@ post:
   tags:
     - events
   summary: Ingest an event
-  description: >-
-    Accepts product-catalog events. external_subscription_id is not supported
-    and returns 422. For ClickHouse organizations, the product event pipeline
-    must be configured, and success acknowledges ingestion rather than completed
-    enrichment. Newly accepted events may not appear in the list immediately.
+  description: |-
+    Sends one usage event to Lago. Lago counts it for the contract in `external_contract_id`, with the billable metric whose code is `code`. Give each event a unique `transaction_id` so that Lago can detect duplicates. The `external_subscription_id` field is not supported and returns 422.
 
-    Requires the product catalog to be enabled and event write permission on the API key.
+    Lago processes events asynchronously. A 200 response means Lago accepted the event. It can take a short time before the event appears in the list and counts in usage. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
+
+    Requires the product catalog to be enabled and `event` write permission on the API key.
   operationId: createEvent
   requestBody:
     required: true
-    description: Request payload
+    description: Event creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/EventCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Event
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

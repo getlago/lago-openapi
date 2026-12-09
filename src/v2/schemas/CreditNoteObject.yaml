@@ -1,5 +1,7 @@
 type: object
-description: Credit Note.
+description: >-
+  A document that reduces what a customer owes on an invoice: it grants credit for the next
+  invoices, refunds a payment, or offsets the amount still due on the invoice.
 required:
   - lago_id
   - billing_entity_code
@@ -30,46 +32,49 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the credit note.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   billing_entity_code:
     type: string
-    description: Code of the invoice billing entity.
+    description: Code of the billing entity that issued the credited invoice.
     example: main
   sequential_id:
     type: integer
-    description: Sequential id.
+    description: Position of the credit note among the credit notes of its invoice, starting at 1.
     example: 1
   number:
     type: string
-    description: Number.
-    example: example
+    description: >-
+      Number of the credit note: the invoice number followed by `-CN` and the sequential ID.
+    example: INV-001-007-CN001
   lago_invoice_id:
     type: string
-    description: Invoice identifier.
+    description: Lago ID of the invoice that the credit note adjusts.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   invoice_number:
     type: string
-    description: Invoice number.
-    example: INV-001
+    description: Number of the invoice that the credit note adjusts.
+    example: INV-001-007
   purchase_order_number:
     type:
       - string
       - "null"
-    description: Purchase order reference.
+    description: Purchase order number of the credited invoice. `null` when the invoice has none.
     example: PO-123
   issuing_date:
     type: string
-    description: Issuing date.
-    example: 2022-04-29
+    description: Date the credit note was issued, in the customer's timezone.
+    example: "2025-03-15"
     format: date
   credit_status:
     type:
       - string
       - "null"
-    description: Credit balance status.
+    description: >-
+      Status of the credit part. `available` when the credit note is created, `consumed` once
+      `balance_amount_cents` is used up on invoices, `voided` after the credit note is voided.
     example: available
     enum:
       - available
@@ -80,7 +85,10 @@ properties:
     type:
       - string
       - "null"
-    description: Refund status.
+    description: >-
+      Status of the refund part. `pending` until the refund is done, then `succeeded` or `failed`.
+      Lago updates it when the payment provider processes the refund, or you set it with the update
+      endpoint. `null` when the credit note refunds nothing.
     example: pending
     enum:
       - pending
@@ -102,94 +110,119 @@ properties:
     type:
       - string
       - "null"
-    description: Description.
-    example: Example
+    description: >-
+      Free-text explanation given when the credit note was created. `null` when none was given.
+    example: Refund for a duplicated charge in March.
   currency:
     type: string
-    description: Currency as an ISO 4217 code.
+    description: >-
+      Three-letter ISO 4217 code of the currency of the credit note amounts, the currency of the
+      credited invoice.
     example: USD
   sub_total_excluding_taxes_amount_cents:
     type: integer
-    description: Credited amount excluding tax, in cents.
-    example: 100
+    description: >-
+      Amount credited before taxes, in cents: the sum of the credited items, minus the share of
+      invoice discounts.
+    example: 1000
   taxes_amount_cents:
     type: integer
-    description: Taxes amount cents.
-    example: 100
+    description: Tax credited back, in cents.
+    example: 200
   sub_total_including_taxes_amount_cents:
     type: integer
-    description: Credited amount including tax, in cents.
-    example: 120
+    description: "`sub_total_excluding_taxes_amount_cents` plus `taxes_amount_cents`, in cents."
+    example: 1200
   total_amount_cents:
     type: integer
-    description: Total amount cents.
-    example: 100
+    description: >-
+      Total of the credit note, in cents, equal to `sub_total_including_taxes_amount_cents`. It is
+      split into `credit_amount_cents`, `refund_amount_cents` and `offset_amount_cents`.
+    example: 1200
   balance_amount_cents:
     type: integer
-    description: Balance amount cents.
-    example: 100
+    description: >-
+      Credit still available, in cents. Lago deducts it from the customer's next invoices when they
+      are finalized. `0` once consumed or voided.
+    example: 600
   credit_amount_cents:
     type: integer
-    description: Credit amount cents.
-    example: 100
+    description: Part of the total issued as credit for the customer's next invoices, in cents.
+    example: 600
   refund_amount_cents:
     type: integer
-    description: Refund amount cents.
-    example: 100
+    description: >-
+      Part of the total refunded to the customer, in cents. See `refund_status` for its progress.
+    example: 400
   offset_amount_cents:
     type: integer
-    description: Offset amount cents.
-    example: 100
+    description: Part of the total deducted from the amount due on the credited invoice, in cents.
+    example: 200
   file_url:
     type:
       - string
       - "null"
-    description: Document download URL, or null while the document is unavailable.
-    example: https://documents.example/invoice.pdf
+    description: >-
+      Download URL of the credit note PDF. The link expires, and stays valid for at least 10 days
+      after Lago returns it. `null` until the PDF is generated. Use the download PDF endpoint to
+      generate it.
+    example: https://documents.example/credit-note.pdf
     format: uri
   xml_url:
     type:
       - string
       - "null"
-    description: Document download URL, or null while the document is unavailable.
-    example: https://documents.example/invoice.pdf
+    description: >-
+      Download URL of the electronic credit note in XML format. Lago generates it only when
+      e-invoicing is enabled on the billing entity. The link expires like `file_url`. `null` when no
+      XML file exists.
+    example: https://documents.example/credit-note.xml
     format: uri
   self_billed:
     type: boolean
-    description: Whether the invoice is self-billed.
+    description: >-
+      Whether the credited invoice is self-billed, as are invoices of customers with the `partner`
+      account type.
     example: false
   created_at:
     type: string
-    description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When Lago created the credit note, in UTC with microsecond precision.
+    example: "2025-03-15T10:00:00.123456Z"
     format: date-time
   updated_at:
     type: string
-    description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When the credit note was last updated, in UTC with microsecond precision.
+    example: "2025-03-15T10:00:00.123456Z"
     format: date-time
   items:
     type: array
-    description: Present only with expands[]=items.
+    description: >-
+      Fees credited by the credit note, with the amount credited on each. Request `expands[]=items`
+      to include them.
     items:
       $ref: ./CreditNoteItemObject.yaml
   applied_taxes:
     type: array
-    description: Present only with expands[]=applied_taxes.
+    description: >-
+      Taxes credited back by the credit note, with the amount of each tax. Request
+      `expands[]=applied_taxes` to include them.
     items:
       $ref: ./CreditNoteAppliedTaxObject.yaml
   customer:
     $ref: ./CustomerObject.yaml
-    description: Present only with expands[]=customer.
+    description: Customer who received the credit note. Request `expands[]=customer` to include it.
   error_details:
     type: array
-    description: Present only with expands[]=error_details. These entries do not
-      include timestamps.
+    description: >-
+      Errors recorded while Lago processed the credit note, such as a failure to report it to the
+      tax provider. Request `expands[]=error_details` to include them.
     items:
       $ref: ./CreditNoteErrorDetailObject.yaml
   metadata:
     type:
       - object
       - "null"
-    description: Present only with expands[]=metadata. Null when no metadata exists.
+    description: >-
+      Custom key-value pairs attached to the credit note. Request `expands[]=metadata` to include
+      them. `null` when the credit note has no metadata.
     additionalProperties: true

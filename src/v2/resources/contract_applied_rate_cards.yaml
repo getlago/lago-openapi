@@ -2,22 +2,24 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: Contract external id.
+    description: >-
+      `external_id` of the contract in your system. When several contracts share it, send
+      `contract_code` to pick one.
     schema:
       type: string
-      description: Contract external id.
-      example: external_123
+      description: >-
+        `external_id` of the contract in your system. When several contracts share it, send
+        `contract_code` to pick one.
+      example: contract_123
   - $ref: ../parameters/contract_code.yaml
 get:
   tags:
     - contract_applied_rate_cards
   summary: List contract applied rate cards
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Returns the rate cards applied to the contract, newest first by creation time. Removed rate cards are left out. The list uses cursor pagination: send `meta.next_cursor` as `after`, or `meta.prev_cursor` as `before`, to get the next or previous page. The `page` and `per_page` parameters return a 400 error.
 
-
-    Requires the product catalog to be enabled and contract_rate_card read permission on the API key.
+    Requires the product catalog to be enabled and `contract_rate_card` read permission on the API key.
   operationId: findAllContractAppliedRateCards
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -28,7 +30,7 @@ get:
     - $ref: ../parameters/created_at_to.yaml
   responses:
     "200":
-      description: Successful response
+      description: Page of contract applied rate cards
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -50,22 +52,25 @@ post:
   tags:
     - contract_applied_rate_cards
   summary: Create applied rate card
-  description: >-
-    Attaches a rate card in the same currency. Only one rate card may price each
-    product/filter combination. Only pending contracts can be edited.
+  description: |-
+    Applies a rate card to a `draft` or `pending` contract, so that the contract bills the product of the rate card at its rates. Other contracts return 422 `contract_locked`.
 
-    Requires the product catalog to be enabled and contract_rate_card write permission on the API key.
+    The rate card must be in the currency of the contract, the currency of its plan or, without a plan, the currency of its customer. Otherwise the request returns 422 `currency_does_not_match`. A contract prices a product, or a product filter, with one rate card only: a second one returns 422 `product_already_priced` or `product_filter_already_priced`.
+
+    The applied rate card starts on the contract start date and aligns its billing cycles to the contract billing anchor unless `billing_anchor_date` is sent. Without `rate_phases`, it gets one indefinite phase with code `default`. Lago sends `contract_rate_card.created`.
+
+    Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
   operationId: createContractAppliedRateCard
   requestBody:
     required: true
-    description: Request payload
+    description: Contract applied rate card creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ContractAppliedRateCardCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract applied rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

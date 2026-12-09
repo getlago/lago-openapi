@@ -2,24 +2,26 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the failed invoice.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the failed invoice.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 post:
   tags:
     - invoices
   summary: Retry invoice taxes
-  description: >-
-    Retries failed tax processing for an eligible invoice.
+  description: |-
+    Fetches the taxes of a `failed` invoice again from the tax provider. Lago moves the invoice to `pending`, answers with it, and fetches the taxes in the background. Once the taxes are applied, Lago finalizes the invoice.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    An invoice in another status returns 422 `invalid_status`.
+
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: retryTaxesInvoice
   responses:
     "200":
-      description: Successful response
+      description: Invoice
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

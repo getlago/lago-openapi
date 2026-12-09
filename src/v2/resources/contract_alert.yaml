@@ -2,32 +2,35 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: External identifier of the contract.
+    description: >-
+      `external_id` of the contract in your system. Alerts belong to the `external_id`, so every
+      contract that uses it shares them.
     schema:
       type: string
-      description: External identifier of the contract.
-      example: ctr_123
+      description: >-
+        `external_id` of the contract in your system. Alerts belong to the `external_id`, so every
+        contract that uses it shares them.
+      example: contract_123
   - name: code
     in: path
     required: true
-    description: Code of the alert.
+    description: Code of the alert, unique among the alerts of the contract.
     schema:
       type: string
-      description: Code of the alert.
+      description: Code of the alert, unique among the alerts of the contract.
       example: opus_tokens
 get:
   tags:
     - contract_alerts
   summary: Retrieve a contract alert
-  description: >-
-    Returns one alert of the contract, also after the contract is terminated.
+  description: |-
+    Returns a usage alert of the contract, also after the contract is terminated or canceled. A deleted alert returns 404.
 
-
-    Requires the product catalog to be enabled and alert read permission on the API key.
+    Requires the product catalog to be enabled and `alert` read permission on the API key.
   operationId: findContractAlert
   responses:
     "200":
-      description: Successful response
+      description: Contract alert
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -47,18 +50,14 @@ put:
   tags:
     - contract_alerts
   summary: Update a contract alert
-  description: >-
-    PUT and PATCH both accept partial updates. Only `name` and `thresholds` can
-    change: sending `code`, `alert_type` or `scope` returns a
-    `value_cannot_be_changed` validation error. Thresholds are replaced as a
-    whole. An opted-in threshold that was crossed and is no longer crossed after
-    the change sends `alert.resolved`.
+  description: |-
+    Updates the usage alert. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same. Only `name` and `thresholds` can change: sending `code`, `alert_type` or `scope` returns 422 `value_cannot_be_changed`.
 
+    `thresholds` replaces all the thresholds of the alert. A threshold sent without `notify_on` keeps the `notify_on` of the previous threshold with the same code. Lago sends `alert.resolved` when the change removes a crossed threshold that has `resolved` in its `notify_on`, or moves it above the current usage.
 
-    The contract must be draft, pending or active (403 `contract_not_live`).
+    A `draft`, `pending` or `active` contract must use the `external_id`, otherwise the request returns 403 `contract_not_live`.
 
-
-    Requires the product catalog to be enabled and alert write permission on the API key.
+    Requires the product catalog to be enabled and `alert` write permission on the API key.
   operationId: updateContractAlert
   requestBody:
     required: true
@@ -97,18 +96,14 @@ patch:
   tags:
     - contract_alerts
   summary: Update a contract alert
-  description: >-
-    PUT and PATCH both accept partial updates. Only `name` and `thresholds` can
-    change: sending `code`, `alert_type` or `scope` returns a
-    `value_cannot_be_changed` validation error. Thresholds are replaced as a
-    whole. An opted-in threshold that was crossed and is no longer crossed after
-    the change sends `alert.resolved`.
+  description: |-
+    Updates the usage alert. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same. Only `name` and `thresholds` can change: sending `code`, `alert_type` or `scope` returns 422 `value_cannot_be_changed`.
 
+    `thresholds` replaces all the thresholds of the alert. A threshold sent without `notify_on` keeps the `notify_on` of the previous threshold with the same code. Lago sends `alert.resolved` when the change removes a crossed threshold that has `resolved` in its `notify_on`, or moves it above the current usage.
 
-    The contract must be draft, pending or active (403 `contract_not_live`).
+    A `draft`, `pending` or `active` contract must use the `external_id`, otherwise the request returns 403 `contract_not_live`.
 
-
-    Requires the product catalog to be enabled and alert write permission on the API key.
+    Requires the product catalog to be enabled and `alert` write permission on the API key.
   operationId: patchContractAlert
   requestBody:
     required: true
@@ -147,13 +142,10 @@ delete:
   tags:
     - contract_alerts
   summary: Delete a contract alert
-  description: >-
-    Deletes the alert. It sends no more webhooks, and the webhooks already sent
-    are kept. The response returns the deleted alert, with its deletion time and
-    no thresholds.
+  description: |-
+    Deletes the usage alert. It is no longer evaluated and sends no more webhooks, and its code can be used by a new alert. The response returns the deleted alert, with `deleted_at` set and no thresholds. The status of the contract does not matter.
 
-
-    Requires the product catalog to be enabled and alert write permission on the API key.
+    Requires the product catalog to be enabled and `alert` write permission on the API key.
   operationId: destroyContractAlert
   x-lago-cli-action: delete
   responses:

@@ -1,4 +1,5 @@
 type: object
+description: Body of an error response. The HTTP status is only in the response status line.
 required:
   - code
   - details
@@ -6,13 +7,13 @@ properties:
   code:
     type: string
     pattern: ^[a-z][a-z0-9_]*$
-    description: Code identifying the failure. The HTTP status is carried by the
-      response, not the body.
+    description: >-
+      Snake case code of the failure, such as `validation_errors`, `resource_not_found` or
+      `invalid_pagination_limit`. Use it, not the message of the status, to handle the error.
     example: validation_errors
   details:
     type: array
-    description: Details of the failure. The array is empty when no field details
-      are available.
+    description: One entry per problem found, in the order Lago found them. Empty when the failure concerns no field.
     items:
       type: object
       required:
@@ -23,73 +24,74 @@ properties:
         code:
           type: string
           pattern: ^[a-z][a-z0-9_]*$
-          description: Code identifying the field error or the reason a request parameter
-            was rejected.
+          description: Snake case code of the problem, such as `value_is_mandatory` or `value_already_exist`.
           example: value_is_mandatory
         field:
           type: string
-          description: Request field or parameter. Nested fields use dots and zero-based
-            array indexes. A resource-level failure uses base.
-          example: name
+          description: >-
+            Path of the request field or parameter at fault. Nested keys are joined with dots and
+            list positions start at 0, as in `rates[1].rate_properties.amount`. `base` means the
+            request as a whole.
+          example: rates[1].rate_properties.amount
         meta:
           type: object
-          description: Information about the failure, such as the missing resource,
-            allowed values or bounds. The object is empty when no metadata is
-            available.
+          description: >-
+            Facts that help you fix the request, such as the accepted range or values. Each key
+            keeps one meaning and type across error codes. Empty when Lago has nothing to add.
           additionalProperties: true
           example: {}
           properties:
             min:
               type: integer
-              description: Inclusive minimum value.
+              description: Smallest accepted value, included.
               example: 0
             max:
               type: integer
-              description: Inclusive maximum value.
+              description: Largest accepted value, included.
               example: 100
             min_length:
               type: integer
-              description: Minimum string length, in characters.
+              description: Smallest accepted length of the text, in characters.
               example: 1
             max_length:
               type: integer
-              description: Maximum string length, in characters.
+              description: Largest accepted length of the text, in characters.
               example: 255
             max_items:
               type: integer
-              description: Maximum number of items.
+              description: Largest accepted number of items in the list.
               example: 100
             allowed_values:
               type: array
               description: Values accepted for the field.
               items:
                 type: string
-                description: Allowed value.
+                description: One accepted value.
                 example: draft
             invalid_values:
               type: array
-              description: Values rejected by request validation.
+              description: Values of the request that Lago did not accept. Only sent for 400 errors.
               items:
                 type: string
-                description: Rejected value.
+                description: One value Lago did not accept.
                 example: unknown
             value:
               type: string
-              description: Query parameter value received.
+              description: Value of the query parameter that Lago received. Only sent for 400 errors.
               example: unknown
             resource:
               type: string
-              description: Resource that could not be found.
+              description: Type of the record that was not found, such as `customer` or `contract`.
               example: customer
             provider_name:
               type: string
-              description: Name of the provider that failed.
+              description: Name of the external provider that failed, such as `stripe` or `avalara`.
               example: stripe
             provider_code:
               type: string
-              description: Code of the provider connection.
+              description: Code of the connection to the provider, as set in the integration.
               example: stripe_eu
             provider_error_code:
               type: string
-              description: Error code returned by the provider.
+              description: Error code returned by the provider, when it gives one.
               example: resource_missing

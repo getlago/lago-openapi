@@ -2,39 +2,44 @@ parameters:
   - name: code
     in: path
     required: true
-    description: Code.
+    description: Code of the product to act on. An unknown or deleted code returns 404.
     schema:
       type: string
-      description: Code.
-      example: example_code
+      description: Code of the product to act on. An unknown or deleted code returns 404.
+      example: api_requests
 get:
   tags:
     - products
   summary: Retrieve product
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves a product by its code. A deleted product returns 404. Request `expands[]=product_category` or `expands[]=billable_metric` to include the related records.
 
-    Requires the product catalog to be enabled and product read permission on the API key.
+    Requires the product catalog to be enabled and `product` read permission on the API key.
   operationId: findProduct
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response. `product_category` adds the category and
+        `billable_metric` adds the billable metric. Repeat the parameter to request both. Any other
+        name returns 400.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response. `product_category` adds the category and
+          `billable_metric` adds the billable metric. Repeat the parameter to request both. Any other
+          name returns 400.
         items:
           type: string
+          description: Name of a relationship to include.
           enum:
             - product_category
             - billable_metric
           example: product_category
   responses:
     "200":
-      description: Successful response
+      description: Product
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -54,23 +59,21 @@ put:
   tags:
     - products
   summary: Update product
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the fields sent and keeps the others. `product_type` and `billable_metric_code` cannot change. A `null` or empty `product_category_code` removes the category. Once a rate card of the product is applied to a plan or a contract, a new `code` or `product_category_code` returns 422. Lago sends the `product.updated` webhook.
 
-    Product type and billable metric cannot be changed through this endpoint. A blank product_category_code detaches the category.
-
-    Requires the product catalog to be enabled and product write permission on the API key.
+    Requires the product catalog to be enabled and `product` write permission on the API key.
   operationId: updateProduct
   requestBody:
     required: true
-    description: Request payload
+    description: Product update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ProductUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Product
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -92,23 +95,21 @@ patch:
   tags:
     - products
   summary: Update product
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the fields sent and keeps the others. `product_type` and `billable_metric_code` cannot change. A `null` or empty `product_category_code` removes the category. Once a rate card of the product is applied to a plan or a contract, a new `code` or `product_category_code` returns 422. Lago sends the `product.updated` webhook.
 
-    Product type and billable metric cannot be changed through this endpoint. A blank product_category_code detaches the category.
-
-    Requires the product catalog to be enabled and product write permission on the API key.
+    Requires the product catalog to be enabled and `product` write permission on the API key.
   operationId: patchProduct
   requestBody:
     required: true
-    description: Request payload
+    description: Product update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ProductUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Product
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -130,15 +131,14 @@ delete:
   tags:
     - products
   summary: Delete product
-  description: >-
-    Deletes the product, its filters, rate cards and rates. Products attached to
-    a plan or subscription cannot be deleted.
+  description: |-
+    Deletes the product with its filters, its rate cards and their rates, and the contract alerts on the product. A product with a rate card applied to a plan or a contract cannot be deleted and returns 422. Lago sends the `product.deleted` webhook.
 
-    Requires the product catalog to be enabled and product write permission on the API key.
+    Requires the product catalog to be enabled and `product` write permission on the API key.
   operationId: destroyProduct
   responses:
     "200":
-      description: Successful response
+      description: Product
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

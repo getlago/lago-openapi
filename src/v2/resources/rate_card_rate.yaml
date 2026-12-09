@@ -2,32 +2,31 @@ parameters:
   - name: rate_card_code
     in: path
     required: true
-    description: Rate card code.
+    description: Unique code of the rate card that owns the rate. An unknown code returns 404.
     schema:
       type: string
-      description: Rate card code.
-      example: example_code
+      description: Unique code of the rate card that owns the rate. An unknown code returns 404.
+      example: compute_usd
   - name: code
     in: path
     required: true
-    description: Code.
+    description: Code of the rate to act on, unique within the rate card. An unknown or deleted code returns 404.
     schema:
       type: string
-      description: Code.
-      example: example_code
+      description: Code of the rate to act on, unique within the rate card. An unknown or deleted code returns 404.
+      example: standard_2025
 get:
   tags:
     - rate_card_rates
   summary: Retrieve rate
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves a rate of the card by its code. A deleted rate returns 404.
 
-    Requires the product catalog to be enabled and rate_card read permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` read permission on the API key.
   operationId: findRateCardRate
   responses:
     "200":
-      description: Successful response
+      description: Rate card rate
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -47,23 +46,21 @@ put:
   tags:
     - rate_card_rates
   summary: Update rate
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the fields sent and keeps the others. A `pending` rate accepts every field. An `active` rate can change only while no contract that is not canceled uses the card, directly or through its plan, and then only its `code`, `rate_properties` and `applied_pricing_unit_conversion_rate`: sending any other field returns 422, even with its current value. A `terminated` rate cannot change. Once the card is applied to a plan or a contract, a new `code` returns 422. When the change affects billing, Lago replans the billing of the contracts that use the card, in the background. Lago sends the `rate_card_rate.updated` webhook.
 
-    Terminated rates are frozen. Active rates reject effective_from, rate_model, min_amount_cents and billing interval fields, even when unchanged. Pending rates are fully editable; attachment and identity restrictions also apply.
-
-    Requires the product catalog to be enabled and rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` write permission on the API key.
   operationId: updateRateCardRate
   requestBody:
     required: true
-    description: Request payload
+    description: Rate card rate update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RateCardRateUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Rate card rate
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -85,23 +82,21 @@ patch:
   tags:
     - rate_card_rates
   summary: Update rate
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the fields sent and keeps the others. A `pending` rate accepts every field. An `active` rate can change only while no contract that is not canceled uses the card, directly or through its plan, and then only its `code`, `rate_properties` and `applied_pricing_unit_conversion_rate`: sending any other field returns 422, even with its current value. A `terminated` rate cannot change. Once the card is applied to a plan or a contract, a new `code` returns 422. When the change affects billing, Lago replans the billing of the contracts that use the card, in the background. Lago sends the `rate_card_rate.updated` webhook.
 
-    Terminated rates are frozen. Active rates reject effective_from, rate_model, min_amount_cents and billing interval fields, even when unchanged. Pending rates are fully editable; attachment and identity restrictions also apply.
-
-    Requires the product catalog to be enabled and rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` write permission on the API key.
   operationId: patchRateCardRate
   requestBody:
     required: true
-    description: Request payload
+    description: Rate card rate update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RateCardRateUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Rate card rate
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -123,16 +118,15 @@ delete:
   tags:
     - rate_card_rates
   summary: Delete rate
-  description: >-
-    Only pending rates can be deleted. Active and terminated rates remain for
-    history.
+  description: |-
+    Deletes a `pending` rate. An `active` or `terminated` rate stays for history and returns 422. Lago then replans the billing of the contracts that use the card, in the background, and sends the `rate_card_rate.deleted` webhook.
 
-    Requires the product catalog to be enabled and rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` write permission on the API key.
   operationId: destroyRateCardRate
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Rate card rate
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

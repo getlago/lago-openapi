@@ -1,0 +1,23 @@
+allOf:
+  - $ref: ./RateCardRateBaseInput.yaml
+  - type: object
+    required:
+      - code
+      - rate_model
+      - billing_interval_unit
+    properties:
+      effective_from:
+        description: >-
+          Date or time the rate starts. The first rate of a card that no contract bills yet can
+          start in the past, back to January 1, 1970, and starts on that date when the value is
+          omitted, `null` or empty. Any other rate starts today or later in the organization's
+          timezone and after the rate in effect. Two rates of a card cannot start at the same
+          time. Lago moves the start of a rate on an `arrears` card to the beginning of its day.
+        example: "2025-01-01"
+        anyOf:
+          - type: string
+            format: date
+          - type: string
+            format: date-time
+          - type: "null"
+          - const: ""

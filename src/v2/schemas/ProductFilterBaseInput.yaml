@@ -3,28 +3,37 @@ minProperties: 1
 properties:
   name:
     type: string
-    description: Name shown in the catalog.
-    example: Compute
+    description: Name of the product filter, shown in the Lago app. Invoices use it when `invoice_display_name` is blank.
+    example: Europe
   code:
     type: string
-    description: Unique code within the organization.
-    example: example_code
+    description: >-
+      Unique code of the filter within its product. Rate cards and the filter endpoints refer to
+      the filter by this code. Letters, digits, `_`, `-` and `.` are allowed. On update, it cannot
+      change once a rate card of the product is applied to a plan or a contract.
+    example: eu
     pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
   description:
     type:
       - string
       - "null"
-    description: Internal description.
-    example: Compute charges.
+    description: Free-text description of the product filter. Send `null` to remove it.
+    example: API requests served from European regions.
   invoice_display_name:
     type:
       - string
       - "null"
-    description: Name used on invoices. Defaults to the name when blank.
-    example: Compute
+    description: >-
+      Name of the filter on invoices, where it labels the fees of the matching usage under the
+      product. Lago uses `name` when it is blank or `null`.
+    example: Europe
   values:
     type: array
-    description: Matches against keys of the product billable metric. Cannot be empty.
+    description: >-
+      Values of the billable metric filters that select the usage. An event matches when it has
+      one of the listed values for each key. Two filters of a product cannot have the same values.
+      On update, the list replaces the current values, and it cannot change while a contract that
+      is not canceled has a rate card scoped to the filter.
     items:
       $ref: ./ProductFilterValueInput.yaml
     minItems: 1

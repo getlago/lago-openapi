@@ -3,22 +3,27 @@ minProperties: 1
 properties:
   name:
     type: string
-    description: Name shown in the catalog.
+    description: Name of the product category, shown in the Lago app. Invoices use it when `invoice_display_name` is blank.
     example: Compute
   code:
     type: string
-    description: Unique code within the organization.
-    example: example_code
+    description: >-
+      Unique code of the product category in the organization. Products and the category endpoints
+      refer to the category by this code. Letters, digits, `_`, `-` and `.` are allowed. On update,
+      it cannot change once a rate card of one of its products is applied to a plan or a contract.
+    example: compute
     pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
   description:
     type:
       - string
       - "null"
-    description: Internal description.
-    example: Compute charges.
+    description: Free-text description of the product category. Send `null` to remove it.
+    example: Compute services billed on usage.
   invoice_display_name:
     type:
       - string
       - "null"
-    description: Name used on invoices. Defaults to the name when blank.
-    example: Compute
+    description: >-
+      Name of the category on invoices, where it groups the fees of its products. Lago uses `name`
+      when it is blank or `null`.
+    example: Compute services

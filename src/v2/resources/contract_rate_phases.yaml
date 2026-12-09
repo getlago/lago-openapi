@@ -2,36 +2,40 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: Contract external id.
+    description: >-
+      `external_id` of the contract in your system. When several contracts share it, send
+      `contract_code` to pick one.
     schema:
       type: string
-      description: Contract external id.
-      example: external_123
+      description: >-
+        `external_id` of the contract in your system. When several contracts share it, send
+        `contract_code` to pick one.
+      example: contract_123
   - name: applied_rate_card_code
     in: path
     required: true
-    description: Code of the rate card applied to the parent, returned as
-      rate_card_code on the applied rate card.
+    description: >-
+      Code of the rate card applied to the contract, as returned in `rate_card_code`. It identifies
+      the applied rate card on the contract.
     schema:
       type: string
-      description: Code of the rate card applied to the parent, returned as
-        rate_card_code on the applied rate card.
+      description: >-
+        Code of the rate card applied to the contract, as returned in `rate_card_code`. It identifies
+        the applied rate card on the contract.
       example: compute_usd
   - $ref: ../parameters/contract_code.yaml
 get:
   tags:
     - contract_rate_phases
   summary: List contract rate phases
-  description: >-
-    Returns the complete list without cursor metadata.
+  description: |-
+    Returns every rate phase of the applied rate card, in position order, with their rate overrides. The list is not paginated and has no `meta`: pagination parameters return a 400 error.
 
-    Phases are returned in position order.
-
-    Requires the product catalog to be enabled and contract_rate_card read permission on the API key.
+    Requires the product catalog to be enabled and `contract_rate_card` read permission on the API key.
   operationId: findAllContractRatePhases
   responses:
     "200":
-      description: Successful response
+      description: Contract rate phases
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -53,23 +57,23 @@ post:
   tags:
     - contract_rate_phases
   summary: Create rate phase
-  description: >-
-    Inserts a phase and renumbers later positions. The last phase must be
-    indefinite and no earlier phase may be indefinite. Parent locking rules
-    apply.
+  description: |-
+    Adds a rate phase to a rate card applied to a `draft` or `pending` contract. Other contracts return 422 `contract_locked`. A phase lasts `billing_interval_cycle_count` billing cycles, and its `rate_override`, when set, replaces the price of the rate card during those cycles.
 
-    Requires the product catalog to be enabled and contract_rate_card write permission on the API key.
+    The phase is inserted at `position`, and the later phases move down by one. Without `position`, it is added last, or just before the last phase when it has a `billing_interval_cycle_count`. Only the last phase is indefinite, without `billing_interval_cycle_count`: a request that breaks this returns 422 `indefinite_phase_must_be_last` or `last_phase_must_be_indefinite`. Lago sends `contract_rate_card.updated`.
+
+    Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
   operationId: createContractRatePhase
   requestBody:
     required: true
-    description: Request payload
+    description: Rate phase creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RatePhaseCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract rate phase
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

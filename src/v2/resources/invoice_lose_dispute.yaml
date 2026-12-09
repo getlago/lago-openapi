@@ -2,24 +2,26 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the finalized or voided invoice.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the finalized or voided invoice.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 post:
   tags:
     - invoices
   summary: Mark an invoice dispute as lost
-  description: >-
-    Marks the payment dispute as lost.
+  description: |-
+    Records that you lost a payment dispute on the invoice, such as a card chargeback. Lago sets `payment_dispute_lost_at` to the current time, sets `payment_overdue` to `false`, and sends the `invoice.payment_dispute_lost` webhook. A second call keeps the first `payment_dispute_lost_at`.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    Only finalized and voided invoices accept it. Another status returns 422 `not_disputable`.
+
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: loseDisputeInvoice
   responses:
     "200":
-      description: Successful response
+      description: Invoice
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

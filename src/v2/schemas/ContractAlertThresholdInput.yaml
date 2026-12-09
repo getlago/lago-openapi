@@ -1,5 +1,5 @@
 type: object
-description: Threshold of a contract alert.
+description: Threshold of a contract alert, a usage value that triggers the alert when crossed.
 required:
   - value
 properties:
@@ -22,7 +22,7 @@ properties:
     example: "1000000"
   recurring:
     type: boolean
-    description: True for the recurring threshold. An alert accepts at most one.
+    description: When `true`, the threshold is recurring and triggers again each time the usage grows by `value` past the highest one-time threshold. An alert accepts at most one recurring threshold.
     default: false
     example: false
   notify_on:
@@ -30,7 +30,7 @@ properties:
     description: Events to send for this threshold. It must include `triggered`. Add `resolved` to also send `alert.resolved` when the threshold is no longer crossed, which the recurring threshold does not support. Defaults to `["triggered"]`. On update, a threshold sent without `notify_on` keeps the value of the previous threshold with the same code.
     items:
       type: string
-      description: Event to send for this threshold.
+      description: "Event to send: `triggered` when the threshold is crossed, `resolved` when it is no longer crossed."
       enum:
         - triggered
         - resolved

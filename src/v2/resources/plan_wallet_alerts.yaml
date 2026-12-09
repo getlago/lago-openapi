@@ -2,32 +2,31 @@ parameters:
   - name: plan_code
     in: path
     required: true
-    description: Catalog plan code.
+    description: Code of the catalog plan.
     schema:
       type: string
-      description: Catalog plan code.
+      description: Code of the catalog plan.
       example: standard
   - name: wallet_code
     in: path
     required: true
-    description: Wallet code.
+    description: Code of the wallet template, unique within the plan.
     schema:
       type: string
-      description: Wallet code.
+      description: Code of the wallet template, unique within the plan.
       example: prepaid
 get:
   tags:
     - plan_wallet_alerts
   summary: List all wallet alerts
-  description: Returns the complete list, newest first, without pagination
-    metadata. Pagination parameters are rejected. Requires the product catalog
-    to be enabled and alert read or write permission on the API key, according
-    to the HTTP method. Catalog wallets must also be enabled for the
-    organization.
+  description: |-
+    Lists all the alert templates of a wallet template, newest first. A wallet holds at most one alert of each type, so the list is not paginated, and pagination parameters are rejected.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `alert` read permission on the API key.
   operationId: findAllPlanWalletAlerts
   responses:
     "200":
-      description: Successful response
+      description: Catalog wallet alerts
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -41,25 +40,26 @@ get:
                 lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
                 wallet_code: prepaid
                 currency: USD
-                code: low_balance
-                name: null
-                alert_type: balance
-                direction: decreasing
-                thresholds:
-                  - code: warning
-                    value: "100.0"
-                    recurring: false
-                    notify_on:
-                      - triggered
-                created_at: 2022-04-29T08:59:51.123456Z
-                updated_at: 2022-04-29T08:59:51.123456Z
                 plan_code: standard
                 lago_contract_id: null
                 external_contract_id: null
                 contract_code: null
                 external_customer_id: null
+                code: low_balance
+                name: Low balance
+                alert_type: balance
+                direction: decreasing
+                thresholds:
+                  - code: warning
+                    value: "10000.0"
+                    recurring: false
+                    notify_on:
+                      - triggered
+                      - resolved
                 previous_value: null
                 last_processed_at: null
+                created_at: 2025-03-01T00:00:00.000000Z
+                updated_at: 2025-03-01T00:00:00.000000Z
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":
@@ -72,21 +72,21 @@ post:
   tags:
     - plan_wallet_alerts
   summary: Create a wallet alert
-  description: Creates an alert template, copied to new contract wallets. Only one
-    alert per balance type is allowed. Requires the product catalog to be
-    enabled and alert read or write permission on the API key, according to the
-    HTTP method. Catalog wallets must also be enabled for the organization.
+  description: |-
+    Adds an alert template to a wallet template of a catalog plan. Each contract wallet copied from the template gets its own copy of the alert. A wallet holds at most one alert of each `alert_type`, and a second one returns a 422 `alert_already_exists` error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `alert` write permission on the API key.
   operationId: createPlanWalletAlert
   requestBody:
     required: true
-    description: Request payload
+    description: Catalog wallet alert creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/CatalogWalletAlertCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Catalog wallet alert
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

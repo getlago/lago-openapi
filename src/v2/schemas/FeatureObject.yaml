@@ -1,5 +1,5 @@
 type: object
-description: Feature in the product catalog.
+description: Capability that plans and contracts grant to customers, with privileges that set its limits or options.
 required:
   - lago_id
   - code
@@ -11,25 +11,25 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the feature.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   code:
     type: string
-    description: Feature code.
+    description: Unique code of the feature among the organization's features that are not deleted. Plans and contracts grant the feature by this code.
     example: analytics
   name:
     type:
       - string
       - "null"
-    description: Feature name.
+    description: Name of the feature, shown in the Lago app. `null` when none is set.
     example: Analytics
   description:
     type:
       - string
       - "null"
-    description: Feature description.
-    example: Analytics access.
+    description: Free-text description of what the feature gives access to. `null` when none is set.
+    example: Access to the analytics dashboards.
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
@@ -44,12 +44,13 @@ properties:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, or null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the feature is deleted.
     example: null
     format: date-time
   privileges:
     type: array
-    description: Privileges of the feature. Present only with expands[]=privileges
-      on retrieval or creation.
+    description: >-
+      Privileges of the feature, newest first. Request `expands[]=privileges` on retrieval or
+      creation to include them.
     items:
       $ref: ./FeaturePrivilegeObject.yaml

@@ -2,20 +2,21 @@ parameters:
   - name: customer_external_id
     in: path
     required: true
-    description: Customer external identifier.
+    description: External ID of the customer, as set in the customer's `external_id`. An unknown customer returns 404.
     schema:
       type: string
-      description: Customer external identifier.
-      example: external_123
+      description: External ID of the customer, as set in the customer's `external_id`. An unknown customer returns 404.
+      example: customer_123
 get:
   tags:
     - customers
   summary: List customer invoices
-  description: >-
-    Returns a cursor-paginated list for the customer identified in the path. No
-    expansions are supported.
+  description: |-
+    Lists the product catalog invoices of one customer: contract invoices, invoices of fees paid in advance, and contract wallet credit purchases. Subscription invoices, which the v1 API serves, are left out. Results are ordered by issue date, then creation time, newest first. Use `after` or `before` to page through results. The endpoint rejects `page` and `per_page`.
 
-    Requires the product catalog to be enabled and invoice read permission on the API key.
+    Only `draft`, `finalized`, `voided`, `failed` and `pending` invoices are listed. Filters combine with AND. Inside one array filter, an invoice matches any of the values. Lists do not accept `expands[]`.
+
+    Requires the product catalog to be enabled and `invoice` read permission on the API key.
   operationId: findAllCustomerInvoices
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -27,10 +28,16 @@ get:
     - name: invoice_type
       in: query
       required: false
-      description: Invoice type.
+      description: >-
+        Return invoices of this type. `contract` returns contract invoices, `advance_fees` invoices
+        of fees paid in advance, and `credit_purchase` purchases of contract wallet credits. Another
+        value returns 422.
       schema:
         type: string
-        description: Type of catalog invoice to list.
+        description: >-
+          Return invoices of this type. `contract` returns contract invoices, `advance_fees` invoices
+          of fees paid in advance, and `credit_purchase` purchases of contract wallet credits. Another
+          value returns 422.
         example: contract
         enum:
           - contract
@@ -39,25 +46,28 @@ get:
     - name: billing_entity_codes[]
       in: query
       required: false
-      description: Billing entity codes[].
+      description: Return invoices issued by the billing entities with these codes. An unknown code returns 404.
       schema:
         type: array
-        description: Billing entity codes.
+        description: Return invoices issued by the billing entities with these codes. An unknown code returns 404.
         items:
           type: string
-          description: Billing entity code.
+          description: Code of one billing entity.
           example: main
     - name: payment_status[]
       in: query
       required: false
-      description: Payment statuses. Also accepts scalar payment_status or the
-        payment_statuses[] alias.
+      description: >-
+        Return invoices with one of these payment statuses. Also accepted as a single
+        `payment_status` value or as `payment_statuses[]`. An unknown value returns 422.
       schema:
         type: array
-        description: Payment statuses.
+        description: >-
+          Return invoices with one of these payment statuses. Also accepted as a single
+          `payment_status` value or as `payment_statuses[]`. An unknown value returns 422.
         items:
           type: string
-          description: Payment status.
+          description: One payment status to include.
           example: pending
           enum:
             - pending
@@ -66,13 +76,17 @@ get:
     - name: status[]
       in: query
       required: false
-      description: Invoice statuses. Also accepts scalar status or the statuses[] alias.
+      description: >-
+        Return invoices with one of these statuses. Without it, every listed status is returned. Also
+        accepted as a single `status` value or as `statuses[]`. Another value returns 422.
       schema:
         type: array
-        description: Invoice statuses.
+        description: >-
+          Return invoices with one of these statuses. Without it, every listed status is returned. Also
+          accepted as a single `status` value or as `statuses[]`. Another value returns 422.
         items:
           type: string
-          description: Invoice status.
+          description: One invoice status to include.
           example: finalized
           enum:
             - draft
@@ -83,102 +97,110 @@ get:
     - name: currency
       in: query
       required: false
-      description: Currency as an ISO 4217 code.
+      description: Return invoices in this currency, as an uppercase three-letter ISO 4217 code. The match is exact.
       schema:
         type: string
-        description: Currency as an ISO 4217 code.
-        example: example
+        description: Return invoices in this currency, as an uppercase three-letter ISO 4217 code. The match is exact.
+        example: USD
     - name: purchase_order_number
       in: query
       required: false
-      description: Purchase order number.
+      description: Return invoices with this purchase order number. The match is exact and ignores case.
       schema:
         type: string
-        description: Purchase order number.
-        example: example
+        description: Return invoices with this purchase order number. The match is exact and ignores case.
+        example: PO-123
     - name: search_term
       in: query
       required: false
-      description: Search term.
+      description: Text to search for. Returns invoices whose number contains it, ignoring case, or whose Lago ID equals it.
       schema:
         type: string
-        description: Search term.
-        example: example
+        description: Text to search for. Returns invoices whose number contains it, ignoring case, or whose Lago ID equals it.
+        example: INV-001
     - name: partially_paid
       in: query
       required: false
-      description: Partially paid.
+      description: >-
+        `true` returns invoices with a paid amount above zero and below `total_amount_cents`.
+        `false` returns invoices that are fully paid or not paid at all.
       schema:
         type: boolean
-        description: Partially paid.
+        description: >-
+          `true` returns invoices with a paid amount above zero and below `total_amount_cents`.
+          `false` returns invoices that are fully paid or not paid at all.
         example: false
     - name: payment_dispute_lost
       in: query
       required: false
-      description: Payment dispute lost.
+      description: "`true` returns invoices with a lost payment dispute. `false` returns the others."
       schema:
         type: boolean
-        description: Payment dispute lost.
+        description: "`true` returns invoices with a lost payment dispute. `false` returns the others."
         example: false
     - name: payment_overdue
       in: query
       required: false
-      description: Payment overdue.
+      description: "`true` returns invoices marked as overdue. `false` returns the others."
       schema:
         type: boolean
-        description: Payment overdue.
+        description: "`true` returns invoices marked as overdue. `false` returns the others."
         example: false
     - name: amount_from
       in: query
       required: false
-      description: Amount from.
+      description: Return invoices with a `total_amount_cents` greater than or equal to this amount, in cents.
       schema:
         type: integer
-        description: Invoice total amount bound, in cents.
+        description: Return invoices with a `total_amount_cents` greater than or equal to this amount, in cents.
         example: 1000
     - name: amount_to
       in: query
       required: false
-      description: Amount to.
+      description: Return invoices with a `total_amount_cents` lower than or equal to this amount, in cents.
       schema:
         type: integer
-        description: Invoice total amount bound, in cents.
-        example: 1000
+        description: Return invoices with a `total_amount_cents` lower than or equal to this amount, in cents.
+        example: 50000
     - name: issuing_date_from
       in: query
       required: false
-      description: Issuing date from.
+      description: Return invoices issued on or after this date, as `YYYY-MM-DD`. An invalid date returns 422.
       schema:
         type: string
-        description: Inclusive issuing date bound.
-        example: 2022-04-29
+        description: Return invoices issued on or after this date, as `YYYY-MM-DD`. An invalid date returns 422.
+        example: "2025-03-01"
         format: date
     - name: issuing_date_to
       in: query
       required: false
-      description: Issuing date to.
+      description: Return invoices issued on or before this date, as `YYYY-MM-DD`. An invalid date returns 422.
       schema:
         type: string
-        description: Inclusive issuing date bound.
-        example: 2022-04-29
+        description: Return invoices issued on or before this date, as `YYYY-MM-DD`. An invalid date returns 422.
+        example: "2025-03-31"
         format: date
     - name: settlements[]
       in: query
       required: false
-      description: Settlements[].
+      description: >-
+        Return invoices settled at least once by one of these means: `payment` for a payment,
+        `credit_note` for a credit note offset. An unknown value returns 422.
       schema:
         type: array
-        description: Settlement types.
+        description: >-
+          Return invoices settled at least once by one of these means: `payment` for a payment,
+          `credit_note` for a credit note offset. An unknown value returns 422.
         items:
           type: string
-          description: Settlement type.
+          description: One settlement type to include.
           example: payment
           enum:
             - payment
             - credit_note
   responses:
     "200":
-      description: Successful response
+      description: Page of invoices
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

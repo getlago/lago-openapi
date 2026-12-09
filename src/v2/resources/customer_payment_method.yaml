@@ -2,33 +2,33 @@ parameters:
   - name: customer_external_id
     in: path
     required: true
-    description: Customer external identifier.
+    description: The customer's `external_id`, its ID in your system.
     schema:
       type: string
-      description: Customer external identifier.
-      example: external_123
+      description: The customer's `external_id`, its ID in your system.
+      example: customer_123
   - name: lago_id
     in: path
     required: true
-    description: Payment method identifier created by Lago.
+    description: Lago ID of the payment method. It must belong to the customer in the path.
     schema:
       type: string
-      description: Payment method identifier created by Lago.
+      description: Lago ID of the payment method. It must belong to the customer in the path.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 delete:
   tags:
     - customers
   summary: Delete a customer payment method
-  description: >-
-    Deletes the payment method and returns it with deleted_at set.
+  description: |-
+    Deletes the payment method in Lago and returns it with `deleted_at` set and `is_default` set to `false`. Lago does not remove it from the payment provider, and does not choose another default payment method.
 
-    Requires the product catalog to be enabled and payment_method write permission on the API key.
+    Requires the product catalog to be enabled and `payment_method` write permission on the API key.
   operationId: destroyCustomerPaymentMethod
   x-lago-cli-action: delete-payment-method
   responses:
     "200":
-      description: Successful response
+      description: Payment method
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

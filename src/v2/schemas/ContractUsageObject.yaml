@@ -1,6 +1,7 @@
 type: object
-description: Current usage across the contract open billing windows. This is not
-  a preview of one invoice.
+description: >-
+  Usage of a contract in the current billing window of each applied rate card. The windows can end on
+  different dates and bill on different invoices, so the totals do not preview one invoice.
 required:
   - external_contract_id
   - external_customer_id
@@ -12,30 +13,34 @@ required:
 properties:
   external_contract_id:
     type: string
-    description: External contract identifier.
+    description: "`external_id` of the contract in your system."
     example: contract_123
   external_customer_id:
     type: string
-    description: External customer identifier.
+    description: "`external_id` of the customer who holds the contract."
     example: customer_123
   currency:
     type: string
-    description: Billing currency.
+    description: >-
+      Currency of the amounts, as a three-letter ISO 4217 code: the currency of the plan of the
+      contract or, without a plan, the currency of the customer.
     example: USD
   amount_cents:
     type: integer
-    description: Amount excluding tax, in cents.
+    description: Sum of `amount_cents` of the returned rate cards, before taxes, in cents.
     example: 1000
   taxes_amount_cents:
     type: integer
-    description: Tax amount, in cents.
+    description: Taxes on the usage of the returned rate cards, in cents. `0` when `apply_taxes` is `false`.
     example: 200
   total_amount_cents:
     type: integer
-    description: Amount including tax, in cents.
+    description: Sum of `amount_cents` and `taxes_amount_cents`, in cents.
     example: 1200
   rate_cards:
     type: array
-    description: Usage by applied rate card.
+    description: >-
+      Usage of each applied rate card in its current billing window, the oldest window first. Empty
+      when the contract has no usage to report.
     items:
       $ref: ./RateCardUsageObject.yaml

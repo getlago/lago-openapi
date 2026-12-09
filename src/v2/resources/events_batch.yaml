@@ -2,24 +2,23 @@ post:
   tags:
     - events
   summary: Ingest a batch of events
-  description: >-
-    Accepts product-catalog events. external_subscription_id is not supported
-    and returns 422. For ClickHouse organizations, the product event pipeline
-    must be configured, and success acknowledges ingestion rather than completed
-    enrichment. Newly accepted events may not appear in the list immediately.
+  description: |-
+    Sends several usage events in one request, 100 at most by default. Lago checks every event first. When one is invalid, the request returns 422, with the errors of each failing event under its position in the list. Give each event a unique `transaction_id` so that Lago can detect duplicates. The `external_subscription_id` field is not supported and returns 422.
 
-    Requires the product catalog to be enabled and event write permission on the API key.
+    Lago processes events asynchronously. A 200 response means Lago accepted the event. It can take a short time before the event appears in the list and counts in usage. Self-hosted instances that store events in ClickHouse also need Kafka configured, and return 403 otherwise.
+
+    Requires the product catalog to be enabled and `event` write permission on the API key.
   operationId: createEventsBatch
   requestBody:
     required: true
-    description: Request payload
+    description: Event batch creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/EventBatchCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Events
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

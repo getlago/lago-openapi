@@ -1,14 +1,14 @@
 openapi: 3.1.0
 info:
   title: Lago API v2 documentation
-  description: Lago API v2. Documents native v2 endpoints for the product catalog, billing,
-    customers, organizations, billing entities, billable metrics, events,
-    features, privileges, entitlements, wallets, alerts, logs and webhook
-    endpoints. Paginated lists use cursor pagination. Some lists, such as rates
-    and phases, return the complete list without pagination. Native v2 endpoints
-    use opt-in relationship expansions and structured error responses. Only the
-    documented actions and expansions are supported. Some other /api/v2 paths
-    still fall back to v1 controllers and are not described here.
+  description: |-
+    This reference covers the native endpoints of the Lago API v2. They require the product catalog to be enabled for the organization and return 403 otherwise.
+
+    Authenticate with your API key as a Bearer token. Member API keys, and every key of an organization with API key permissions enabled, need the permission that each operation names.
+
+    Paginated lists use cursors: send `meta.next_cursor` as `after` to read the next page. Some lists, such as rates and phases, return all results in one response and reject pagination parameters. Use `expands[]` on supported operations to embed related records. Errors return a `code` and a list of `details`, with the HTTP status in the response.
+
+    Some other paths under `/api/v2` still behave as in v1 and are not described here.
   version: 2.0.0-beta
   license:
     name: AGPLv3
@@ -27,79 +27,79 @@ security:
   - bearerAuth: []
 tags:
   - name: taxes
-    description: Tax rates
+    description: Tax rates that can be assigned to billing entities, customers and catalog items
   - name: product_categories
-    description: product categories operations
+    description: Categories for organizing products in the catalog
   - name: products
-    description: products operations
+    description: Fixed and metered products available for billing
   - name: product_filters
-    description: product filters operations
+    description: Subsets of a metered product's usage that can be priced separately
   - name: rate_cards
-    description: rate cards operations
+    description: Pricing and billing rules for a product or product filter
   - name: rate_card_rates
-    description: rate card rates operations
+    description: Prices on a rate card and the dates when they take effect
   - name: catalog_plans
-    description: catalog plans operations
+    description: Reusable configurations of rate cards and benefits for customer contracts
   - name: plan_applied_rate_cards
-    description: plan applied rate cards operations
+    description: Rate cards selected for a plan and their default quantities
   - name: plan_rate_phases
-    description: plan rate phases operations
+    description: Ordered pricing phases for a rate card on a plan
   - name: contract_applied_rate_cards
-    description: contract applied rate cards operations
+    description: Rate cards that determine what a contract bills and when
   - name: contract_rate_phases
-    description: contract rate phases operations
+    description: Ordered pricing phases for a rate card on a contract
   - name: contracts
-    description: contracts operations
+    description: Customer billing agreements, their lifecycle and current usage
   - name: invoices
-    description: invoices operations
+    description: Invoices for contract fees and wallet credit purchases
   - name: fees
-    description: fees operations
+    description: Individual charges for products billed to a customer
   - name: payments
-    description: payments operations
+    description: Payment records for invoices and payment requests
   - name: payment_requests
-    description: payment requests operations
+    description: Collection of overdue customer invoices in a single payment request
   - name: payment_receipts
-    description: payment receipts operations
+    description: Receipts for customer payments
   - name: credit_notes
-    description: credit notes operations
+    description: Credits, refunds and offsets issued against invoiced fees
   - name: customers
-    description: customers operations
+    description: Customer accounts, billing settings and payment methods
   - name: organizations
-    description: Organization operations
+    description: Settings for the organization associated with the API key
   - name: billing_entities
-    description: billing entities operations
+    description: Legal entities that issue billing documents
   - name: billable_metrics
-    description: billable metrics operations
+    description: Rules for turning usage events into billable quantities
   - name: events
-    description: Event operations
+    description: Usage events submitted for metered billing
   - name: activity_logs
-    description: activity logs operations
+    description: Changes to billing resources and who made them
   - name: api_logs
-    description: api logs operations
+    description: HTTP requests to the Lago API and their responses
   - name: security_logs
-    description: security logs operations
+    description: Security events and the users or API keys involved
   - name: webhook_endpoints
-    description: webhook endpoints operations
+    description: Destinations and signing settings for webhook deliveries
   - name: features
-    description: features operations
+    description: Product features that plans and contracts can grant to customers
   - name: feature_privileges
-    description: feature privileges operations
+    description: Configurable values and limits for a feature
   - name: plan_wallets
-    description: plan wallets operations
+    description: Prepaid wallet templates for new contracts on a plan
   - name: contract_wallets
-    description: contract wallets operations
+    description: Prepaid credit balances and spending rules for a contract
   - name: contract_wallet_transactions
-    description: contract wallet transactions operations
+    description: Credits added to or spent from a contract wallet
   - name: plan_wallet_alerts
-    description: plan wallet alerts operations
+    description: Balance alert templates for wallets created from a plan
   - name: contract_wallet_alerts
-    description: contract wallet alerts operations
+    description: Alerts when a contract wallet balance crosses a threshold
   - name: contract_alerts
-    description: contract alerts operations
+    description: Alerts when contract usage crosses a quantity or spending threshold
   - name: plan_entitlements
-    description: plan entitlements operations
+    description: Features and privilege values granted by a plan
   - name: contract_entitlements
-    description: contract entitlements operations
+    description: Effective features and privilege values on a contract
 paths:
   /taxes:
     $ref: './resources/taxes.yaml'

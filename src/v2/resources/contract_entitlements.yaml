@@ -2,25 +2,30 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: External identifier of the contract.
+    description: >-
+      `external_id` of the contract in your system. When several contracts share it, send
+      `contract_code` to pick one.
     schema:
       type: string
-      description: External identifier of the contract.
+      description: >-
+        `external_id` of the contract in your system. When several contracts share it, send
+        `contract_code` to pick one.
       example: contract_123
   - $ref: ../parameters/contract_code.yaml
 get:
   tags:
     - contract_entitlements
   summary: List all entitlements
-  description: Returns all effective contract entitlements without pagination
-    metadata. Entitlements are listed newest first, and the values of each
-    entitlement newest privilege first. Ties are broken by Lago identifier. Pagination parameters are rejected on every entitlement action.
-    Requires the product catalog to be enabled and contract read or write
-    permission on the API key, according to the HTTP method.
+  description: |-
+    Returns the feature entitlements that apply to the contract: those of its plan, merged with the overrides and additions of the contract, minus the features and values removed from the contract. The list is not paginated and has no `meta`: pagination parameters return a 400 error.
+
+    Entitlements are listed newest first, by the creation time of the plan or contract entitlement that grants them. The values of each entitlement are listed newest privilege first. Ties are broken by Lago ID.
+
+    Requires the product catalog to be enabled and `contract` read permission on the API key.
   operationId: findAllContractEntitlements
   responses:
     "200":
-      description: Successful response
+      description: Contract entitlements
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -52,24 +57,25 @@ patch:
   tags:
     - contract_entitlements
   summary: Update entitlements
-  description: Merges the supplied feature and privilege values, preserving
-    omitted entries. Only live contracts (draft, pending or active) can be
-    edited. Values equal to the plan value remove the corresponding contract
-    override. An empty entitlements object changes nothing. Pagination and
-    expansions are rejected. Requires the product catalog to be enabled and
-    contract read or write permission on the API key, according to the HTTP
-    method.
+  description: |-
+    Sets feature entitlements and privilege values on the contract, and returns all the entitlements that apply to it. The body is merged: features and privileges left out keep their value. A feature that the plan does not grant is added to the contract. A value equal to the plan value removes the override of the contract. An empty `entitlements` object changes nothing.
+
+    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable`). An unknown feature or privilege code returns 422 `resource_not_found` on its entry. A contract has at most 200 entitlements, and a feature at most 50 values. The request takes no pagination or `expands[]` parameter.
+
+    Lago sends `contract_entitlement.created`, `contract_entitlement.updated` or `contract_entitlement.deleted` for each entitlement whose values change, when entitlement events are enabled for the organization.
+
+    Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: updateContractEntitlements
   requestBody:
     required: true
-    description: Request payload
+    description: Entitlements update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/EntitlementsUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Contract entitlements
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -2,25 +2,23 @@ parameters:
   - name: rate_card_code
     in: path
     required: true
-    description: Rate card code.
+    description: Unique code of the rate card that owns the rates. An unknown code returns 404.
     schema:
       type: string
-      description: Rate card code.
-      example: example_code
+      description: Unique code of the rate card that owns the rates. An unknown code returns 404.
+      example: compute_usd
 get:
   tags:
     - rate_card_rates
   summary: List rate card rates
-  description: >-
-    Returns the complete list without cursor metadata.
+  description: |-
+    Lists all the rates of the card in one response, latest `effective_from` first. Deleted rates are not listed. The list has no pagination: the `limit`, `after`, `before`, `include_total_count`, `page` and `per_page` parameters are rejected with 400.
 
-    Rates are ordered by effective_from, newest first. Offset pagination parameters are rejected.
-
-    Requires the product catalog to be enabled and rate_card read permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` read permission on the API key.
   operationId: findAllRateCardRates
   responses:
     "200":
-      description: Successful response
+      description: Rate card rates
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -40,22 +38,21 @@ post:
   tags:
     - rate_card_rates
   summary: Create rate
-  description: >-
-    Adds a rate after the currently active rate, with a unique effective
-    timestamp. Amount and range fields must match rate_model.
+  description: |-
+    Adds a rate to the card. The first rate of a card that no contract bills yet can start in the past, and starts on January 1, 1970 when `effective_from` is omitted. Any other rate starts today or later, after the rate in effect. Lago then replans the billing of the contracts that use the card, in the background, and sends the `rate_card_rate.created` webhook.
 
-    Requires the product catalog to be enabled and rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` write permission on the API key.
   operationId: createRateCardRate
   requestBody:
     required: true
-    description: Request payload
+    description: Rate card rate creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RateCardRateCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Rate card rate
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

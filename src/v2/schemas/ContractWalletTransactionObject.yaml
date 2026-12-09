@@ -1,5 +1,5 @@
 type: object
-description: Transaction of a contract wallet.
+description: Transaction of a contract wallet, which adds credit to the wallet or takes credit out of it.
 required:
   - lago_id
   - lago_wallet_id
@@ -23,49 +23,57 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the wallet transaction.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_wallet_id:
     type: string
-    description: Identifier of the wallet.
+    description: Lago ID of the contract wallet that the transaction belongs to.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   wallet_code:
     type: string
-    description: Wallet code.
+    description: Code of the contract wallet that the transaction belongs to.
     example: prepaid
   lago_invoice_id:
     type:
       - string
       - "null"
-    description: Related invoice identifier, or null.
+    description: >-
+      Lago ID of the related invoice: the invoice of a credit purchase, or the invoice that the
+      credit paid. `null` when no invoice is involved.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_credit_allocation_id:
     type:
       - string
       - "null"
-    description: Credit allocation identifier, or null for transactions not created
-      by an allocation.
-    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    description: >-
+      Lago ID of the credit allocation that created the transaction, or `null` when no credit
+      allocation did.
+    example: null
     format: uuid
   credit_allocation_code:
     type:
       - string
       - "null"
-    description: Credit allocation code, or null.
-    example: monthly
+    description: >-
+      Code of the credit allocation that created the transaction, kept after the allocation is
+      removed. `null` when no credit allocation did.
+    example: null
   direction:
     type: string
-    description: Transaction direction.
+    description: Whether the transaction adds credit to the wallet (`inbound`) or takes credit out (`outbound`).
     example: inbound
     enum:
       - inbound
       - outbound
   status:
     type: string
-    description: Transaction status.
+    description: >-
+      State of the transaction. A `pending` transaction waits, for example for the payment of a
+      credit purchase. A `settled` transaction has changed the balance. A `failed` transaction did
+      not change it.
     example: settled
     enum:
       - pending
@@ -73,7 +81,10 @@ properties:
       - failed
   reason:
     type: string
-    description: Reason for the transaction.
+    description: >-
+      Why the transaction exists. `top_up` adds credit to the wallet, and `credit_allocation` adds
+      credit granted by a credit allocation. `invoice_application` spends credit on an invoice, and
+      `void` removes credit. `invoice_void` relates to a voided invoice.
     example: top_up
     enum:
       - top_up
@@ -85,60 +96,70 @@ properties:
     type:
       - string
       - "null"
-    description: Trigger of the credit allocation, or null.
-    example: billing_cycle
+    description: >-
+      Trigger of the credit allocation that created the transaction. `billing_cycle` grants credit
+      each billing cycle, and `ongoing_balance` tops up the wallet when the ongoing balance falls to the threshold of the allocation.
+      `null` when no credit allocation created the transaction.
+    example: null
     enum:
       - billing_cycle
       - ongoing_balance
       - null
   currency:
     type: string
-    description: Currency as an ISO 4217 code.
+    description: Currency of the wallet, as a three-letter ISO 4217 code. All amounts of the transaction are in cents of this currency.
     example: USD
   purchase_amount_cents:
     type:
       - integer
       - "null"
-    description: Amount paid to purchase the credit, in cents, or null.
-    example: 1000
+    description: >-
+      Amount paid for the credit of an inbound transaction, in cents. 0 or `null` for free credit,
+      and `null` for an outbound transaction.
+    example: 50000
   credit_amount_cents:
     type: integer
-    description: Credit moved by the transaction, in cents.
-    example: 1000
+    description: Credit that the transaction adds or takes out, in cents. Always above 0.
+    example: 50000
   remaining_credit_amount_cents:
     type:
       - integer
       - "null"
-    description: Unspent credit in cents, or null for an outbound transaction.
-    example: 500
+    description: >-
+      Credit of an inbound transaction not spent yet, in cents. Settlement sets it to
+      `credit_amount_cents`, and spending lowers it. `null` for an outbound transaction.
+    example: 45000
   priority:
     type:
       - integer
       - "null"
-    description: Spending priority of an inbound transaction, or null for an
-      outbound transaction.
+    description: >-
+      Spending priority of the credit of an inbound transaction, from 1 (highest) to 50 (lowest).
+      `null` for an outbound transaction.
     example: 50
   settled_at:
     type:
       - string
       - "null"
-    description: Settlement timestamp, or null before settlement.
-    example: null
+    description: UTC time when the transaction was settled, or `null` while it is not.
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   failed_at:
     type:
       - string
       - "null"
-    description: Failure timestamp, or null when no failure occurred.
+    description: >-
+      UTC time when the transaction failed, or `null` when it has not failed. A later settlement
+      sets it back to `null`.
     example: null
     format: date-time
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   updated_at:
     type: string
     description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time

@@ -2,21 +2,22 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the finalized invoice. Another status returns 404.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the finalized invoice. Another status returns 404.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 post:
   tags:
     - invoices
   summary: Download an invoice PDF
-  description: >-
-    For finalized invoices only. Returns 200 with the invoice if its PDF already
-    exists. Otherwise, queues PDF generation and returns 202 with an empty body.
+  description: |-
+    Returns the invoice with its `pdf_url` when the PDF already exists. Otherwise, Lago generates the PDF in the background and answers 202 with an empty body. Lago sends the `invoice.generated` webhook once the PDF is ready: retrieve the invoice then to read `pdf_url`.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    Only finalized invoices have a PDF. Another status returns 404.
+
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: downloadPdfInvoice
   responses:
     "200":

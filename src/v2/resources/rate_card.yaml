@@ -2,32 +2,37 @@ parameters:
   - name: code
     in: path
     required: true
-    description: Code.
+    description: Code of the rate card to act on. An unknown or deleted code returns 404.
     schema:
       type: string
-      description: Code.
-      example: example_code
+      description: Code of the rate card to act on. An unknown or deleted code returns 404.
+      example: compute_usd
 get:
   tags:
     - rate_cards
   summary: Retrieve rate card
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves a rate card by its code. A deleted rate card returns 404. Request `expands[]` to include its rates, taxes, product or product filter.
 
-    Requires the product catalog to be enabled and rate_card read permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` read permission on the API key.
   operationId: findRateCard
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response. `active_rate` adds the rate in effect, `rates`
+        all the rates, `taxes` the applied taxes, `product` the product and `product_filter` the
+        product filter. Repeat the parameter to request several. Any other name returns 400.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response. `active_rate` adds the rate in effect, `rates`
+          all the rates, `taxes` the applied taxes, `product` the product and `product_filter` the
+          product filter. Repeat the parameter to request several. Any other name returns 400.
         items:
           type: string
+          description: Name of a relationship to include.
           enum:
             - active_rate
             - taxes
@@ -37,7 +42,7 @@ get:
           example: active_rate
   responses:
     "200":
-      description: Successful response
+      description: Rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -57,23 +62,21 @@ put:
   tags:
     - rate_cards
   summary: Update rate card
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the fields sent and keeps the others. The product and the product filter cannot change. Once the card has a rate, a new `currency`, `applied_pricing_unit_code`, `billing_timing`, `proration`, `regroup_paid_fees` or `display_on_invoice` returns 422. Once the card is applied to a plan or a contract, a new `code` or `currency` returns 422. `tax_codes` stays editable. Lago sends the `rate_card.updated` webhook.
 
-    Product and product filter are fixed at creation. Once any rate exists, currency, applied_pricing_unit_code, billing_timing, proration, regroup_paid_fees and display_on_invoice cannot change. Code and currency also cannot change while the card is attached to a plan or contract. Tax assignments remain editable.
-
-    Requires the product catalog to be enabled and rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` write permission on the API key.
   operationId: updateRateCard
   requestBody:
     required: true
-    description: Request payload
+    description: Rate card update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RateCardUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -95,23 +98,21 @@ patch:
   tags:
     - rate_cards
   summary: Update rate card
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the fields sent and keeps the others. The product and the product filter cannot change. Once the card has a rate, a new `currency`, `applied_pricing_unit_code`, `billing_timing`, `proration`, `regroup_paid_fees` or `display_on_invoice` returns 422. Once the card is applied to a plan or a contract, a new `code` or `currency` returns 422. `tax_codes` stays editable. Lago sends the `rate_card.updated` webhook.
 
-    Product and product filter are fixed at creation. Once any rate exists, currency, applied_pricing_unit_code, billing_timing, proration, regroup_paid_fees and display_on_invoice cannot change. Code and currency also cannot change while the card is attached to a plan or contract. Tax assignments remain editable.
-
-    Requires the product catalog to be enabled and rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` write permission on the API key.
   operationId: patchRateCard
   requestBody:
     required: true
-    description: Request payload
+    description: Rate card update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RateCardUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -133,15 +134,14 @@ delete:
   tags:
     - rate_cards
   summary: Delete rate card
-  description: >-
-    Deletes an unused rate card and its rates. Cards attached to plans or
-    subscriptions cannot be deleted.
+  description: |-
+    Deletes the rate card and its rates. A card applied to a plan or a contract cannot be deleted and returns 422. Lago sends the `rate_card.deleted` webhook.
 
-    Requires the product catalog to be enabled and rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `rate_card` write permission on the API key.
   operationId: destroyRateCard
   responses:
     "200":
-      description: Successful response
+      description: Rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

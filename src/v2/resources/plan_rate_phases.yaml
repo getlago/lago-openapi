@@ -2,35 +2,31 @@ parameters:
   - name: plan_code
     in: path
     required: true
-    description: Plan code.
+    description: Code of the catalog plan.
     schema:
       type: string
-      description: Plan code.
-      example: example_code
+      description: Code of the catalog plan.
+      example: standard
   - name: applied_rate_card_code
     in: path
     required: true
-    description: Code of the rate card applied to the parent, returned as
-      rate_card_code on the applied rate card.
+    description: Code of the rate card attached to the plan, as returned in `rate_card_code`.
     schema:
       type: string
-      description: Code of the rate card applied to the parent, returned as
-        rate_card_code on the applied rate card.
+      description: Code of the rate card attached to the plan, as returned in `rate_card_code`.
       example: compute_usd
 get:
   tags:
     - plan_rate_phases
   summary: List plan rate phases
-  description: >-
-    Returns the complete list without cursor metadata.
+  description: |-
+    Lists all the pricing phases of a rate card attached to a catalog plan, in position order. The list is not paginated, and pagination parameters are rejected.
 
-    Phases are returned in position order.
-
-    Requires the product catalog to be enabled and plan_rate_card read permission on the API key.
+    Requires the product catalog to be enabled and `plan_rate_card` read permission on the API key.
   operationId: findAllPlanRatePhases
   responses:
     "200":
-      description: Successful response
+      description: Plan rate phases
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -50,23 +46,23 @@ post:
   tags:
     - plan_rate_phases
   summary: Create rate phase
-  description: >-
-    Inserts a phase and renumbers later positions. The last phase must be
-    indefinite and no earlier phase may be indefinite. Parent locking rules
-    apply.
+  description: |-
+    Adds a pricing phase to a rate card attached to a catalog plan. The new phase needs a `billing_interval_cycle_count`, as the last phase must stay the only indefinite one. Without `position`, it goes just before the last phase. The phases from its position onward move down by one. Lago sends a `plan_rate_card.updated` webhook.
 
-    Requires the product catalog to be enabled and plan_rate_card write permission on the API key.
+    Returns a 422 `plan_locked` error while the plan has a contract that is not canceled.
+
+    Requires the product catalog to be enabled and `plan_rate_card` write permission on the API key.
   operationId: createPlanRatePhase
   requestBody:
     required: true
-    description: Request payload
+    description: Rate phase creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/RatePhaseCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan rate phase
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

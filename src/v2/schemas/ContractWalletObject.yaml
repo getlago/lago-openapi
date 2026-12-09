@@ -1,5 +1,5 @@
 type: object
-description: Wallet attached to a contract.
+description: Wallet of a contract, which holds credit in the contract currency.
 required:
   - lago_id
   - lago_contract_id
@@ -17,6 +17,8 @@ required:
   - applies_to
   - balance_cents
   - ongoing_balance_cents
+  - credits_balance
+  - credits_ongoing_balance
   - last_ongoing_balance_sync_at
   - terminated_at
   - created_at
@@ -25,52 +27,58 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the contract wallet.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_contract_id:
     type: string
-    description: Identifier of the contract.
+    description: Lago ID of the contract that holds the wallet.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_contract_id:
     type: string
-    description: External identifier of the contract.
+    description: ID of the contract in your system, used in the paths of the contract endpoints.
     example: contract_123
   contract_code:
     type:
       - string
       - "null"
-    description: Code of the contract.
-    example: default
+    description: >-
+      Code of the contract, which tells apart contracts that share an external ID. `null` for a
+      contract without a code.
+    example: initial
   external_customer_id:
     type: string
-    description: External identifier of the customer.
+    description: ID in your system of the customer who holds the contract.
     example: customer_123
   code:
     type: string
-    description: Wallet code, unique within its plan or contract.
+    description: Code of the wallet, unique within the contract. It identifies the wallet in API paths.
     example: prepaid
   name:
     type:
       - string
       - "null"
-    description: Wallet name.
+    description: Name of the wallet. Credit purchase invoices show it when `invoice_display_name` is empty.
     example: Prepaid credits
   invoice_display_name:
     type:
       - string
       - "null"
-    description: Wallet name displayed on invoices.
+    description: >-
+      Name of the wallet on credit purchase invoices. When `null`, invoices show `name`, or a generic
+      label when `name` is also empty.
     example: Prepaid credits
   currency:
     type: string
-    description: Currency as an ISO 4217 code. Must match the plan or contract currency.
+    description: Currency of the wallet, as a three-letter ISO 4217 code. Always the currency of the contract.
     example: USD
     pattern: ^[A-Z]{3}$
   tax_application:
     type: string
-    description: Whether tax applies when credits are purchased or consumed.
+    description: >-
+      When credit purchases are taxed. `tax_on_purchase` taxes the invoice of each credit purchase.
+      `tax_on_consumption` bills credit purchases without tax.
     example: tax_on_consumption
     enum:
       - tax_on_consumption
@@ -78,7 +86,7 @@ properties:
     default: tax_on_consumption
   priority:
     type: integer
-    description: Spending priority, from 1 (highest) to 50 (lowest).
+    description: Spending priority of the wallet, from 1 (highest) to 50 (lowest).
     example: 50
     minimum: 1
     maximum: 50
@@ -87,67 +95,93 @@ properties:
     type:
       - integer
       - "null"
-    description: Minimum top-up amount in cents, or null for no minimum.
-    example: 100
+    description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+    example: 1000
     minimum: 0
   top_up_max_amount_cents:
     type:
       - integer
       - "null"
-    description: Maximum top-up amount in cents, or null for no maximum. Must be at
-      least the minimum when both are set.
-    example: 10000
+    description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
+    example: 100000
     minimum: 0
   applies_to:
     $ref: ./CatalogWalletAppliesToObject.yaml
   balance_cents:
     type: integer
-    description: Available wallet balance in cents.
-    example: 1000
+    description: >-
+      Credit the wallet can spend, in cents of the wallet currency. It counts the settled inbound
+      transactions, less the credit spent from them. Pending and failed transactions do not count.
+    example: 50000
   ongoing_balance_cents:
     type: integer
-    description: Wallet balance after ongoing usage, in cents.
-    example: 900
+    description: >-
+      Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It stays 0
+      until Lago first computes it, as `last_ongoing_balance_sync_at` shows.
+    example: 42000
+  credits_balance:
+    type: string
+    description: >-
+      `balance_cents` in currency units, sent as a decimal string with the decimals of the currency.
+      For example, a USD wallet with a `balance_cents` of 50000 has a `credits_balance` of `"500.00"`.
+    example: "500.00"
+    pattern: ^-?[0-9]+(\.[0-9]+)?$
+  credits_ongoing_balance:
+    type: string
+    description: >-
+      `ongoing_balance_cents` in currency units, sent as a decimal string with the decimals of the
+      currency.
+    example: "420.00"
+    pattern: ^-?[0-9]+(\.[0-9]+)?$
   last_ongoing_balance_sync_at:
     type:
       - string
       - "null"
-    description: Time of the last ongoing balance update, or null before the first update.
-    example: null
+    description: >-
+      UTC time when Lago last computed `ongoing_balance_cents`, or `null` when it has never been
+      computed.
+    example: 2025-03-15T12:00:00.000000Z
     format: date-time
   terminated_at:
     type:
       - string
       - "null"
-    description: Wallet termination timestamp, or null before termination.
+    description: >-
+      UTC time when the wallet was terminated, or `null` while it is not. The alerts of a
+      terminated wallet cannot be changed.
     example: null
     format: date-time
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   updated_at:
     type: string
-    description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: >-
+      UTC timestamp of the last update, with microsecond precision. An update that sends
+      `tax_codes`, `applies_to` or `metadata` also sets it.
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   deleted_at:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, or null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the wallet is deleted.
     example: null
     format: date-time
   taxes:
     type: array
-    description: Taxes attached to the wallet. Present only with expands[]=taxes on
-      retrieval.
+    description: >-
+      Taxes that apply to credit purchases of the wallet, the most recently attached first. Request
+      `expands[]=taxes` on retrieval to include them.
     items:
       $ref: ./TaxObject.yaml
   metadata:
     type:
       - object
       - "null"
-    description: Wallet metadata. Present only with expands[]=metadata on retrieval.
+    description: >-
+      Metadata of the wallet, as key and value pairs. Request `expands[]=metadata` on retrieval to
+      include it. `null` when the wallet has no metadata.
     additionalProperties: true

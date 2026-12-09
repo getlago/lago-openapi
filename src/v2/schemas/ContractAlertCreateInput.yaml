@@ -1,5 +1,5 @@
 type: object
-description: Create a contract alert.
+description: Settings for creating a contract alert.
 required:
   - alert
 properties:
@@ -17,11 +17,11 @@ properties:
             $ref: ./ContractAlertTypeEnum.yaml
           code:
             type: string
-            description: Code of the alert, unique among the alerts of the contract. It cannot be changed after creation.
+            description: Code of the alert, unique among the alerts of the contract. It cannot change after creation. The code of a deleted alert can be used again.
             example: opus_tokens
           scope:
             type: array
-            description: Part of the contract the alert watches. Send an empty list to watch the usage of every metered product on the contract, which only `usage_amount` alerts support. Send one entry to watch one product or one product filter, which `usage_units` alerts require. A contract accepts one alert per type and scope. It cannot be changed after creation.
+            description: Part of the contract that the alert watches. Send an empty list to watch the usage of every metered product of the contract, which only `usage_amount` alerts support. Send one entry to watch one product or one product filter, which `usage_units` alerts require (422 `product_required_for_units` otherwise). A contract has one alert per type and scope (422 `alert_already_exists`). It cannot change after creation.
             maxItems: 1
             items:
               $ref: ./ContractAlertScopeInput.yaml

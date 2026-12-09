@@ -2,32 +2,35 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the finalized invoice to void.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the finalized invoice to void.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 post:
   tags:
     - invoices
   summary: Void an invoice
-  description: >-
-    Voids an eligible invoice. Optional credit note creation requires a premium
-    license.
+  description: |-
+    Voids a finalized invoice: it can no longer be paid, and its `total_due_amount_cents` drops to `0`. Lago sets `voided_at`, clears `payment_overdue`, cancels a payment still pending at the payment provider, and sends the `invoice.voided` webhook. When the taxes come from a tax provider, Lago also voids them there.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    With `generate_credit_note`, Lago issues a credit note for `credit_amount` plus `refund_amount`, and a voided credit note for the rest of the creditable amount. This requires a premium license, otherwise Lago returns 403. Amounts above what the invoice allows return 422 `total_amount_exceeds_invoice_amount`.
+
+    Another status, including an invoice already voided, returns 422 `not_voidable`.
+
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: voidInvoice
   requestBody:
     required: false
-    description: Request payload
+    description: Void invoice parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/VoidInvoiceInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Invoice
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

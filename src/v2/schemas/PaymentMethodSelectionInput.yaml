@@ -1,15 +1,22 @@
 type: object
-description: Payment method selection. Omit to use the configured default.
+description: >-
+  Payment method to charge. When omitted, Lago uses the payment method set for the billed record,
+  or else the customer's default payment method.
 properties:
   payment_method_type:
     type: string
-    description: How the payment is collected.
+    description: >-
+      How to collect the payment. `provider` charges a payment method through the customer's
+      payment provider. `manual` skips the automatic charge, for a payment you record yourself.
+      Set it to `provider` when you send `payment_method_id`.
     example: provider
     enum:
       - provider
       - manual
   payment_method_id:
     type: string
-    description: Identifier of a payment method belonging to the customer.
+    description: >-
+      Lago ID of a saved payment method of the billed customer. When omitted with the `provider`
+      type, Lago charges the customer's default payment method.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid

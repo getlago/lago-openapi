@@ -1,5 +1,7 @@
 type: object
-description: Contract Applied Rate Card.
+description: >-
+  A rate card applied to a contract. It prices one product, or one product filter, of the contract,
+  with its own billing anchor, billing schedule and rate phases.
 required:
   - lago_id
   - external_contract_id
@@ -17,80 +19,98 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the applied rate card.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_contract_id:
     type: string
-    description: External identifier of the contract.
+    description: "`external_id` of the contract that the rate card is applied to."
     example: contract_123
   rate_card_code:
     type: string
-    description: Code of the applied rate card.
+    description: >-
+      Code of the rate card. It identifies the applied rate card on the contract, in the paths of the
+      applied rate card endpoints.
     example: compute_usd
   product_code:
     type: string
-    description: Code of the product priced by the applied rate card.
+    description: Code of the product that the rate card prices.
     example: api_requests
   product_filter_code:
     type:
       - string
       - "null"
-    description: Code of the product filter priced by the applied rate card, or null
-      for the product default.
+    description: >-
+      Code of the product filter that the rate card prices. `null` when the rate card prices the
+      product without a filter.
     example: eu
   units:
     type:
       - string
       - "null"
-    description: Quantity. Sent as a decimal string.
-    example: "1.5"
+    description: >-
+      Quantity billed for a fixed product, sent as a decimal string. `null` when no quantity is set,
+      which bills 0 units. Metered products bill their usage instead.
+    example: "10.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   effective_date:
     type: string
-    description: Effective date.
-    example: 2022-04-29
+    description: Day the rate card starts to apply, in the timezone of the customer. It is the start date of the contract.
+    example: "2025-03-01"
     format: date
   billing_anchor_date:
     type: string
-    description: Billing anchor date.
-    example: 2022-04-29
+    description: >-
+      Date that the billing cycles of the rate card align to. Unless it was set on the applied rate
+      card, it is the `effective_billing_anchor_date` of the contract and follows its changes.
+    example: "2025-03-15"
     format: date
   next_billing_at:
     type:
       - string
       - "null"
-    description: Next billing at.
-    example: null
+    description: >-
+      Time of the next scheduled billing of the rate card, in UTC, with microsecond precision. It can
+      be in the past while a due billing waits to be processed. `null` when no billing is scheduled,
+      for example when the rate card has no rate.
+    example: 2025-03-15T00:00:00.000000Z
     format: date-time
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-02-20T10:30:00.123456Z
     format: date-time
   updated_at:
     type: string
     description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-02-20T10:30:00.123456Z
     format: date-time
   deleted_at:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: >-
+      UTC time the rate card was removed from the contract, with microsecond precision. `null` until
+      it is removed.
     example: null
     format: date-time
   billing_scope:
     type: string
-    description: Groups priced segments within a billing cycle or bills each segment
-      separately. Defaults to cycle.
+    description: |-
+      How Lago bills a billing cycle during which the rate of the rate card changes.
+
+      - `cycle`: the whole cycle bills at once, on one date.
+      - `segment`: each part of the cycle between two rate changes bills on its own date.
+
+      Each part is priced at its own rate in both cases.
     example: cycle
     enum:
       - cycle
       - segment
   rate_phases:
     type: array
-    description: Present only with expands[]=rate_phases. The phases of the applied
-      rate card and their rate overrides, sorted by position, without deleted phases.
+    description: >-
+      Rate phases of the applied rate card, in position order, with their rate overrides. Deleted
+      phases are left out. Request `expands[]=rate_phases` to include them.
     items:
       $ref: ./RatePhaseObject.yaml

@@ -1,5 +1,5 @@
 type: object
-description: Feature entitlement attached to a catalog plan.
+description: Entitlement of a catalog plan, which grants one feature and sets values for its privileges.
 required:
   - lago_id
   - plan_code
@@ -11,38 +11,44 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the plan entitlement.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   plan_code:
     type:
       - string
       - "null"
-    description: Catalog plan code.
+    description: Code of the catalog plan that grants the entitlement.
     example: standard
   feature_code:
     type: string
-    description: Feature code.
+    description: Code of the feature that the entitlement grants.
     example: analytics
   values:
     type: array
-    description: Privilege values of this entitlement, newest privilege first.
+    description: >-
+      Values that the entitlement sets for the privileges of the feature, newest privilege first. A
+      deleted entitlement lists the values it had when it was deleted.
     items:
       $ref: ./PlanEntitlementValueObject.yaml
   created_at:
     type: string
-    description: UTC creation timestamp. API responses give it with microsecond precision and webhooks with second precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: >-
+      UTC creation timestamp. API responses give it with microsecond precision and webhooks with
+      second precision.
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   updated_at:
     type: string
-    description: UTC timestamp of the last update. API responses give it with microsecond precision and webhooks with second precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: >-
+      UTC timestamp of the last change to the entitlement or its values. API responses give it with
+      microsecond precision and webhooks with second precision.
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   deleted_at:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, or null until deletion.
+    description: UTC deletion timestamp. `null` until the entitlement is deleted.
     example: null
     format: date-time

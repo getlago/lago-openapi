@@ -2,24 +2,25 @@ parameters:
   - name: customer_external_id
     in: path
     required: true
-    description: Customer external identifier.
+    description: The customer's `external_id`, its ID in your system.
     schema:
       type: string
-      description: Customer external identifier.
-      example: external_123
+      description: The customer's `external_id`, its ID in your system.
+      example: customer_123
 post:
   tags:
     - customers
   summary: Create a customer checkout URL
-  description: >-
-    Creates a checkout URL using the customer payment provider. No request body
-    is required.
+  description: |-
+    Generates a link to a page of the customer's payment provider, where the customer saves a payment method. Stripe, GoCardless, Adyen and MoneyHash support it. Send the request without a body. Lago does not send the `customer.checkout_url_generated` webhook for this request.
 
-    Requires the product catalog to be enabled and customer write permission on the API key.
+    A customer not linked to a payment provider returns a 422 `no_linked_payment_provider` error. A Cashfree or Flutterwave customer returns a 422 `feature_not_supported` error. A Stripe customer whose `provider_payment_methods` need no setup, such as `crypto` only, returns a 422 error. A refusal from the provider returns a 422 `provider_error`.
+
+    Requires the product catalog to be enabled and `customer` write permission on the API key.
   operationId: createCustomerCheckoutUrl
   responses:
     "200":
-      description: Successful response
+      description: Checkout url
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

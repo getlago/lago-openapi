@@ -2,34 +2,31 @@ parameters:
   - name: plan_code
     in: path
     required: true
-    description: Plan code.
+    description: Code of the catalog plan.
     schema:
       type: string
-      description: Plan code.
-      example: example_code
+      description: Code of the catalog plan.
+      example: standard
   - name: code
     in: path
     required: true
-    description: Code of the rate card applied to the parent, returned as
-      rate_card_code on the applied rate card.
+    description: Code of the rate card attached to the plan, as returned in `rate_card_code`.
     schema:
       type: string
-      description: Code of the rate card applied to the parent, returned as
-        rate_card_code on the applied rate card.
+      description: Code of the rate card attached to the plan, as returned in `rate_card_code`.
       example: compute_usd
 get:
   tags:
     - plan_applied_rate_cards
   summary: Retrieve applied rate card
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves a rate card attached to a catalog plan, by the code of the rate card.
 
-    Requires the product catalog to be enabled and plan_rate_card read permission on the API key.
+    Requires the product catalog to be enabled and `plan_rate_card` read permission on the API key.
   operationId: findPlanAppliedRateCard
   responses:
     "200":
-      description: Successful response
+      description: Plan applied rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -49,23 +46,23 @@ put:
   tags:
     - plan_applied_rate_cards
   summary: Update applied rate card
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the `units` of a rate card attached to a catalog plan. Use the rate phase endpoints to change its phases. Lago sends a `plan_rate_card.updated` webhook.
 
-    Plans attached to contracts are locked.
+    Returns a 422 `plan_locked` error while the plan has a contract that is not canceled.
 
-    Requires the product catalog to be enabled and plan_rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `plan_rate_card` write permission on the API key.
   operationId: updatePlanAppliedRateCard
   requestBody:
     required: true
-    description: Request payload
+    description: Plan applied rate card update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/PlanAppliedRateCardUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan applied rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -87,23 +84,23 @@ patch:
   tags:
     - plan_applied_rate_cards
   summary: Update applied rate card
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the `units` of a rate card attached to a catalog plan. Use the rate phase endpoints to change its phases. Lago sends a `plan_rate_card.updated` webhook.
 
-    Plans attached to contracts are locked.
+    Returns a 422 `plan_locked` error while the plan has a contract that is not canceled.
 
-    Requires the product catalog to be enabled and plan_rate_card write permission on the API key.
+    Requires the product catalog to be enabled and `plan_rate_card` write permission on the API key.
   operationId: patchPlanAppliedRateCard
   requestBody:
     required: true
-    description: Request payload
+    description: Plan applied rate card update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/PlanAppliedRateCardUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan applied rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -125,15 +122,17 @@ delete:
   tags:
     - plan_applied_rate_cards
   summary: Delete applied rate card
-  description: >-
-    Removes the rate card from an editable plan.
+  description: |-
+    Removes a rate card from a catalog plan, with its phases and their rate overrides. The rate card itself stays in the catalog. Lago sends a `plan_rate_card.deleted` webhook and returns the removed card with its `deleted_at`.
 
-    Requires the product catalog to be enabled and plan_rate_card write permission on the API key.
+    Returns a 422 `plan_locked` error while the plan has a contract that is not canceled.
+
+    Requires the product catalog to be enabled and `plan_rate_card` write permission on the API key.
   operationId: destroyPlanAppliedRateCard
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Plan applied rate card
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

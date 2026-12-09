@@ -1,22 +1,25 @@
 type: object
-description: Request payload.
+description: Request body to update a balance alert. Fields left out keep their value.
 required:
   - alert
 properties:
   alert:
     type: object
-    description: Resource attributes.
+    description: Settings of the alert to change. Sending `code` or `alert_type` returns a 422 `value_cannot_be_changed` error.
     properties:
       name:
         type:
           - string
           - "null"
-        description: Alert name.
+        description: Name of the alert.
         example: Low balance
       thresholds:
         type: array
-        description: Complete threshold list, in whole cents. balance alerts cannot have
-          negative threshold lines. Ongoing balance thresholds can be negative.
+        description: >-
+          Complete list of thresholds, from 1 to 20, which replaces the current list. Values are in
+          whole cents of the wallet currency. A `balance` alert cannot have a threshold below 0,
+          including the first step of a recurring threshold. An `ongoing_balance` alert accepts negative
+          values.
         items:
           $ref: ./CatalogWalletAlertThresholdInput.yaml
         minItems: 1

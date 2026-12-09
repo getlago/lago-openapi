@@ -2,21 +2,19 @@ parameters:
   - name: product_code
     in: path
     required: true
-    description: Product code.
+    description: Unique code of the product that owns the filters. An unknown code returns 404.
     schema:
       type: string
-      description: Product code.
-      example: example_code
+      description: Unique code of the product that owns the filters. An unknown code returns 404.
+      example: api_requests
 get:
   tags:
     - product_filters
   summary: List product filters
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the filters of the product, newest first. Deleted filters are not listed. Use `after` and `before` to navigate. The `page` and `per_page` parameters are rejected with 400.
 
-
-    Requires the product catalog to be enabled and product read permission on the API key.
+    Requires the product catalog to be enabled and `product` read permission on the API key.
   operationId: findAllProductFilters
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -28,14 +26,14 @@ get:
     - name: search_term
       in: query
       required: false
-      description: Searches names and codes.
+      description: Returns filters whose name or code contains this text, ignoring case.
       schema:
         type: string
-        description: Text to search.
-        example: example
+        description: Returns filters whose name or code contains this text, ignoring case.
+        example: eu
   responses:
     "200":
-      description: Successful response
+      description: Page of product filters
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -57,23 +55,21 @@ post:
   tags:
     - product_filters
   summary: Create filter
-  description: >-
-    Creates a filter for a metered product only. Values must refer to keys and
-    configured values of its billable metric. A key-only entry cannot be
-    combined with specific values for the same key.
+  description: |-
+    Creates a filter on a `metered` product. A `fixed` product returns 422. Each value must name a key and a value of a filter of the product's billable metric. Lago sends the `product_filter.created` webhook.
 
-    Requires the product catalog to be enabled and product write permission on the API key.
+    Requires the product catalog to be enabled and `product` write permission on the API key.
   operationId: createProductFilter
   requestBody:
     required: true
-    description: Request payload
+    description: Product filter creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ProductFilterCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Product filter
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

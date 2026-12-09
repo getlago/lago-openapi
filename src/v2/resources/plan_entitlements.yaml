@@ -2,25 +2,23 @@ parameters:
   - name: plan_code
     in: path
     required: true
-    description: Catalog plan code.
+    description: Code of the catalog plan.
     schema:
       type: string
-      description: Catalog plan code.
+      description: Code of the catalog plan.
       example: standard
 get:
   tags:
     - plan_entitlements
   summary: List all entitlements
-  description: Returns all plan entitlements without pagination metadata.
-    Entitlements are listed newest first, and the values of each entitlement
-    newest privilege first. Ties are broken by Lago identifier.
-    Pagination parameters are rejected on every entitlement action. Requires the
-    product catalog to be enabled and plan read or write permission on the API
-    key, according to the HTTP method.
+  description: |-
+    Lists all the entitlements of a catalog plan, newest first, with the values of each entitlement ordered by privilege, newest privilege first. The list is not paginated, and pagination parameters are rejected. Entitlements of a deleted feature are left out.
+
+    Requires the product catalog to be enabled and `plan` read permission on the API key.
   operationId: findAllPlanEntitlements
   responses:
     "200":
-      description: Successful response
+      description: Plan entitlements
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -36,8 +34,8 @@ get:
                 values:
                   - privilege_code: seats
                     value: 10
-                created_at: 2022-04-29T08:59:51.123456Z
-                updated_at: 2022-04-29T08:59:51.123456Z
+                created_at: 2025-03-01T00:00:00.000000Z
+                updated_at: 2025-03-01T00:00:00.000000Z
                 deleted_at: null
     "400":
       $ref: ../responses/BadRequest.yaml
@@ -51,23 +49,23 @@ post:
   tags:
     - plan_entitlements
   summary: Replace plan entitlements
-  description: Replaces the feature set. Omitted features are removed; an empty
-    entitlements object removes every entitlement. A nonempty privilege map
-    replaces the values for that feature; an empty feature map preserves its
-    existing values. Pagination and expansions are rejected. Requires the
-    product catalog to be enabled and plan read or write permission on the API
-    key, according to the HTTP method.
+  description: |-
+    Replaces the entitlements of a catalog plan with the features of the body, and returns all the entitlements of the plan. Features left out of the body lose their entitlement, so an empty `entitlements` object removes them all. For a feature with privilege values, the values replace the current ones. For a feature with an empty object, the current values stay.
+
+    A plan holds at most 200 entitlements, and an entitlement at most 50 values. An unknown feature or privilege code returns a 422 `resource_not_found` error on its path in `entitlements`. Pagination parameters are rejected.
+
+    Requires the product catalog to be enabled and `plan` write permission on the API key.
   operationId: replacePlanEntitlements
   requestBody:
     required: true
-    description: Request payload
+    description: Entitlements update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/EntitlementsUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan entitlements
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -89,21 +87,23 @@ patch:
   tags:
     - plan_entitlements
   summary: Update entitlements
-  description: Merges the supplied feature and privilege values, preserving
-    omitted entries. An empty entitlements object changes nothing. Pagination
-    and expansions are rejected. Requires the product catalog to be enabled and
-    plan read or write permission on the API key, according to the HTTP method.
+  description: |-
+    Adds or updates the entitlements and privilege values of the body, and returns all the entitlements of the plan. Features and privilege values left out of the body stay as they are, so an empty `entitlements` object changes nothing.
+
+    A plan holds at most 200 entitlements, and an entitlement at most 50 values. An unknown feature or privilege code returns a 422 `resource_not_found` error on its path in `entitlements`. Pagination parameters are rejected.
+
+    Requires the product catalog to be enabled and `plan` write permission on the API key.
   operationId: updatePlanEntitlements
   requestBody:
     required: true
-    description: Request payload
+    description: Entitlements update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/EntitlementsUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan entitlements
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
