@@ -3397,6 +3397,15 @@ paths:
           schema:
             type: string
             example: '["engineering", "operations"]'
+        - name: skip_grouping
+          in: query
+          description: |
+            When `true`, the usage of a charge is not split by the pricing group keys of its billable metric, so `grouped_usage` comes back empty and the units and amounts of the charge are returned as a single total.
+          required: false
+          schema:
+            type: boolean
+            default: false
+            example: true
       operationId: findCustomerCurrentUsage
       responses:
         '200':
@@ -3487,6 +3496,15 @@ paths:
           schema:
             type: string
             example: '["engineering", "operations"]'
+        - name: skip_grouping
+          in: query
+          description: |
+            When `true`, the usage of a charge is not split by the pricing group keys of its billable metric, so `grouped_usage` comes back empty and the units and amounts of the charge are returned as a single total.
+          required: false
+          schema:
+            type: boolean
+            default: false
+            example: true
       operationId: findCustomerProjectedUsage
       responses:
         '200':
@@ -3508,7 +3526,7 @@ paths:
       tags:
         - customers
       summary: Retrieve customer past usage
-      description: This endpoint enables the retrieval of the usage-based billing data for a customer within past periods.
+      description: This endpoint enables the retrieval of the usage-based billing data for a customer within past periods. Periods are returned from the most recent to the oldest.
       parameters:
         - $ref: '#/components/parameters/page'
         - $ref: '#/components/parameters/per_page'
@@ -3537,7 +3555,7 @@ paths:
             example: cpu
         - name: periods_count
           in: query
-          description: Number of past billing periods to return in the result.
+          description: Number of past billing periods to return in the result. When it is sent, it replaces `per_page` as the size of the page returned.
           required: false
           explode: true
           schema:
