@@ -57,7 +57,7 @@ post:
     - features
   summary: Create a feature
   description: |-
-    Creates a feature, with up to 50 privileges. A `code` already used by another feature that is not deleted returns 422. Request `expands[]=privileges` to include the created privileges in the response. Lago sends the `feature.created` webhook.
+    Creates a feature, with up to 50 privileges. A `code` already used by another feature that is not deleted returns a 422 `value_already_exist` error on `code`. A `privileges` value that is not a list returns a 422 `value_is_invalid` error on `privileges`, and an item that is not an object a 422 `value_is_invalid` error on `privileges[n]`. More than 50 privileges return a 422 `too_many_privileges` error on `privileges`, with `max_items` in `meta`. A repeated privilege `code` returns a 422 `value_already_exist` error on `privileges[n].code`. An invalid privilege field returns a 422 error on `privileges[n].<field>`: `value_is_mandatory` for a missing `code`, `value_is_invalid` for an unknown `value_type`, and `invalid_format` on `privileges[n].select_options` for a `select` privilege without options. Request `expands[]=privileges` to include the created privileges in the response. Lago sends the `feature.created` webhook.
 
     Requires the product catalog to be enabled and `feature` write permission on the API key.
   operationId: createFeature
