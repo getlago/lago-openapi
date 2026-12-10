@@ -48,31 +48,37 @@ get:
 post:
   tags:
     - plan_entitlements
-  summary: Replace plan entitlements
+  summary: Create a plan entitlement
   description: |-
-    Replaces the entitlements of a catalog plan with the features of the body, and returns all the entitlements of the plan. Features left out of the body lose their entitlement, so an empty `entitlements` object removes them all. For a feature with privilege values, the values replace the current ones. For a feature with an empty object, the current values stay.
+    Grants one feature to a catalog plan, with the values of its privileges, and returns the new entitlement. The other entitlements of the plan stay as they are. Each call grants one feature: to grant several features, send one call per feature.
 
-    A plan holds at most 200 entitlements, and an entitlement at most 50 values. An unknown feature or privilege code returns a 422 `resource_not_found` error on its path in `entitlements`. Pagination parameters are rejected.
+    A feature already granted to the plan returns a 422 `value_already_exist` error on `feature_code`. A repeated `privilege_code` returns a 422 `value_already_exist` error on `values[n].privilege_code`. An item without `privilege_code` or `value` returns a 422 `value_is_mandatory` error on that field, and a value of the wrong type a 422 `value_is_invalid` error on `values[n].value`. An unknown feature or privilege code returns a 404 error. A plan holds at most 200 entitlements, and an entitlement at most 50 values. Pagination and `expands[]` parameters are rejected.
 
     Requires the product catalog to be enabled and `plan` write permission on the API key.
-  operationId: replacePlanEntitlements
+  operationId: createPlanEntitlement
   requestBody:
     required: true
-    description: Entitlements update parameters
+    description: Plan entitlement create parameters
     content:
       application/json:
         schema:
-          $ref: ../schemas/EntitlementsUpdateInput.yaml
+          $ref: ../schemas/EntitlementCreateInput.yaml
+        example:
+          entitlement:
+            feature_code: sso
+            values:
+              - privilege_code: provider
+                value: okta
   responses:
     "200":
-      description: Plan entitlements
+      description: Plan entitlement
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
       content:
         application/json:
           schema:
-            $ref: ../schemas/PlanEntitlementsCollection.yaml
+            $ref: ../schemas/PlanEntitlement.yaml
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":
@@ -82,42 +88,4 @@ post:
     "404":
       $ref: ../responses/NotFound.yaml
     "422":
-      $ref: ../responses/EntitlementsUnprocessableEntity.yaml
-patch:
-  tags:
-    - plan_entitlements
-  summary: Update entitlements
-  description: |-
-    Adds or updates the entitlements and privilege values of the body, and returns all the entitlements of the plan. Features and privilege values left out of the body stay as they are, so an empty `entitlements` object changes nothing.
-
-    A plan holds at most 200 entitlements, and an entitlement at most 50 values. An unknown feature or privilege code returns a 422 `resource_not_found` error on its path in `entitlements`. Pagination parameters are rejected.
-
-    Requires the product catalog to be enabled and `plan` write permission on the API key.
-  operationId: updatePlanEntitlements
-  requestBody:
-    required: true
-    description: Entitlements update parameters
-    content:
-      application/json:
-        schema:
-          $ref: ../schemas/EntitlementsUpdateInput.yaml
-  responses:
-    "200":
-      description: Plan entitlements
-      headers:
-        X-Lago-Endpoint-Status:
-          $ref: ../headers/EndpointStatus.yaml
-      content:
-        application/json:
-          schema:
-            $ref: ../schemas/PlanEntitlementsCollection.yaml
-    "400":
-      $ref: ../responses/BadRequest.yaml
-    "401":
-      $ref: ../responses/Unauthorized.yaml
-    "403":
-      $ref: ../responses/Forbidden.yaml
-    "404":
-      $ref: ../responses/NotFound.yaml
-    "422":
-      $ref: ../responses/EntitlementsUnprocessableEntity.yaml
+      $ref: ../responses/UnprocessableEntity.yaml

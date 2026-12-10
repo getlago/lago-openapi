@@ -9970,31 +9970,37 @@ paths:
     post:
       tags:
         - plan_entitlements
-      summary: Replace plan entitlements
+      summary: Create a plan entitlement
       description: |-
-        Replaces the entitlements of a catalog plan with the features of the body, and returns all the entitlements of the plan. Features left out of the body lose their entitlement, so an empty `entitlements` object removes them all. For a feature with privilege values, the values replace the current ones. For a feature with an empty object, the current values stay.
+        Grants one feature to a catalog plan, with the values of its privileges, and returns the new entitlement. The other entitlements of the plan stay as they are. Each call grants one feature: to grant several features, send one call per feature.
 
-        A plan holds at most 200 entitlements, and an entitlement at most 50 values. An unknown feature or privilege code returns a 422 `resource_not_found` error on its path in `entitlements`. Pagination parameters are rejected.
+        A feature already granted to the plan returns a 422 `value_already_exist` error on `feature_code`. A repeated `privilege_code` returns a 422 `value_already_exist` error on `values[n].privilege_code`. An item without `privilege_code` or `value` returns a 422 `value_is_mandatory` error on that field, and a value of the wrong type a 422 `value_is_invalid` error on `values[n].value`. An unknown feature or privilege code returns a 404 error. A plan holds at most 200 entitlements, and an entitlement at most 50 values. Pagination and `expands[]` parameters are rejected.
 
         Requires the product catalog to be enabled and `plan` write permission on the API key.
-      operationId: replacePlanEntitlements
+      operationId: createPlanEntitlement
       requestBody:
         required: true
-        description: Entitlements update parameters
+        description: Plan entitlement create parameters
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EntitlementsUpdateInput'
+              $ref: '#/components/schemas/EntitlementCreateInput'
+            example:
+              entitlement:
+                feature_code: sso
+                values:
+                  - privilege_code: provider
+                    value: okta
       responses:
         '200':
-          description: Plan entitlements
+          description: Plan entitlement
           headers:
             X-Lago-Endpoint-Status:
               $ref: '#/components/headers/EndpointStatus'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PlanEntitlementsCollection'
+                $ref: '#/components/schemas/PlanEntitlement'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -10004,46 +10010,8 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
-          $ref: '#/components/responses/EntitlementsUnprocessableEntity'
-    patch:
-      tags:
-        - plan_entitlements
-      summary: Update entitlements
-      description: |-
-        Adds or updates the entitlements and privilege values of the body, and returns all the entitlements of the plan. Features and privilege values left out of the body stay as they are, so an empty `entitlements` object changes nothing.
-
-        A plan holds at most 200 entitlements, and an entitlement at most 50 values. An unknown feature or privilege code returns a 422 `resource_not_found` error on its path in `entitlements`. Pagination parameters are rejected.
-
-        Requires the product catalog to be enabled and `plan` write permission on the API key.
-      operationId: updatePlanEntitlements
-      requestBody:
-        required: true
-        description: Entitlements update parameters
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EntitlementsUpdateInput'
-      responses:
-        '200':
-          description: Plan entitlements
-          headers:
-            X-Lago-Endpoint-Status:
-              $ref: '#/components/headers/EndpointStatus'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlanEntitlementsCollection'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/EntitlementsUnprocessableEntity'
-  /plans/{plan_code}/entitlements/{code}:
+          $ref: '#/components/responses/UnprocessableEntity'
+  /plans/{plan_code}/entitlements/{feature_code}:
     parameters:
       - name: plan_code
         in: path
@@ -10053,7 +10021,7 @@ paths:
           type: string
           description: Code of the catalog plan.
           example: standard
-      - name: code
+      - name: feature_code
         in: path
         required: true
         description: Code of the feature that the entitlement grants.
@@ -10116,7 +10084,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-  /plans/{plan_code}/entitlements/{code}/privileges/{privilege_code}:
+  /plans/{plan_code}/entitlements/{feature_code}/values/{privilege_code}:
     parameters:
       - name: plan_code
         in: path
@@ -10126,7 +10094,7 @@ paths:
           type: string
           description: Code of the catalog plan.
           example: standard
-      - name: code
+      - name: feature_code
         in: path
         required: true
         description: Code of the feature that the entitlement grants.
@@ -10137,21 +10105,99 @@ paths:
       - name: privilege_code
         in: path
         required: true
-        description: Code of the privilege whose value to remove, within the feature.
+        description: Code of the privilege, within the feature.
         schema:
           type: string
-          description: Code of the privilege whose value to remove, within the feature.
+          description: Code of the privilege, within the feature.
           example: seats
+    put:
+      tags:
+        - plan_entitlements
+      summary: Set an entitlement value
+      description: |-
+        Sets the value of one privilege on the entitlement of a catalog plan, and returns the entitlement with all its values. The feature must already be granted to the plan: this call never grants it. The other values stay as they are. Each call sets one value.
+
+        An unknown privilege of the feature, or a feature not granted to the plan, returns a 404 error. A missing `value` returns a 400 error, `null` a 422 `value_is_mandatory` error on `value`, and a value of the wrong type a 422 `value_is_invalid` error on `value`. An entitlement holds at most 50 values. Pagination and `expands[]` parameters are rejected.
+
+        Requires the product catalog to be enabled and `plan` write permission on the API key.
+      operationId: updatePlanEntitlementValue
+      x-lago-cli-action: set-value
+      requestBody:
+        required: true
+        description: Entitlement value parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanEntitlementValueInput'
+      responses:
+        '200':
+          description: Plan entitlement
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanEntitlement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - plan_entitlements
+      summary: Set an entitlement value
+      description: |-
+        Sets the value of one privilege on the entitlement of a catalog plan, and returns the entitlement with all its values. The feature must already be granted to the plan: this call never grants it. The other values stay as they are. Each call sets one value.
+
+        An unknown privilege of the feature, or a feature not granted to the plan, returns a 404 error. A missing `value` returns a 400 error, `null` a 422 `value_is_mandatory` error on `value`, and a value of the wrong type a 422 `value_is_invalid` error on `value`. An entitlement holds at most 50 values. Pagination and `expands[]` parameters are rejected.
+
+        Requires the product catalog to be enabled and `plan` write permission on the API key.
+      operationId: patchPlanEntitlementValue
+      x-lago-cli-action: patch-value
+      requestBody:
+        required: true
+        description: Entitlement value parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanEntitlementValueInput'
+      responses:
+        '200':
+          description: Plan entitlement
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanEntitlement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     delete:
       tags:
         - plan_entitlements
-      summary: Delete an entitlement privilege
+      summary: Delete an entitlement value
       description: |-
-        Removes the value of one privilege from the entitlement of a catalog plan. The entitlement stays, and the response returns it with its remaining values. A privilege without a value on the entitlement returns a 404 error. Pagination parameters are rejected.
+        Removes the value of one privilege from the entitlement of a catalog plan. The entitlement stays, and the response returns it with its remaining values. A feature not granted to the plan, an unknown privilege, or a privilege without a value on the entitlement returns a 404 error. Pagination and `expands[]` parameters are rejected.
 
         Requires the product catalog to be enabled and `plan` write permission on the API key.
-      operationId: destroyPlanEntitlementPrivilege
-      x-lago-cli-action: delete-privilege
+      operationId: destroyPlanEntitlementValue
+      x-lago-cli-action: delete-value
       responses:
         '200':
           description: Plan entitlement
@@ -10222,36 +10268,42 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
-    patch:
+    post:
       tags:
         - contract_entitlements
-      summary: Update entitlements
+      summary: Create a contract entitlement
       description: |-
-        Sets feature entitlements and privilege values on the contract, and returns all the entitlements that apply to it. The body is merged: features and privileges left out keep their value. A feature that the plan does not grant is added to the contract. A value equal to the plan value removes the override of the contract. An empty `entitlements` object changes nothing.
+        Grants one feature to the contract, with the values of its privileges, and returns the entitlement as it now applies to the contract. Use it to add a feature that the plan does not grant, or to restore a plan feature removed from the contract: a restored feature gets its plan values back. The values sent are pinned on the contract, even when they equal the plan value. Each call grants one feature: to grant several features, send one call per feature.
 
-        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable`). An unknown feature or privilege code returns 422 `resource_not_found` on its entry. A contract has at most 200 entitlements, and a feature at most 50 values. The request takes no pagination or `expands[]` parameter.
+        A feature that already applies to the contract, from the plan or from an earlier grant, returns a 422 `value_already_exist` error on `feature_code`. A repeated `privilege_code` returns a 422 `value_already_exist` error on `values[n].privilege_code`. An item without `privilege_code` or with a `null` value returns a 422 `value_is_mandatory` error on that field, and a value of the wrong type a 422 `value_is_invalid` error on `values[n].value`. An unknown feature or privilege code returns a 404 error. A contract has at most 200 entitlements, and a feature at most 50 values.
 
-        Lago sends `contract_entitlement.created`, `contract_entitlement.updated` or `contract_entitlement.deleted` for each entitlement whose values change, when entitlement events are enabled for the organization.
+        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.created` when entitlement events are enabled for the organization.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
-      operationId: updateContractEntitlements
+      operationId: createContractEntitlement
       requestBody:
         required: true
-        description: Entitlements update parameters
+        description: Contract entitlement create parameters
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EntitlementsUpdateInput'
+              $ref: '#/components/schemas/EntitlementCreateInput'
+            example:
+              entitlement:
+                feature_code: sso
+                values:
+                  - privilege_code: provider
+                    value: okta
       responses:
         '200':
-          description: Contract entitlements
+          description: Contract entitlement
           headers:
             X-Lago-Endpoint-Status:
               $ref: '#/components/headers/EndpointStatus'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ContractEntitlementsCollection'
+                $ref: '#/components/schemas/ContractEntitlement'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -10261,8 +10313,8 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
-          $ref: '#/components/responses/EntitlementsUnprocessableEntity'
-  /contracts/{contract_external_id}/entitlements/{code}:
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/entitlements/{feature_code}:
     parameters:
       - name: contract_external_id
         in: path
@@ -10273,14 +10325,43 @@ paths:
           description: '`external_id` of the contract in your system. When several contracts share it, send `contract_code` to pick one.'
           example: contract_123
       - $ref: '#/components/parameters/contract_code'
-      - name: code
+      - name: feature_code
         in: path
         required: true
-        description: Code of the feature to remove from the contract.
+        description: Code of the feature.
         schema:
           type: string
-          description: Code of the feature to remove from the contract.
+          description: Code of the feature.
           example: analytics
+    get:
+      tags:
+        - contract_entitlements
+      summary: Retrieve a contract entitlement
+      description: |-
+        Retrieves the entitlement of one feature as it applies to the contract, with the privilege values in effect. A feature that does not apply to the contract (unknown, never granted, or removed from the contract) returns a 404 error. A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected.
+
+        Requires the product catalog to be enabled and `contract` read permission on the API key.
+      operationId: findContractEntitlement
+      responses:
+        '200':
+          description: Contract entitlement
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEntitlement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     delete:
       tags:
         - contract_entitlements
@@ -10288,7 +10369,7 @@ paths:
       description: |-
         Removes a feature from the contract and returns the entitlement as it applied before the removal. When the plan grants the feature, the contract stops using it and the plan does not change. A feature that does not apply to the contract returns 404.
 
-        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable`). The request takes no pagination or `expands[]` parameter. Lago sends `contract_entitlement.deleted` when entitlement events are enabled for the organization.
+        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable`). Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.deleted` when entitlement events are enabled for the organization.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: destroyContractEntitlement
@@ -10313,7 +10394,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
-  /contracts/{contract_external_id}/entitlements/{code}/privileges/{privilege_code}:
+  /contracts/{contract_external_id}/entitlements/{feature_code}/values/{privilege_code}:
     parameters:
       - name: contract_external_id
         in: path
@@ -10324,34 +10405,116 @@ paths:
           description: '`external_id` of the contract in your system. When several contracts share it, send `contract_code` to pick one.'
           example: contract_123
       - $ref: '#/components/parameters/contract_code'
-      - name: code
+      - name: feature_code
         in: path
         required: true
-        description: Code of the feature that the privilege belongs to.
+        description: Code of the feature.
         schema:
           type: string
-          description: Code of the feature that the privilege belongs to.
+          description: Code of the feature.
           example: analytics
       - name: privilege_code
         in: path
         required: true
-        description: Code of the privilege whose value to remove from the contract.
+        description: Code of the privilege, within the feature.
         schema:
           type: string
-          description: Code of the privilege whose value to remove from the contract.
+          description: Code of the privilege, within the feature.
           example: seats
+    put:
+      tags:
+        - contract_entitlements
+      summary: Set an entitlement value
+      description: |-
+        Pins the value of one privilege on the contract, and returns the entitlement as it now applies to the contract. A pinned value stays on the contract even when it equals the plan value, so a later change of the plan value does not apply to it. A `null` value removes the plan value for this contract: the privilege no longer applies to it, and the plan does not change. Each call sets one value.
+
+        The feature must apply to the contract and the privilege must belong to it, else a 404 error is returned. A missing `value` returns a 400 error, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A `null` value for a privilege that the plan sets no value for returns a 422 `value_is_mandatory` error on `value`. A feature holds at most 50 values.
+
+        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
+
+        Requires the product catalog to be enabled and `contract` write permission on the API key.
+      operationId: updateContractEntitlementValue
+      x-lago-cli-action: set-value
+      requestBody:
+        required: true
+        description: Entitlement value parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractEntitlementValueInput'
+      responses:
+        '200':
+          description: Contract entitlement
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEntitlement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - contract_entitlements
+      summary: Set an entitlement value
+      description: |-
+        Pins the value of one privilege on the contract, and returns the entitlement as it now applies to the contract. A pinned value stays on the contract even when it equals the plan value, so a later change of the plan value does not apply to it. A `null` value removes the plan value for this contract: the privilege no longer applies to it, and the plan does not change. Each call sets one value.
+
+        The feature must apply to the contract and the privilege must belong to it, else a 404 error is returned. A missing `value` returns a 400 error, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A `null` value for a privilege that the plan sets no value for returns a 422 `value_is_mandatory` error on `value`. A feature holds at most 50 values.
+
+        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
+
+        Requires the product catalog to be enabled and `contract` write permission on the API key.
+      operationId: patchContractEntitlementValue
+      x-lago-cli-action: patch-value
+      requestBody:
+        required: true
+        description: Entitlement value parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractEntitlementValueInput'
+      responses:
+        '200':
+          description: Contract entitlement
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractEntitlement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     delete:
       tags:
         - contract_entitlements
-      summary: Delete an entitlement privilege
+      summary: Reset an entitlement value
       description: |-
-        Removes the value of one privilege from the contract and returns the entitlement with the values that still apply. When the plan sets the value, the contract stops using it and the plan does not change. A feature or a privilege value that does not apply to the contract returns 404.
+        Drops the contract's own value of one privilege, or its removal of the plan value, so the value follows the plan again. Returns the entitlement as it now applies to the contract. A feature that does not apply to the contract, an unknown privilege, or a privilege without a contract value or removal returns a 404 error.
 
-        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable`). The request takes no pagination or `expands[]` parameter. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
+        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
-      operationId: destroyContractEntitlementPrivilege
-      x-lago-cli-action: delete-privilege
+      operationId: destroyContractEntitlementValue
+      x-lago-cli-action: delete-value
       responses:
         '200':
           description: Contract entitlement
@@ -20601,28 +20764,45 @@ components:
           description: Entitlements of the plan, newest first.
           items:
             $ref: '#/components/schemas/PlanEntitlementObject'
-    EntitlementsUpdateInput:
+    EntitlementCreateInput:
       type: object
-      description: Request body that maps feature codes to the privilege values they grant.
+      description: Request body that grants one feature, with the values of its privileges.
       required:
-        - entitlements
+        - entitlement
       properties:
-        entitlements:
+        entitlement:
           type: object
-          description: Map of feature codes to the privilege values that the entitlement grants. A feature with an empty object grants the feature without setting any privilege value.
-          additionalProperties:
-            type: object
-            description: 'Map of privilege codes of the feature to their values. Each value must match the type of its privilege: an integer, a string, a boolean, or one of the options of a `select` privilege.'
-            additionalProperties:
+          description: Feature to grant and the values of its privileges.
+          required:
+            - feature_code
+          properties:
+            feature_code:
+              type: string
+              description: Code of the feature to grant.
+              example: sso
+            values:
               type:
-                - string
-                - integer
-                - boolean
-              description: Value granted for the privilege. An integer privilege also accepts a string of digits, such as `"10"`.
-              example: 10
-          example:
-            analytics:
-              seats: 10
+                - array
+                - 'null'
+              description: Values to set for the privileges of the feature, one item per privilege. Absent, `null` or an empty list grants the feature without any value.
+              items:
+                type: object
+                description: Value of one privilege of the feature.
+                required:
+                  - privilege_code
+                  - value
+                properties:
+                  privilege_code:
+                    type: string
+                    description: Code of the privilege, unique within the list.
+                    example: provider
+                  value:
+                    type:
+                      - string
+                      - integer
+                      - boolean
+                    description: 'Value of the privilege. It must match the type of the privilege: an integer, a string, a boolean, or one of the options of a `select` privilege. An integer privilege also accepts a string of digits, such as `"10"`.'
+                    example: okta
     PlanEntitlement:
       type: object
       description: Entitlement of a catalog plan, which grants one feature and sets values for its privileges.
@@ -20631,6 +20811,19 @@ components:
       properties:
         plan_entitlement:
           $ref: '#/components/schemas/PlanEntitlementObject'
+    PlanEntitlementValueInput:
+      type: object
+      description: Request body that sets the value of one privilege.
+      required:
+        - value
+      properties:
+        value:
+          type:
+            - string
+            - integer
+            - boolean
+          description: 'Value of the privilege. It must match the type of the privilege: an integer, a string, a boolean, or one of the options of a `select` privilege. An integer privilege also accepts a string of digits, such as `"10"`. `null` is refused with `value_is_mandatory`.'
+          example: 10
     ContractEntitlementValueObject:
       type: object
       description: Value of a privilege of a feature entitlement, as it applies to a contract.
@@ -20716,6 +20909,20 @@ components:
       properties:
         entitlement:
           $ref: '#/components/schemas/ContractEntitlementObject'
+    ContractEntitlementValueInput:
+      type: object
+      description: Request body that pins the value of one privilege on a contract, or removes the plan value.
+      required:
+        - value
+      properties:
+        value:
+          type:
+            - string
+            - integer
+            - boolean
+            - 'null'
+          description: 'Value pinned on the contract. It must match the type of the privilege: an integer, a string, a boolean, or one of the options of a `select` privilege. An integer privilege also accepts a string of digits, such as `"10"`. `null` removes the plan value for this contract.'
+          example: 20
     ContractAlertCrossedThresholdObject:
       type: object
       description: Threshold line of a contract alert, as it was recorded when the webhook was sent.
@@ -21035,19 +21242,3 @@ components:
                 field: base
                 meta:
                   provider_name: stripe
-    EntitlementsUnprocessableEntity:
-      description: Invalid entitlements
-      headers:
-        X-Lago-Endpoint-Status:
-          $ref: '#/components/headers/EndpointStatus'
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiError'
-          example:
-            code: validation_errors
-            details:
-              - code: resource_not_found
-                field: entitlements.analytics.max_dashboards
-                meta:
-                  resource: privilege
