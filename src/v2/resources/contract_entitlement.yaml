@@ -12,14 +12,43 @@ parameters:
         `contract_code` to pick one.
       example: contract_123
   - $ref: ../parameters/contract_code.yaml
-  - name: code
+  - name: feature_code
     in: path
     required: true
-    description: Code of the feature to remove from the contract.
+    description: Code of the feature.
     schema:
       type: string
-      description: Code of the feature to remove from the contract.
+      description: Code of the feature.
       example: analytics
+get:
+  tags:
+    - contract_entitlements
+  summary: Retrieve a contract entitlement
+  description: |-
+    Retrieves the entitlement of one feature as it applies to the contract, with the privilege values in effect. A feature that does not apply to the contract (unknown, never granted, or removed from the contract) returns a 404 error. A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected.
+
+    Requires the product catalog to be enabled and `contract` read permission on the API key.
+  operationId: findContractEntitlement
+  responses:
+    "200":
+      description: Contract entitlement
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractEntitlement.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
 delete:
   tags:
     - contract_entitlements
@@ -27,7 +56,7 @@ delete:
   description: |-
     Removes a feature from the contract and returns the entitlement as it applied before the removal. When the plan grants the feature, the contract stops using it and the plan does not change. A feature that does not apply to the contract returns 404.
 
-    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable`). The request takes no pagination or `expands[]` parameter. Lago sends `contract_entitlement.deleted` when entitlement events are enabled for the organization.
+    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable`). Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.deleted` when entitlement events are enabled for the organization.
 
     Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: destroyContractEntitlement

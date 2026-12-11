@@ -1,0 +1,131 @@
+parameters:
+  - name: plan_code
+    in: path
+    required: true
+    description: Code of the catalog plan.
+    schema:
+      type: string
+      description: Code of the catalog plan.
+      example: standard
+  - name: feature_code
+    in: path
+    required: true
+    description: Code of the feature that the entitlement grants.
+    schema:
+      type: string
+      description: Code of the feature that the entitlement grants.
+      example: analytics
+  - name: privilege_code
+    in: path
+    required: true
+    description: Code of the privilege, within the feature.
+    schema:
+      type: string
+      description: Code of the privilege, within the feature.
+      example: seats
+put:
+  tags:
+    - plan_entitlements
+  summary: Set an entitlement value
+  description: |-
+    Sets the value of one privilege on the entitlement of a catalog plan, and returns the entitlement with all its values. The feature must already be granted to the plan: this call never grants it. The other values stay as they are. Each call sets one value.
+
+    An unknown privilege of the feature, or a feature not granted to the plan, returns a 404 error. A missing `value` returns a 400 error, `null` a 422 `value_is_mandatory` error on `value`, and a value of the wrong type a 422 `value_is_invalid` error on `value`. An entitlement holds at most 50 values. Pagination and `expands[]` parameters are rejected.
+
+    Requires the product catalog to be enabled and `plan` write permission on the API key.
+  operationId: updatePlanEntitlementValue
+  x-lago-cli-action: set-value
+  requestBody:
+    required: true
+    description: Entitlement value parameters
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/PlanEntitlementValueInput.yaml
+  responses:
+    "200":
+      description: Plan entitlement
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanEntitlement.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - plan_entitlements
+  summary: Set an entitlement value
+  description: |-
+    Sets the value of one privilege on the entitlement of a catalog plan, and returns the entitlement with all its values. The feature must already be granted to the plan: this call never grants it. The other values stay as they are. Each call sets one value.
+
+    An unknown privilege of the feature, or a feature not granted to the plan, returns a 404 error. A missing `value` returns a 400 error, `null` a 422 `value_is_mandatory` error on `value`, and a value of the wrong type a 422 `value_is_invalid` error on `value`. An entitlement holds at most 50 values. Pagination and `expands[]` parameters are rejected.
+
+    Requires the product catalog to be enabled and `plan` write permission on the API key.
+  operationId: patchPlanEntitlementValue
+  x-lago-cli-action: patch-value
+  requestBody:
+    required: true
+    description: Entitlement value parameters
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/PlanEntitlementValueInput.yaml
+  responses:
+    "200":
+      description: Plan entitlement
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanEntitlement.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+delete:
+  tags:
+    - plan_entitlements
+  summary: Delete an entitlement value
+  description: |-
+    Removes the value of one privilege from the entitlement of a catalog plan. The entitlement stays, and the response returns it with its remaining values. A feature not granted to the plan, an unknown privilege, or a privilege without a value on the entitlement returns a 404 error. Pagination and `expands[]` parameters are rejected.
+
+    Requires the product catalog to be enabled and `plan` write permission on the API key.
+  operationId: destroyPlanEntitlementValue
+  x-lago-cli-action: delete-value
+  responses:
+    "200":
+      description: Plan entitlement
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanEntitlement.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml

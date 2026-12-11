@@ -50,7 +50,7 @@ post:
     - feature_privileges
   summary: Create a privilege
   description: |-
-    Adds a privilege to the feature. A feature has at most 50 privileges, and a 51st returns 422. A `code` already used by another privilege of the feature returns 422. Lago sends the `feature.updated` webhook.
+    Adds a privilege to the feature. A feature has at most 50 privileges, and a 51st returns a 422 `too_many_privileges` error on `base`, with `max_items` in `meta`. A `code` already used by another privilege of the feature returns a 422 `value_already_exist` error on `code`. A missing `code` returns a 422 `value_is_mandatory` error on `code`, an unknown `value_type` a 422 `value_is_invalid` error on `value_type`, and a `select` privilege without options a 422 `invalid_format` error on `select_options`. Lago sends the `feature.updated` webhook.
 
     Requires the product catalog to be enabled and `feature` write permission on the API key.
   operationId: createFeaturePrivilege

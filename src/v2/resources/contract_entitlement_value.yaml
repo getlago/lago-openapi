@@ -1,0 +1,144 @@
+parameters:
+  - name: contract_external_id
+    in: path
+    required: true
+    description: >-
+      `external_id` of the contract in your system. When several contracts share it, send
+      `contract_code` to pick one.
+    schema:
+      type: string
+      description: >-
+        `external_id` of the contract in your system. When several contracts share it, send
+        `contract_code` to pick one.
+      example: contract_123
+  - $ref: ../parameters/contract_code.yaml
+  - name: feature_code
+    in: path
+    required: true
+    description: Code of the feature.
+    schema:
+      type: string
+      description: Code of the feature.
+      example: analytics
+  - name: privilege_code
+    in: path
+    required: true
+    description: Code of the privilege, within the feature.
+    schema:
+      type: string
+      description: Code of the privilege, within the feature.
+      example: seats
+put:
+  tags:
+    - contract_entitlements
+  summary: Set an entitlement value
+  description: |-
+    Pins the value of one privilege on the contract, and returns the entitlement as it now applies to the contract. A pinned value stays on the contract even when it equals the plan value, so a later change of the plan value does not apply to it. A `null` value removes the plan value for this contract: the privilege no longer applies to it, and the plan does not change. Each call sets one value.
+
+    The feature must apply to the contract and the privilege must belong to it, else a 404 error is returned. A missing `value` returns a 400 error, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A `null` value for a privilege that the plan sets no value for returns a 422 `value_is_mandatory` error on `value`. A feature holds at most 50 values.
+
+    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
+
+    Requires the product catalog to be enabled and `contract` write permission on the API key.
+  operationId: updateContractEntitlementValue
+  x-lago-cli-action: set-value
+  requestBody:
+    required: true
+    description: Entitlement value parameters
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/ContractEntitlementValueInput.yaml
+  responses:
+    "200":
+      description: Contract entitlement
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractEntitlement.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - contract_entitlements
+  summary: Set an entitlement value
+  description: |-
+    Pins the value of one privilege on the contract, and returns the entitlement as it now applies to the contract. A pinned value stays on the contract even when it equals the plan value, so a later change of the plan value does not apply to it. A `null` value removes the plan value for this contract: the privilege no longer applies to it, and the plan does not change. Each call sets one value.
+
+    The feature must apply to the contract and the privilege must belong to it, else a 404 error is returned. A missing `value` returns a 400 error, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A `null` value for a privilege that the plan sets no value for returns a 422 `value_is_mandatory` error on `value`. A feature holds at most 50 values.
+
+    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
+
+    Requires the product catalog to be enabled and `contract` write permission on the API key.
+  operationId: patchContractEntitlementValue
+  x-lago-cli-action: patch-value
+  requestBody:
+    required: true
+    description: Entitlement value parameters
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/ContractEntitlementValueInput.yaml
+  responses:
+    "200":
+      description: Contract entitlement
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractEntitlement.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+delete:
+  tags:
+    - contract_entitlements
+  summary: Reset an entitlement value
+  description: |-
+    Drops the contract's own value of one privilege, or its removal of the plan value, so the value follows the plan again. Returns the entitlement as it now applies to the contract. A feature that does not apply to the contract, an unknown privilege, or a privilege without a contract value or removal returns a 404 error.
+
+    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
+
+    Requires the product catalog to be enabled and `contract` write permission on the API key.
+  operationId: destroyContractEntitlementValue
+  x-lago-cli-action: delete-value
+  responses:
+    "200":
+      description: Contract entitlement
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractEntitlement.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
