@@ -2331,7 +2331,7 @@ paths:
 
         The rate card must be in the currency of the contract, the currency of its plan or, without a plan, the currency of its customer. Otherwise the request returns 422 `currency_does_not_match`. A contract prices a product, or a product filter, with one rate card only: a second one returns 422 `product_already_priced` or `product_filter_already_priced`.
 
-        On a `draft` or `pending` contract, the applied rate card starts on the contract start date. On an `active` contract, it starts on `start_date`, or on the day of the request without one, and never before the contract start date. Its phases count from that day. It joins the billing cycle in progress and never bills billing cycles that ended before the request, even when `start_date` is in the past. Usage events received before the request are never billed in advance. A rate card starting on or after the contract end date, planned or set by a termination, returns 422 `start_date_after_contract_end`. The rate phases of a rate card added to an `active` contract can only be sent with this request: later changes return 422 `contract_locked`.
+        On a `draft` or `pending` contract, the applied rate card starts on the contract start date. On an `active` contract, it starts on `start_date`, or on the day of the request without one. Its phases count from that day. It joins the billing cycle in progress and never bills billing cycles that ended before the request, even when `start_date` is in the past. Usage events received before the request are never billed in advance. A `start_date` before the contract start date returns 422 `start_date_before_contract_start`, and a rate card starting on or after the contract end date, planned or set by a termination, returns 422 `start_date_after_contract_end`. The rate phases of a rate card added to an `active` contract can only be sent with this request: later changes return 422 `contract_locked`.
 
         The applied rate card aligns its billing cycles to the contract billing anchor unless `billing_anchor_date` is sent. Without `rate_phases`, it gets one indefinite phase with code `default`. Lago sends `contract_rate_card.created`.
 
@@ -13140,7 +13140,7 @@ components:
           pattern: ^-?[0-9]+(\.[0-9]+)?$
         effective_date:
           type: string
-          description: Day the rate card starts to apply, in the timezone of the customer. It is the start date of the contract, or for a rate card added to an `active` contract, the later of its `start_date` and the contract start date.
+          description: Day the rate card starts to apply, in the timezone of the customer. It is the start date of the contract, or for a rate card added to an `active` contract, its `start_date` or the day it was added.
           example: '2025-03-01'
           format: date
         billing_anchor_date:
@@ -13264,7 +13264,7 @@ components:
                   type:
                     - string
                     - 'null'
-                  description: 'Day the rate card starts on an `active` contract, as `YYYY-MM-DD`. The day starts at midnight in the timezone of the customer. It can be in the past or in the future. A day before the contract start date starts the rate card on the contract start date. Omitted or `null`, the rate card starts on the day of the request. Any other format returns 422 `value_is_invalid`. A day on or after the contract end date returns 422 `start_date_after_contract_end`. Sent for a `draft` or `pending` contract, it returns 422 `contract_not_active`: their rate cards start on the contract start date.'
+                  description: 'Day the rate card starts on an `active` contract, as `YYYY-MM-DD`. The day starts at midnight in the timezone of the customer. It can be in the past or in the future. Omitted or `null`, the rate card starts on the day of the request. Any other format returns 422 `value_is_invalid`. A day before the contract start date returns 422 `start_date_before_contract_start`, and a day on or after the contract end date returns 422 `start_date_after_contract_end`. Sent for a `draft` or `pending` contract, it returns 422 `contract_not_active`: their rate cards start on the contract start date.'
                   example: '2025-11-15'
                   format: date
     ContractAppliedRateCard:
