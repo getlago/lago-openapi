@@ -9,3 +9,18 @@ properties:
       - type: object
         required:
           - rate_card_code
+        properties:
+          start_date:
+            type:
+              - string
+              - "null"
+            description: >-
+              Day the rate card starts, as `YYYY-MM-DD`, on a `draft`, `pending` or `active` contract.
+              The day starts at midnight in the timezone of the customer. It can be in the past or in the
+              future. Omitted or `null`, the rate card starts on the contract start date for a `draft` or
+              `pending` contract, and on the day of the request for an `active` one. Any other format
+              returns 422 `value_is_invalid`. A day before the contract start date starts the rate card on
+              the contract start date, and its phases count from that day. A day on or after the contract
+              end date is accepted, and the rate card bills nothing unless the end date moves past it.
+            example: "2025-11-15"
+            format: date
