@@ -12,7 +12,7 @@ get:
     - plan_entitlements
   summary: List all entitlements
   description: |-
-    Lists all the entitlements of a catalog plan, newest first, with the values of each entitlement ordered by privilege, newest privilege first. The list is not paginated, and pagination parameters are rejected. Entitlements of a deleted feature are left out.
+    Lists all the entitlements of a catalog plan, newest first, with the values of each entitlement ordered by privilege, newest privilege first. The list is not paginated, and pagination and `expands[]` parameters are rejected. Entitlements of a deleted feature are left out.
 
     Requires the product catalog to be enabled and `plan` read permission on the API key.
   operationId: findAllPlanEntitlements
@@ -52,7 +52,7 @@ post:
   description: |-
     Grants one feature to a catalog plan, with the values of its privileges, and returns the new entitlement. The other entitlements of the plan stay as they are. Each call grants one feature: to grant several features, send one call per feature.
 
-    A feature already granted to the plan returns a 422 `value_already_exist` error on `feature_code`. A repeated `privilege_code` returns a 422 `value_already_exist` error on `values[n].privilege_code`. An item without `privilege_code` or `value` returns a 422 `value_is_mandatory` error on that field, and a value of the wrong type a 422 `value_is_invalid` error on `values[n].value`. An unknown feature or privilege code returns a 404 error. A plan holds at most 200 entitlements, and an entitlement at most 50 values. Pagination and `expands[]` parameters are rejected.
+    A feature already granted to the plan returns a 422 `value_already_exist` error on `feature_code`. A missing or empty `feature_code` returns a 422 `value_is_mandatory` error on `feature_code`, and a `values` that is not a list of objects a 422 `value_is_invalid` error on `values`. A repeated `privilege_code` returns a 422 `value_already_exist` error on `values[n].privilege_code`. An item without `privilege_code` or `value` returns a 422 `value_is_mandatory` error on that field, and a value of the wrong type a 422 `value_is_invalid` error on `values[n].value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `values[n].value`, with the allowed options in `meta.allowed_values`. An unknown feature or privilege code returns a 404 error. A plan holds at most 200 entitlements, and an entitlement at most 50 values: more entitlements return a 422 `too_many_entitlements` error on `base`, and more values a 422 `too_many_values` error on `values`. Pagination and `expands[]` parameters are rejected.
 
     Requires the product catalog to be enabled and `plan` write permission on the API key.
   operationId: createPlanEntitlement
