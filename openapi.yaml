@@ -2884,7 +2884,7 @@ paths:
       tags:
         - wallets
       summary: Create a wallet
-      description: This endpoint is used to create a wallet with prepaid credits. The customer comes from the path, so the body takes no `external_customer_id`.
+      description: This endpoint is used to create a wallet with prepaid credits. The customer comes from the path, so the body takes no `external_customer_id`. A customer can hold up to 6 active wallets, unless another maximum was set for your organization; creating one beyond that limit fails with a `422` error.
       operationId: createCustomerWallet
       requestBody:
         description: Wallet payload
@@ -7981,7 +7981,7 @@ paths:
       tags:
         - wallets
       summary: Create a wallet
-      description: This endpoint is used to create a wallet with prepaid credits.
+      description: This endpoint is used to create a wallet with prepaid credits. A customer can hold up to 6 active wallets, unless another maximum was set for your organization; creating one beyond that limit fails with a `422` error.
       operationId: createWallet
       requestBody:
         description: Wallet payload
@@ -8019,7 +8019,7 @@ paths:
         - $ref: '#/components/parameters/currency'
         - name: external_customer_id
           in: query
-          description: Filter wallets by customer external unique identifier (provided by your own application). When omitted, all wallets for the organization are returned.
+          description: Filter wallets by customer external unique identifier (provided by your own application). A value that does not match a customer of the organization returns a `404` error. When omitted, all wallets for the organization are returned.
           required: false
           explode: true
           schema:
@@ -19345,12 +19345,14 @@ components:
       description: |
         Fee type to which a wallet can be restricted. It can be any of the following values:
           - `charge`
+          - `add_on`
           - `subscription`
           - `commitment`
           - `fixed_charge`
           - `credit`
       enum:
         - charge
+        - add_on
         - subscription
         - commitment
         - fixed_charge
@@ -19460,10 +19462,8 @@ components:
           description: The number of free granted credits. Required only if there is no paid credits.
           example: '10.0'
         grants_target_top_up:
-          type:
-            - boolean
-            - 'null'
-          description: Applies only to `target` rules. When `true`, the recurring top-up grants free credits to reach the target ongoing balance instead of creating a paid top-up (and bypasses the paid top-up minimum). When `false`, the gap is filled with a paid top-up. `null` for `fixed` rules. Defaults to `false` for target rules when omitted.
+          type: boolean
+          description: Applies only to `target` rules. When `true`, the recurring top-up grants free credits to reach the target ongoing balance instead of creating a paid top-up (and bypasses the paid top-up minimum). When `false`, the gap is filled with a paid top-up. It is always `false` on a `fixed` rule.
           example: false
         started_at:
           type:
@@ -19830,7 +19830,7 @@ components:
             - string
             - 'null'
           format: date-time
-          description: The date and time that determines when the wallet will expire. It follows the ISO 8601 datetime format and is expressed in Coordinated Universal Time (UTC).
+          description: The date and time that determines when the wallet will expire. It follows the ISO 8601 datetime format and is expressed in Coordinated Universal Time (UTC). It must be in the future, otherwise the request fails with a `422` error.
           example: '2022-07-07T23:59:59Z'
         invoice_requires_successful_payment:
           type: boolean
@@ -19929,7 +19929,8 @@ components:
           type:
             - array
             - 'null'
-          description: List of recurring transaction rules. Only one recurring rule is allowed per wallet. This is a premium feature, the rules are ignored without a premium license.
+          maxItems: 1
+          description: List of recurring transaction rules. Only one recurring rule is allowed per wallet, so sending more than one fails with a `422` error. This is a premium feature, the rules are ignored without a premium license.
           items:
             type: object
             description: Object that represents rule for wallet recurring transactions.
@@ -20098,7 +20099,7 @@ components:
                 - string
                 - 'null'
               format: date-time
-              description: The date and time that determines when the wallet will expire. It follows the ISO 8601 datetime format and is expressed in Coordinated Universal Time (UTC). From the moment the usage of an expired wallet is invoiced on its expiration until the wallet is terminated, any update that includes `expiration_at` returns a `422` with code `expiration_already_invoiced`, even when the date is unchanged.
+              description: The date and time that determines when the wallet will expire. It follows the ISO 8601 datetime format and is expressed in Coordinated Universal Time (UTC). It must be in the future, otherwise the request fails with a `422` with code `invalid_date`. From the moment the usage of an expired wallet is invoiced on its expiration until the wallet is terminated, any update that includes `expiration_at` returns a `422` with code `expiration_already_invoiced`, even when the date is unchanged.
               example: '2022-07-07T23:59:59Z'
             invoice_requires_successful_payment:
               type: boolean
@@ -20139,7 +20140,8 @@ components:
               $ref: '#/components/schemas/InvoiceCustomSectionInput'
             recurring_transaction_rules:
               type: array
-              description: List of recurring transaction rules. Only one recurring rule is allowed per wallet. This is a premium feature, the rules are ignored without a premium license.
+              maxItems: 1
+              description: 'List of recurring transaction rules. Only one recurring rule is allowed per wallet, so sending more than one fails with a `422` error. The list replaces the rules of the wallet: a rule is updated when its `lago_id` is sent, created when it is not, and every active rule left out of the list is terminated. Sending an empty array therefore terminates every rule of the wallet, while leaving the field out keeps them unchanged. This is a premium feature, the rules are ignored without a premium license.'
               items:
                 type: object
                 description: Object that represents rule for wallet recurring transactions.
