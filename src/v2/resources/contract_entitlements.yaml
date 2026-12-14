@@ -17,7 +17,7 @@ get:
     - contract_entitlements
   summary: List all entitlements
   description: |-
-    Returns the feature entitlements that apply to the contract: those of its plan, merged with the overrides and additions of the contract, minus the features and values removed from the contract. The list is not paginated and has no `meta`: pagination parameters return a 400 error.
+    Returns the feature entitlements that apply to the contract: those of its plan, merged with the overrides and additions of the contract, minus the features and values removed from the contract. The list is not paginated and has no `meta`: pagination parameters return a 400 error. A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`. Several contracts that share the `external_id` without `contract_code` return a 422 `value_is_mandatory` error on `contract_code`.
 
     Entitlements are listed newest first, by the creation time of the plan or contract entitlement that grants them. The values of each entitlement are listed newest privilege first. Ties are broken by Lago ID.
 
@@ -58,11 +58,11 @@ post:
     - contract_entitlements
   summary: Create a contract entitlement
   description: |-
-    Grants one feature to the contract, with the values of its privileges, and returns the entitlement as it now applies to the contract. Use it to add a feature that the plan does not grant, or to restore a plan feature removed from the contract: a restored feature gets its plan values back. The values sent are pinned on the contract, even when they equal the plan value. Each call grants one feature: to grant several features, send one call per feature.
+    Grants one feature to the contract, with the values of its privileges, and returns the entitlement as it now applies to the contract. Use it to add a feature that the plan does not grant, or to restore a plan feature removed from the contract: a restored feature gets its plan values back. The values sent are pinned. The privileges left out of the request take their plan values again, and they follow later plan changes. `values` is optional. A feature that the plan does not grant can be granted without values. The values sent are pinned on the contract, even when they equal the plan value. Each call grants one feature: to grant several features, send one call per feature.
 
     A feature that already applies to the contract, from the plan or from an earlier grant, returns a 422 `value_already_exist` error on `feature_code`. A missing or empty `feature_code` returns a 422 `value_is_mandatory` error on `feature_code`, and a `values` that is not a list of objects a 422 `value_is_invalid` error on `values`. A repeated `privilege_code` returns a 422 `value_already_exist` error on `values[n].privilege_code`. An item without `privilege_code` or with a `null` value returns a 422 `value_is_mandatory` error on that field, and a value of the wrong type a 422 `value_is_invalid` error on `values[n].value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `values[n].value`, with the allowed options in `meta.allowed_values`. An unknown feature or privilege code returns a 404 error. A contract has at most 200 entitlements, and a feature at most 50 values: more entitlements return a 422 `too_many_entitlements` error on `base`, and more values a 422 `too_many_values` error on `values`.
 
-    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.created` when entitlement events are enabled for the organization.
+    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.created` to the webhook endpoints of the organization.
 
     Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: createContractEntitlement

@@ -54,9 +54,9 @@ delete:
     - contract_entitlements
   summary: Delete an entitlement
   description: |-
-    Removes a feature from the contract and returns the entitlement as it applied before the removal. When the plan grants the feature, the contract stops using it and the plan does not change. A feature that does not apply to the contract returns 404.
+    Removes a feature from the contract and returns the entitlement as it applied before the removal. The contract's own values of the feature are dropped. A later grant of a plan feature starts again from the plan values. When the plan grants the feature, the contract stops using it and the plan does not change. A feature that does not apply to the contract returns 404.
 
-    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable`). Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.deleted` when entitlement events are enabled for the organization.
+    Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`. Several contracts that share the `external_id` without `contract_code` return a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.deleted` to the webhook endpoints of the organization. Two concurrent deletes of the same item return a 404 error for the second one.
 
     Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: destroyContractEntitlement
