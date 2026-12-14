@@ -15331,7 +15331,7 @@ components:
           items:
             type: string
             example: us-east-1
-          description: List of possible filter values. It must hold at least one value.
+          description: List of possible filter values. It must hold at least one value, and a value that is new on this filter cannot start or end with a space.
     BillableMetricBaseInput:
       type: object
       properties:
@@ -15414,7 +15414,7 @@ components:
           description: Parameter exclusively utilized in conjunction with the `weighted_sum_agg` aggregation type. It serves to adjust the aggregation result by assigning weights and proration to the result based on time intervals. It is required when `aggregation_type` is `weighted_sum_agg`, and `seconds` is the only accepted value.
         filters:
           type: array
-          description: 'List of filters of the billable metric. On update, this list replaces the existing filters: a filter that is not sent is deleted.'
+          description: 'List of filters of the billable metric. Each `key` can be sent only once. On update, this list replaces the existing filters: a filter that is not sent is deleted.'
           items:
             $ref: '#/components/schemas/BillableMetricFilterInput'
     BillableMetricCreateInput:
@@ -15439,7 +15439,6 @@ components:
       type: object
       required:
         - expression
-        - event
       properties:
         expression:
           type: string
@@ -15451,6 +15450,7 @@ components:
             `ceil`, `floor` and `round` accept an optional second parameter to specify the number of decimals.
         event:
           type: object
+          description: Test event the expression is evaluated against. When it is omitted, the expression is evaluated against an event with no code, no properties and the current timestamp.
           properties:
             code:
               type: string
