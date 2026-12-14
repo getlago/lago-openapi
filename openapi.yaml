@@ -6078,7 +6078,7 @@ paths:
       tags:
         - plans
       summary: Create a charge
-      description: This endpoint creates a new charge for a specific plan.
+      description: This endpoint creates a new charge for a specific plan. A successful call sends a `plan.updated` webhook.
       operationId: createPlanCharge
       requestBody:
         description: Charge payload
@@ -6098,6 +6098,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6106,7 +6108,7 @@ paths:
       tags:
         - plans
       summary: List all charges for a plan
-      description: This endpoint retrieves all charges for a specific plan.
+      description: This endpoint retrieves all charges for a specific plan. Charges are ordered by creation date, from the most recent to the oldest.
       operationId: findAllPlanCharges
       parameters:
         - $ref: '#/components/parameters/page'
@@ -6120,6 +6122,8 @@ paths:
                 $ref: '#/components/schemas/ChargesPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/charges/{charge_code}:
@@ -6141,6 +6145,8 @@ paths:
                 $ref: '#/components/schemas/Charge'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
@@ -6153,6 +6159,8 @@ paths:
         The payload replaces the charge configuration: `charge_model` must be sent on every update, and `invoice_display_name` is cleared when it is left out.
 
         Once the plan is attached to a subscription, only `invoice_display_name`, `properties`, `filters`, `tax_codes`, `applied_pricing_unit` and `accepts_target_wallet` are applied. The other fields are ignored.
+
+        A successful call sends a `plan.updated` webhook.
       operationId: updatePlanCharge
       requestBody:
         description: Charge payload
@@ -6172,6 +6180,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6180,7 +6190,7 @@ paths:
       tags:
         - plans
       summary: Delete a charge
-      description: This endpoint deletes a specific charge from a plan.
+      description: This endpoint deletes a specific charge from a plan. A successful call sends a `plan.updated` webhook.
       operationId: destroyPlanCharge
       requestBody:
         description: Charge delete payload
@@ -6197,6 +6207,8 @@ paths:
                 $ref: '#/components/schemas/Charge'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/charges/{charge_code}/filters:
@@ -6207,7 +6219,7 @@ paths:
       tags:
         - plans
       summary: Create a charge filter
-      description: This endpoint creates a new filter for a specific charge.
+      description: This endpoint creates a new filter for a specific charge. A successful call sends a `plan.updated` webhook.
       operationId: createPlanChargeFilter
       requestBody:
         description: Charge filter payload
@@ -6227,6 +6239,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6249,6 +6263,8 @@ paths:
                 $ref: '#/components/schemas/ChargeFiltersPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/charges/{charge_code}/filters/{filter_id}:
@@ -6271,13 +6287,15 @@ paths:
                 $ref: '#/components/schemas/ChargeFilterResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
       tags:
         - plans
       summary: Update a charge filter
-      description: This endpoint updates a specific filter for a charge.
+      description: This endpoint updates a specific filter for a charge. A successful call sends a `plan.updated` webhook.
       operationId: updatePlanChargeFilter
       requestBody:
         description: Charge filter payload
@@ -6297,6 +6315,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6305,7 +6325,7 @@ paths:
       tags:
         - plans
       summary: Delete a charge filter
-      description: This endpoint deletes a specific filter from a charge.
+      description: This endpoint deletes a specific filter from a charge. A successful call sends a `plan.updated` webhook.
       operationId: destroyPlanChargeFilter
       requestBody:
         description: Charge filter delete payload
@@ -6322,6 +6342,8 @@ paths:
                 $ref: '#/components/schemas/ChargeFilterResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/fixed_charges:
@@ -6331,7 +6353,7 @@ paths:
       tags:
         - plans
       summary: Create a fixed charge
-      description: This endpoint creates a new fixed charge for a specific plan.
+      description: This endpoint creates a new fixed charge for a specific plan. A successful call sends a `plan.updated` webhook.
       operationId: createPlanFixedCharge
       requestBody:
         description: Fixed charge payload
@@ -6351,6 +6373,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6359,7 +6383,7 @@ paths:
       tags:
         - plans
       summary: List all fixed charges for a plan
-      description: This endpoint retrieves all fixed charges for a specific plan.
+      description: This endpoint retrieves all fixed charges for a specific plan. Fixed charges are ordered by creation date, from the most recent to the oldest.
       operationId: findAllPlanFixedCharges
       parameters:
         - $ref: '#/components/parameters/page'
@@ -6373,6 +6397,8 @@ paths:
                 $ref: '#/components/schemas/FixedChargesPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/fixed_charges/{fixed_charge_code}:
@@ -6394,6 +6420,8 @@ paths:
                 $ref: '#/components/schemas/FixedCharge'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
@@ -6406,6 +6434,8 @@ paths:
         The payload replaces the fixed charge configuration: `units` and `charge_model` must be sent on every update, and `invoice_display_name` is cleared when it is left out.
 
         Once the plan is attached to a subscription, `code` and `charge_model` are ignored.
+
+        A successful call sends a `plan.updated` webhook.
       operationId: updatePlanFixedCharge
       requestBody:
         description: Fixed charge payload
@@ -6425,6 +6455,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6433,7 +6465,7 @@ paths:
       tags:
         - plans
       summary: Delete a fixed charge
-      description: This endpoint deletes a specific fixed charge from a plan.
+      description: This endpoint deletes a specific fixed charge from a plan. A successful call sends a `plan.updated` webhook.
       operationId: destroyPlanFixedCharge
       requestBody:
         description: Fixed charge delete payload
@@ -6450,6 +6482,8 @@ paths:
                 $ref: '#/components/schemas/FixedCharge'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /quotes:
@@ -12300,7 +12334,7 @@ components:
     plan_code:
       name: code
       in: path
-      description: Code of the existing plan.
+      description: Code of the existing plan. The code always resolves to the parent plan. A plan overridden for one subscription keeps the code of its parent and is reached through the subscription endpoints instead.
       required: true
       schema:
         type: string
@@ -24527,7 +24561,9 @@ components:
       required:
         - lago_id
         - lago_billable_metric_id
+        - code
         - billable_metric_code
+        - invoice_display_name
         - created_at
         - charge_model
         - invoiceable
@@ -24535,8 +24571,11 @@ components:
         - pay_in_advance
         - prorated
         - min_amount_cents
+        - accepts_target_wallet
         - properties
+        - applied_pricing_unit
         - filters
+        - lago_parent_id
       properties:
         lago_id:
           type: string
@@ -24740,6 +24779,7 @@ components:
         - prorated
         - properties
         - units
+        - lago_parent_id
       properties:
         lago_id:
           type: string
@@ -25022,6 +25062,7 @@ components:
             - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a91
               lago_billable_metric_id: 1a901a90-1a90-1a90-1a90-1a901a901a91
               billable_metric_code: requests
+              code: requests_package
               created_at: '2023-06-27T19:43:42Z'
               charge_model: package
               invoiceable: true
@@ -25030,6 +25071,9 @@ components:
               regroup_paid_fees: null
               prorated: false
               min_amount_cents: 3000
+              accepts_target_wallet: false
+              applied_pricing_unit: null
+              lago_parent_id: null
               properties:
                 amount: '30'
                 free_units: 100
@@ -25038,6 +25082,7 @@ components:
             - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
               lago_billable_metric_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
               billable_metric_code: cpu
+              code: cpu_graduated
               created_at: '2023-06-27T19:43:42Z'
               charge_model: graduated
               invoiceable: true
@@ -25046,6 +25091,9 @@ components:
               regroup_paid_fees: null
               prorated: false
               min_amount_cents: 0
+              accepts_target_wallet: false
+              applied_pricing_unit: null
+              lago_parent_id: null
               properties:
                 graduated_ranges:
                   - from_value: 0
@@ -25060,6 +25108,7 @@ components:
             - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
               lago_billable_metric_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
               billable_metric_code: seats
+              code: seats_standard
               created_at: '2023-06-27T19:43:42Z'
               charge_model: standard
               invoiceable: true
@@ -25068,6 +25117,9 @@ components:
               regroup_paid_fees: null
               prorated: false
               min_amount_cents: 0
+              accepts_target_wallet: false
+              applied_pricing_unit: null
+              lago_parent_id: null
               properties: {}
               filters:
                 - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a95
@@ -25097,6 +25149,7 @@ components:
             - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a94
               lago_billable_metric_id: 1a901a90-1a90-1a90-1a90-1a901a901a94
               billable_metric_code: storage
+              code: storage_volume
               created_at: '2023-06-27T19:43:42Z'
               charge_model: volume
               invoiceable: true
@@ -25105,6 +25158,9 @@ components:
               regroup_paid_fees: null
               prorated: false
               min_amount_cents: 0
+              accepts_target_wallet: false
+              applied_pricing_unit: null
+              lago_parent_id: null
               properties:
                 volume_ranges:
                   - from_value: 0
@@ -25119,6 +25175,7 @@ components:
             - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a95
               lago_billable_metric_id: 1a901a90-1a90-1a90-1a90-1a901a901a95
               billable_metric_code: payments
+              code: payments_percentage
               created_at: '2023-06-27T19:43:42Z'
               charge_model: percentage
               invoiceable: false
@@ -25127,6 +25184,9 @@ components:
               regroup_paid_fees: invoice
               prorated: false
               min_amount_cents: 0
+              accepts_target_wallet: false
+              applied_pricing_unit: null
+              lago_parent_id: null
               properties:
                 rate: '1'
                 fixed_amount: '0.5'

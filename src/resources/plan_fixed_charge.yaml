@@ -16,6 +16,8 @@ get:
             $ref: '../schemas/FixedCharge.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/Forbidden.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'
 put:
@@ -28,6 +30,8 @@ put:
     The payload replaces the fixed charge configuration: `units` and `charge_model` must be sent on every update, and `invoice_display_name` is cleared when it is left out.
 
     Once the plan is attached to a subscription, `code` and `charge_model` are ignored.
+
+    A successful call sends a `plan.updated` webhook.
   operationId: updatePlanFixedCharge
   requestBody:
     description: Fixed charge payload
@@ -47,6 +51,8 @@ put:
       $ref: '../responses/BadRequest.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/Forbidden.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'
     '422':
@@ -55,7 +61,7 @@ delete:
   tags:
     - plans
   summary: Delete a fixed charge
-  description: This endpoint deletes a specific fixed charge from a plan.
+  description: This endpoint deletes a specific fixed charge from a plan. A successful call sends a `plan.updated` webhook.
   operationId: destroyPlanFixedCharge
   requestBody:
     description: Fixed charge delete payload
@@ -72,5 +78,7 @@ delete:
             $ref: '../schemas/FixedCharge.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/Forbidden.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'
