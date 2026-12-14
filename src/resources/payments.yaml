@@ -2,7 +2,7 @@ post:
   tags:
     - payments
   summary: Create a payment
-  description: This endpoint is used to create a manual payment
+  description: This endpoint is used to create a manual payment. This is a premium feature.
   operationId: createPayment
   requestBody:
     description: Payment payload
@@ -40,7 +40,7 @@ get:
     - $ref: '../parameters/external_customer_id.yaml'
     - name: invoice_id
       in: query
-      description: Unique identifier assigned to the invoice within the Lago application. This ID is exclusively created by Lago and serves as a unique identifier for the invoice's record within the Lago system.
+      description: Unique identifier of an invoice, created by Lago. Returns the payments recorded on this invoice, and the payments of the payment requests that cover it.
       required: false
       schema:
         type: string
@@ -55,5 +55,7 @@ get:
             $ref: '../schemas/PaymentsPaginated.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/Forbidden.yaml'
     '422':
       $ref: '../responses/UnprocessableEntity.yaml'
