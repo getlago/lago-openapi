@@ -3422,6 +3422,17 @@ paths:
           $ref: '#/components/responses/NotFound'
         '405':
           $ref: '#/components/responses/NotAllowed'
+        '422':
+          description: |
+            Unprocessable entity error. The code is `third_party_error` when the tax provider of the customer is temporarily unavailable, and `validation_errors` with a `tax_error` detail when the tax provider refuses to compute the taxes of the usage.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ApiErrorThirdParty'
+                  - $ref: '#/components/schemas/ApiErrorUnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyProviderRequests'
   /customers/{external_customer_id}/projected_usage:
     get:
       tags:
@@ -3521,6 +3532,17 @@ paths:
           $ref: '#/components/responses/NotFound'
         '405':
           $ref: '#/components/responses/NotAllowed'
+        '422':
+          description: |
+            Unprocessable entity error. The code is `third_party_error` when the tax provider of the customer is temporarily unavailable, and `validation_errors` with a `tax_error` detail when the tax provider refuses to compute the taxes of the usage.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ApiErrorThirdParty'
+                  - $ref: '#/components/schemas/ApiErrorUnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyProviderRequests'
   /customers/{external_customer_id}/past_usage:
     get:
       tags:
@@ -20869,6 +20891,74 @@ components:
       properties:
         customer_usage:
           $ref: '#/components/schemas/CustomerUsageObject'
+    ApiErrorThirdParty:
+      type: object
+      required:
+        - status
+        - error
+        - code
+        - error_details
+      properties:
+        status:
+          type: integer
+          format: int32
+          example: 422
+        error:
+          type: string
+          example: Unprocessable Entity
+        code:
+          type: string
+          enum:
+            - third_party_error
+          example: third_party_error
+        error_details:
+          type: object
+          required:
+            - third_party
+            - thirdparty_error
+          properties:
+            third_party:
+              type: string
+              description: Name of the third party that could not be reached, for example the tax provider of the customer.
+              example: anrok
+            thirdparty_error:
+              type: string
+              description: Message describing the failure. The message of the third party itself is never sent back.
+              example: The tax provider is temporarily unavailable. Try again later.
+    ApiErrorTooManyProviderRequests:
+      type: object
+      required:
+        - status
+        - error
+        - code
+        - error_details
+      properties:
+        status:
+          type: integer
+          format: int32
+          example: 429
+        error:
+          type: string
+          example: Too Many Provider Requests
+        code:
+          type: string
+          enum:
+            - too_many_provider_requests
+          example: too_many_provider_requests
+        error_details:
+          type: object
+          required:
+            - provider_name
+            - message
+          properties:
+            provider_name:
+              type: string
+              description: Name of the provider that refused the request.
+              example: anrok
+            message:
+              type: string
+              description: Message describing the refusal.
+              example: Service anrok is not available. Try again later.
     ProjectedUsagePricingUnitDetailsObject:
       type:
         - object
@@ -29429,6 +29519,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiErrorNotAllowed'
+    TooManyProviderRequests:
+      description: Too many provider requests error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorTooManyProviderRequests'
     ForbiddenLegacyBilling:
       description: Legacy billing writes disabled or insufficient API key permissions
       content:

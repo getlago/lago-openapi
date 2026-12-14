@@ -145,3 +145,16 @@ get:
       $ref: '../responses/NotFound.yaml'
     '405':
       $ref: '../responses/NotAllowed.yaml'
+    '422':
+      description: >
+        Unprocessable entity error. The code is `third_party_error` when the tax provider of the customer is
+        temporarily unavailable, and `validation_errors` with a `tax_error` detail when the tax provider refuses
+        to compute the taxes of the usage.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '../schemas/ApiErrorThirdParty.yaml'
+              - $ref: '../schemas/ApiErrorUnprocessableEntity.yaml'
+    '429':
+      $ref: '../responses/TooManyProviderRequests.yaml'
