@@ -4616,7 +4616,10 @@ paths:
       tags:
         - invoices
       summary: Delete a draft invoice
-      description: 'This endpoint is used for permanently deleting a `draft` invoice. Deleting a draft invoice removes it entirely: it never becomes accounts receivable, consumes no invoice number, and disappears from every list, export, and analytics surface. Only invoices in the `draft` status can be deleted; for a `finalized` invoice, void it instead.'
+      description: |-
+        This endpoint is used for permanently deleting a `draft` invoice. Deleting a draft invoice removes it entirely: it never becomes accounts receivable, consumes no invoice number, and disappears from every list, export, and analytics surface. Only invoices in the `draft` status can be deleted; for a `finalized` invoice, void it instead.
+
+        A `405` error is returned with the code `not_deletable` when the invoice is not a draft, `invoice_synced_to_external_system` when the invoice has already been synced to an external system, and `credit_note_not_deletable` when one of the credit notes of the invoice cannot be deleted. The invoice and its credit notes are left untouched in all three cases.
       operationId: deleteInvoice
       responses:
         '200':
@@ -4732,7 +4735,10 @@ paths:
       tags:
         - invoices
       summary: Refresh a draft invoice
-      description: This endpoint is used for refreshing a draft invoice.
+      description: |-
+        This endpoint is used for refreshing a draft invoice. It recomputes the fees, the taxes and the credits of the invoice from the usage recorded so far.
+
+        Only an invoice of type `subscription` can be refreshed; any other type returns a `403` error. An invoice that is no longer a draft is returned unchanged.
       parameters:
         - $ref: '#/components/parameters/lago_invoice_id'
       operationId: refreshInvoice
@@ -18586,6 +18592,9 @@ components:
       allOf:
         - $ref: '#/components/schemas/BaseAppliedTax'
       type: object
+      required:
+        - lago_invoice_id
+        - fees_amount_cents
       properties:
         lago_invoice_id:
           type: string
