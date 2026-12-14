@@ -9974,7 +9974,7 @@ paths:
       description: |-
         Grants one feature to a catalog plan, with the values of its privileges, and returns the new entitlement. The other entitlements of the plan stay as they are. Each call grants one feature: to grant several features, send one call per feature.
 
-        A feature already granted to the plan returns a 422 `value_already_exist` error on `feature_code`. A missing or empty `feature_code` returns a 422 `value_is_mandatory` error on `feature_code`, and a `values` that is not a list of objects a 422 `value_is_invalid` error on `values`. A repeated `privilege_code` returns a 422 `value_already_exist` error on `values[n].privilege_code`. An item without `privilege_code` or `value` returns a 422 `value_is_mandatory` error on that field, and a value of the wrong type a 422 `value_is_invalid` error on `values[n].value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `values[n].value`, with the allowed options in `meta.allowed_values`. An unknown feature or privilege code returns a 404 error. A plan holds at most 200 entitlements, and an entitlement at most 50 values: more entitlements return a 422 `too_many_entitlements` error on `base`, and more values a 422 `too_many_values` error on `values`. Pagination and `expands[]` parameters are rejected.
+        A feature already granted to the plan returns a 422 `value_already_exist` error on `feature_code`. A missing or empty `feature_code` returns a 422 `value_is_mandatory` error on `feature_code`, and a `values` that is not a list of objects a 422 `value_is_invalid` error on `values`. A repeated `privilege_code` returns a 422 `value_already_exist` error on `values[n].privilege_code`. An item without `privilege_code` or `value` returns a 422 `value_is_mandatory` error on that field, and a value of the wrong type a 422 `value_is_invalid` error on `values[n].value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `values[n].value`, with the allowed options in `meta.allowed_values`. An unknown feature or privilege code returns a 404 error. A plan holds at most 200 entitlements, and an entitlement at most 50 values: more entitlements return a 422 `too_many_entitlements` error on `base`, and more values a 422 `too_many_values` error on `values`. Pagination and `expands[]` parameters are rejected. Lago sends `plan_entitlement.created` to the webhook endpoints of the organization.
 
         Requires the product catalog to be enabled and `plan` write permission on the API key.
       operationId: createPlanEntitlement
@@ -10061,7 +10061,7 @@ paths:
         - plan_entitlements
       summary: Delete an entitlement
       description: |-
-        Removes the entitlement of a catalog plan for one feature, with all its privilege values. Returns the removed entitlement with the values it had and its `deleted_at`. Pagination and `expands[]` parameters are rejected.
+        Removes the entitlement of a catalog plan for one feature, with all its privilege values. Returns the removed entitlement with the values it had and its `deleted_at`. Pagination and `expands[]` parameters are rejected. Lago sends `plan_entitlement.deleted` to the webhook endpoints of the organization, with the values the entitlement had. Two concurrent deletes of the same item return a 404 error for the second one.
 
         Requires the product catalog to be enabled and `plan` write permission on the API key.
       operationId: destroyPlanEntitlement
@@ -10117,7 +10117,7 @@ paths:
       description: |-
         Sets the value of one privilege on the entitlement of a catalog plan, and returns the entitlement with all its values. The feature must already be granted to the plan: this call never grants it. The other values stay as they are. Each call sets one value.
 
-        An unknown privilege of the feature, or a feature not granted to the plan, returns a 404 error. A missing `value` returns a 400 error, `null` a 422 `value_is_mandatory` error on `value`, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `value`, with the allowed options in `meta.allowed_values`. An entitlement holds at most 50 values. Pagination and `expands[]` parameters are rejected.
+        An unknown privilege of the feature, or a feature not granted to the plan, returns a 404 error. A missing `value` returns a 400 error, `null` a 422 `value_is_mandatory` error on `value`, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `value`, with the allowed options in `meta.allowed_values`. An entitlement holds at most 50 values. Pagination and `expands[]` parameters are rejected. Lago sends `plan_entitlement.updated` to the webhook endpoints of the organization when the value changes. A plan value change does not send `contract_entitlement.updated` for the contracts of the plan.
 
         Requires the product catalog to be enabled and `plan` write permission on the API key.
       operationId: updatePlanEntitlementValue
@@ -10156,7 +10156,7 @@ paths:
       description: |-
         Sets the value of one privilege on the entitlement of a catalog plan, and returns the entitlement with all its values. The feature must already be granted to the plan: this call never grants it. The other values stay as they are. Each call sets one value.
 
-        An unknown privilege of the feature, or a feature not granted to the plan, returns a 404 error. A missing `value` returns a 400 error, `null` a 422 `value_is_mandatory` error on `value`, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `value`, with the allowed options in `meta.allowed_values`. An entitlement holds at most 50 values. Pagination and `expands[]` parameters are rejected.
+        An unknown privilege of the feature, or a feature not granted to the plan, returns a 404 error. A missing `value` returns a 400 error, `null` a 422 `value_is_mandatory` error on `value`, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `value`, with the allowed options in `meta.allowed_values`. An entitlement holds at most 50 values. Pagination and `expands[]` parameters are rejected. Lago sends `plan_entitlement.updated` to the webhook endpoints of the organization when the value changes. A plan value change does not send `contract_entitlement.updated` for the contracts of the plan.
 
         Requires the product catalog to be enabled and `plan` write permission on the API key.
       operationId: patchPlanEntitlementValue
@@ -10193,7 +10193,7 @@ paths:
         - plan_entitlements
       summary: Delete an entitlement value
       description: |-
-        Removes the value of one privilege from the entitlement of a catalog plan. The entitlement stays, and the response returns it with its remaining values. A feature not granted to the plan, an unknown privilege, or a privilege without a value on the entitlement returns a 404 error. Pagination and `expands[]` parameters are rejected.
+        Removes the value of one privilege from the entitlement of a catalog plan. The entitlement stays, and the response returns it with its remaining values. A feature not granted to the plan, an unknown privilege, or a privilege without a value on the entitlement returns a 404 error. Pagination and `expands[]` parameters are rejected. Lago sends `plan_entitlement.updated` to the webhook endpoints of the organization. Two concurrent deletes of the same item return a 404 error for the second one.
 
         Requires the product catalog to be enabled and `plan` write permission on the API key.
       operationId: destroyPlanEntitlementValue
@@ -10232,7 +10232,7 @@ paths:
         - contract_entitlements
       summary: List all entitlements
       description: |-
-        Returns the feature entitlements that apply to the contract: those of its plan, merged with the overrides and additions of the contract, minus the features and values removed from the contract. The list is not paginated and has no `meta`: pagination parameters return a 400 error.
+        Returns the feature entitlements that apply to the contract: those of its plan, merged with the overrides and additions of the contract, minus the features and values removed from the contract. The list is not paginated and has no `meta`: pagination parameters return a 400 error. A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`. Several contracts that share the `external_id` without `contract_code` return a 422 `value_is_mandatory` error on `contract_code`.
 
         Entitlements are listed newest first, by the creation time of the plan or contract entitlement that grants them. The values of each entitlement are listed newest privilege first. Ties are broken by Lago ID.
 
@@ -10273,11 +10273,11 @@ paths:
         - contract_entitlements
       summary: Create a contract entitlement
       description: |-
-        Grants one feature to the contract, with the values of its privileges, and returns the entitlement as it now applies to the contract. Use it to add a feature that the plan does not grant, or to restore a plan feature removed from the contract: a restored feature gets its plan values back. The values sent are pinned on the contract, even when they equal the plan value. Each call grants one feature: to grant several features, send one call per feature.
+        Grants one feature to the contract, with the values of its privileges, and returns the entitlement as it now applies to the contract. Use it to add a feature that the plan does not grant, or to restore a plan feature removed from the contract: a restored feature gets its plan values back. The values sent are pinned. The privileges left out of the request take their plan values again, and they follow later plan changes. `values` is optional. A feature that the plan does not grant can be granted without values. The values sent are pinned on the contract, even when they equal the plan value. Each call grants one feature: to grant several features, send one call per feature.
 
         A feature that already applies to the contract, from the plan or from an earlier grant, returns a 422 `value_already_exist` error on `feature_code`. A missing or empty `feature_code` returns a 422 `value_is_mandatory` error on `feature_code`, and a `values` that is not a list of objects a 422 `value_is_invalid` error on `values`. A repeated `privilege_code` returns a 422 `value_already_exist` error on `values[n].privilege_code`. An item without `privilege_code` or with a `null` value returns a 422 `value_is_mandatory` error on that field, and a value of the wrong type a 422 `value_is_invalid` error on `values[n].value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `values[n].value`, with the allowed options in `meta.allowed_values`. An unknown feature or privilege code returns a 404 error. A contract has at most 200 entitlements, and a feature at most 50 values: more entitlements return a 422 `too_many_entitlements` error on `base`, and more values a 422 `too_many_values` error on `values`.
 
-        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.created` when entitlement events are enabled for the organization.
+        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.created` to the webhook endpoints of the organization.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: createContractEntitlement
@@ -10367,9 +10367,9 @@ paths:
         - contract_entitlements
       summary: Delete an entitlement
       description: |-
-        Removes a feature from the contract and returns the entitlement as it applied before the removal. When the plan grants the feature, the contract stops using it and the plan does not change. A feature that does not apply to the contract returns 404.
+        Removes a feature from the contract and returns the entitlement as it applied before the removal. The contract's own values of the feature are dropped. A later grant of a plan feature starts again from the plan values. When the plan grants the feature, the contract stops using it and the plan does not change. A feature that does not apply to the contract returns 404.
 
-        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable`). Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.deleted` when entitlement events are enabled for the organization.
+        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`. Several contracts that share the `external_id` without `contract_code` return a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.deleted` to the webhook endpoints of the organization. Two concurrent deletes of the same item return a 404 error for the second one.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: destroyContractEntitlement
@@ -10426,11 +10426,11 @@ paths:
         - contract_entitlements
       summary: Set an entitlement value
       description: |-
-        Pins the value of one privilege on the contract, and returns the entitlement as it now applies to the contract. A pinned value stays on the contract even when it equals the plan value, so a later change of the plan value does not apply to it. A `null` value removes the plan value for this contract: the privilege no longer applies to it, and the plan does not change. Each call sets one value.
+        Pins the value of one privilege on the contract, and returns the entitlement as it now applies to the contract. A pinned value stays on the contract even when it equals the plan value, so a later change of the plan value does not apply to it. A `null` value removes the plan value for this contract: the privilege no longer applies to it, and the plan does not change. Each call sets one value. A value set on a privilege that the contract removed earlier makes the privilege apply again, with the pinned value. Values shown with `source: plan` follow later plan changes. A removal stays in place when the plan value changes.
 
-        The feature must apply to the contract and the privilege must belong to it, else a 404 error is returned. A missing `value` returns a 400 error, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `value`, with the allowed options in `meta.allowed_values`. A `null` value for a privilege that the plan sets no value for returns a 422 `value_is_mandatory` error on `value`. A feature holds at most 50 values.
+        The feature must apply to the contract and the privilege must belong to it, else a 404 error is returned. A missing `value` returns a 400 error, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `value`, with the allowed options in `meta.allowed_values`. A `null` value for a privilege that the plan sets no value for returns a 422 `value_is_mandatory` error on `value`. A `null` value for a plan value that the contract already removed returns a 404 error. A `null` value does not drop a value that only the contract sets: use the delete value route for that. A feature holds at most 50 values. More values return a 422 `too_many_values` error on `value`.
 
-        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
+        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` to the webhook endpoints of the organization.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: updateContractEntitlementValue
@@ -10467,11 +10467,11 @@ paths:
         - contract_entitlements
       summary: Set an entitlement value
       description: |-
-        Pins the value of one privilege on the contract, and returns the entitlement as it now applies to the contract. A pinned value stays on the contract even when it equals the plan value, so a later change of the plan value does not apply to it. A `null` value removes the plan value for this contract: the privilege no longer applies to it, and the plan does not change. Each call sets one value.
+        Pins the value of one privilege on the contract, and returns the entitlement as it now applies to the contract. A pinned value stays on the contract even when it equals the plan value, so a later change of the plan value does not apply to it. A `null` value removes the plan value for this contract: the privilege no longer applies to it, and the plan does not change. Each call sets one value. A value set on a privilege that the contract removed earlier makes the privilege apply again, with the pinned value. Values shown with `source: plan` follow later plan changes. A removal stays in place when the plan value changes.
 
-        The feature must apply to the contract and the privilege must belong to it, else a 404 error is returned. A missing `value` returns a 400 error, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `value`, with the allowed options in `meta.allowed_values`. A `null` value for a privilege that the plan sets no value for returns a 422 `value_is_mandatory` error on `value`. A feature holds at most 50 values.
+        The feature must apply to the contract and the privilege must belong to it, else a 404 error is returned. A missing `value` returns a 400 error, and a value of the wrong type a 422 `value_is_invalid` error on `value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `value`, with the allowed options in `meta.allowed_values`. A `null` value for a privilege that the plan sets no value for returns a 422 `value_is_mandatory` error on `value`. A `null` value for a plan value that the contract already removed returns a 404 error. A `null` value does not drop a value that only the contract sets: use the delete value route for that. A feature holds at most 50 values. More values return a 422 `too_many_values` error on `value`.
 
-        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
+        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` to the webhook endpoints of the organization.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: patchContractEntitlementValue
@@ -10508,9 +10508,9 @@ paths:
         - contract_entitlements
       summary: Reset an entitlement value
       description: |-
-        Drops the contract's own value of one privilege, or its removal of the plan value, so the value follows the plan again. Returns the entitlement as it now applies to the contract. A feature that does not apply to the contract, an unknown privilege, or a privilege without a contract value or removal returns a 404 error.
+        Drops the contract's own value of one privilege, or its removal of the plan value, so the value follows the plan again. Returns the entitlement as it now applies to the contract. A feature that does not apply to the contract, an unknown privilege, or a privilege without a contract value or removal returns a 404 error. For a feature that only the contract grants, the value is dropped and the feature stays on the contract.
 
-        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` when entitlement events are enabled for the organization.
+        Only a `draft`, `pending` or `active` contract can change (422 `contract_not_editable` on `base`). A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`, and several contracts sharing the `external_id` without `contract_code` a 422 `value_is_mandatory` error on `contract_code`. Pagination and `expands[]` parameters are rejected. Lago sends `contract_entitlement.updated` to the webhook endpoints of the organization.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: destroyContractEntitlementValue
@@ -10658,7 +10658,7 @@ webhooks:
                   description: |-
                     Event name identifying the change to this entitlement.
                     Sent once for each feature entitlement that a write adds to a plan. No webhook is sent when the write changes nothing.
-                    Sent only to organizations with the product catalog and entitlement events enabled.
+                    Sent only to organizations with the product catalog enabled.
                   enum:
                     - plan_entitlement.created
                   example: plan_entitlement.created
@@ -10708,7 +10708,7 @@ webhooks:
                   description: |-
                     Event name identifying the change to this entitlement.
                     Sent once for each feature entitlement of a plan whose privilege values a write changes, adds or removes. No webhook is sent when the write changes nothing.
-                    Sent only to organizations with the product catalog and entitlement events enabled.
+                    Sent only to organizations with the product catalog enabled.
                   enum:
                     - plan_entitlement.updated
                   example: plan_entitlement.updated
@@ -10759,7 +10759,7 @@ webhooks:
                     Event name identifying the change to this entitlement.
                     Sent once for each feature entitlement that a write removes from a plan.
                     The entitlement carries the `values` it had before the delete, and `deleted_at` is set.
-                    Sent only to organizations with the product catalog and entitlement events enabled.
+                    Sent only to organizations with the product catalog enabled.
                   enum:
                     - plan_entitlement.deleted
                   example: plan_entitlement.deleted
@@ -10809,7 +10809,8 @@ webhooks:
                   description: |-
                     Event name identifying the change to this entitlement.
                     Sent once for each feature entitlement that a write makes apply to a contract. No webhook is sent when the write changes nothing.
-                    Sent only to organizations with the product catalog and entitlement events enabled.
+                    Sent only to organizations with the product catalog enabled.
+                    A change to the plan does not send this webhook, even when the values in effect for the contract change.
                   enum:
                     - contract_entitlement.created
                   example: contract_entitlement.created
@@ -10859,7 +10860,8 @@ webhooks:
                   description: |-
                     Event name identifying the change to this entitlement.
                     Sent once for each feature entitlement of a contract whose privilege values a write changes, adds or removes. No webhook is sent when the write changes nothing.
-                    Sent only to organizations with the product catalog and entitlement events enabled.
+                    Sent only to organizations with the product catalog enabled.
+                    A change to the plan does not send this webhook, even when the values in effect for the contract change.
                   enum:
                     - contract_entitlement.updated
                   example: contract_entitlement.updated
@@ -10910,7 +10912,8 @@ webhooks:
                     Event name identifying the change to this entitlement.
                     Sent once for each feature entitlement that a write removes from a contract.
                     The entitlement is sent as it applied before the removal.
-                    Sent only to organizations with the product catalog and entitlement events enabled.
+                    Sent only to organizations with the product catalog enabled.
+                    A change to the plan does not send this webhook, even when the values in effect for the contract change.
                   enum:
                     - contract_entitlement.deleted
                   example: contract_entitlement.deleted
