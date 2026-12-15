@@ -12,10 +12,15 @@ get:
     - plan_entitlements
   summary: List all entitlements
   description: |-
-    Lists all the entitlements of a catalog plan, newest first, with the values of each entitlement ordered by privilege, newest privilege first. The list is not paginated, and pagination and `expands[]` parameters are rejected. Entitlements of a deleted feature are left out.
+    Lists the entitlements of a catalog plan, newest first, with the values of each entitlement ordered by privilege, newest privilege first. Entitlements of a deleted feature are left out. The list is paginated: a request without parameters returns the first page. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters return a 400 error, and `expands[]` parameters are rejected.
 
     Requires the product catalog to be enabled and `plan` read permission on the API key.
   operationId: findAllPlanEntitlements
+  parameters:
+    - $ref: ../parameters/limit.yaml
+    - $ref: ../parameters/after.yaml
+    - $ref: ../parameters/before.yaml
+    - $ref: ../parameters/include_total_count.yaml
   responses:
     "200":
       description: Plan entitlements
@@ -37,6 +42,9 @@ get:
                 created_at: 2025-03-01T00:00:00.000000Z
                 updated_at: 2025-03-01T00:00:00.000000Z
                 deleted_at: null
+            meta:
+              next_cursor: null
+              prev_cursor: null
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":
