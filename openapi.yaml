@@ -968,7 +968,13 @@ paths:
       tags:
         - coupons
       summary: Apply a coupon to a customer
-      description: This endpoint is used to apply a specific coupon to a customer, before or during a subscription.
+      description: |-
+        This endpoint is used to apply a specific coupon to a customer, before or during a subscription.
+
+        A customer's active coupons cannot mix limitation kinds. Applying a coupon returns a `405` error with the code `plan_overlapping` when:
+        - it is limited to fee types and the customer has an active coupon limited to plans or billable metrics, or the reverse;
+        - it shares a fee type with an active coupon of the customer limited to fee types;
+        - its plans or billable metrics overlap those of an active coupon of the customer.
       operationId: applyCoupon
       requestBody:
         description: Apply coupon payload
@@ -16000,7 +16006,7 @@ components:
           type:
             - object
             - 'null'
-          description: Set coupon limitations to plans, specific metrics or fee types.
+          description: 'Limits the coupon to plans, billable metrics or fee types. A coupon takes one kind of limitation only: sending more than one of `plan_codes`, `billable_metric_codes` and `fee_types` returns a `405` error with the code `only_one_limitation_type_per_coupon_allowed`.'
           properties:
             plan_codes:
               type:
@@ -16028,7 +16034,7 @@ components:
                   - subscription
                   - charge
                   - fixed_charge
-              description: An array of fee types to which the coupon is applicable. By specifying the fee types in this field, you can restrict the coupon's usage to the invoice fees of these types only. When omitted, the existing limitation is kept; an empty array removes the limitation. Unlike the other limitation fields, it cannot be `null`. When combined with `plan_codes` or `billable_metric_codes`, the coupon only applies to fees matching both limitations. Note that a billable metric limitation only matches `charge` fees, so combining it with fee types that exclude `charge` creates a coupon that never applies. An invoice holding no fee that matches the coupon's limitations is skipped and does not consume a coupon period.
+              description: An array of fee types to which the coupon is applicable. When set, the coupon only discounts the invoice fees of these types. It cannot be combined with `plan_codes` or `billable_metric_codes`. When omitted, the existing limitation is kept; an empty array removes the limitation. Unlike the other limitation fields, it cannot be `null`. On update, sending `fee_types` removes a plan or billable metric limitation, and sending `plan_codes` or `billable_metric_codes` removes the fee types. An invoice with no fee of these types is skipped and does not consume a coupon period.
               example:
                 - charge
     CouponCreateInput:
