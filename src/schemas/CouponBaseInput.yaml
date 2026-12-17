@@ -88,7 +88,7 @@ properties:
     type:
       - object
       - "null"
-    description: Set coupon limitations to plans or specific metrics.
+    description: Set coupon limitations to plans, specific metrics or fee types.
     properties:
       plan_codes:
         type:
@@ -106,3 +106,14 @@ properties:
           type: string
         description: An array of billable metric codes to which the coupon is applicable. By specifying the billable metric codes in this field, you can restrict the coupon's usage to specific metrics only.
         example: []
+      fee_types:
+        type: array
+        uniqueItems: true
+        items:
+          type: string
+          enum:
+            - subscription
+            - charge
+            - fixed_charge
+        description: An array of fee types to which the coupon is applicable. By specifying the fee types in this field, you can restrict the coupon's usage to the invoice fees of these types only. When omitted, the existing limitation is kept; an empty array removes the limitation. Unlike the other limitation fields, it cannot be `null`.
+        example: ["charge"]
