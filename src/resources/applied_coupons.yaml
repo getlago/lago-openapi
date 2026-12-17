@@ -2,7 +2,12 @@ post:
   tags:
     - coupons
   summary: Apply a coupon to a customer
-  description: This endpoint is used to apply a specific coupon to a customer, before or during a subscription.
+  description: |-
+    This endpoint is used to apply a specific coupon to a customer, before or during a subscription.
+
+    A customer can hold several applied coupons at once. Applying is only refused, with the code `plan_overlapping`, when the coupon is limited to plans or billable metrics whose targets overlap those of a coupon already applied to the customer. Coupons with no limitation, or limited only by fee types, are always accepted.
+
+    At invoice time, applied coupons are processed in this order: coupons limited to billable metrics first, then coupons limited by fee types, then coupons limited to plans, then unlimited coupons, oldest first within each group. Each coupon discounts what the previous ones left on its matching fees.
   operationId: applyCoupon
   requestBody:
     description: Apply coupon payload
