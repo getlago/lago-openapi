@@ -53,11 +53,15 @@ post:
     - contract_applied_rate_cards
   summary: Create applied rate card
   description: |-
-    Applies a rate card to a `draft` or `pending` contract, so that the contract bills the product of the rate card at its rates. Other contracts return 422 `contract_locked`.
+    Applies a rate card to a `draft`, `pending` or `active` contract, so that the contract bills the product of the rate card at its rates. `terminated` and `canceled` contracts return 422 `contract_locked`, and so does a `pending` contract that becomes active while the request runs.
 
     The rate card must be in the currency of the contract, the currency of its plan or, without a plan, the currency of its customer. Otherwise the request returns 422 `currency_does_not_match`. A contract prices a product, or a product filter, with one rate card only: a second one returns 422 `product_already_priced` or `product_filter_already_priced`.
 
-    The applied rate card starts on the contract start date and aligns its billing cycles to the contract billing anchor unless `billing_anchor_date` is sent. Without `rate_phases`, it gets one indefinite phase with code `default`. Lago sends `contract_rate_card.created`.
+    On a `draft` or `pending` contract, the applied rate card starts on `start_date`, or on the contract start date without one. When the contract start date changes, a rate card starting on the previous contract start date moves with it, and one starting on another day keeps it unless the contract now starts later. On an `active` contract, the applied rate card starts on `start_date`, or on the day of the request without one. A `start_date` before the contract start date starts it on the contract start date. Its phases count from the day it starts. On an `active` contract, a past `start_date` bills every billing cycle elapsed since that day, as a contract created with a past start date does: the next billing run bills them, at the price of the phase each one falls in. Usage billed in advance is billed for events received after the request, in the billing cycle of their timestamp; events received before it are not billed. A rate card starting on or after the contract end date is accepted with a `null` `next_billing_at`: it bills nothing unless the end date moves past its start. The rate phases of a rate card added to an `active` contract can only be sent with this request: later changes return 422 `contract_locked`.
+
+    The applied rate card aligns its billing cycles to the contract billing anchor unless `billing_anchor_date` is sent. Without `rate_phases`, it gets one indefinite phase with code `default`. Lago sends `contract_rate_card.created`.
+
+    When another billing operation of the customer holds the contract for too long, the request returns 422 `concurrency_conflict` and can be retried.
 
     Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
   operationId: createContractAppliedRateCard
