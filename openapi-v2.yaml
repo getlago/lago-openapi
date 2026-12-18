@@ -2821,6 +2821,14 @@ paths:
             type: boolean
             description: When `true`, returns the contracts where a rate phase of an applied rate card has a rate override, including an override copied from the plan. When `false`, returns the other contracts.
             example: true
+        - name: sync_from_plan
+          in: query
+          required: false
+          description: 'When `true`, returns the contracts that follow their plan (`sync_from_plan: true`). When `false`, returns the others, such as the contracts without a plan. A value that is not a boolean returns 422 `value_is_invalid` on `sync_from_plan`.'
+          schema:
+            type: boolean
+            description: 'When `true`, returns the contracts that follow their plan (`sync_from_plan: true`). When `false`, returns the others, such as the contracts without a plan. A value that is not a boolean returns 422 `value_is_invalid` on `sync_from_plan`.'
+            example: false
         - name: billing_entity_ids[]
           in: query
           required: false
@@ -13841,6 +13849,7 @@ components:
         - external_customer_id
         - name
         - plan_code
+        - sync_from_plan
         - status
         - consolidate_invoice
         - purchase_order_number
@@ -13890,6 +13899,10 @@ components:
             - 'null'
           description: Code of the plan that the contract was created from, also when the plan was deleted later. `null` for a contract without a plan, priced only by the rate cards applied to it.
           example: startup_plan
+        sync_from_plan:
+          type: boolean
+          description: 'Whether the contract follows its plan: it takes the plan''s entitlements, the plan''s taxes when a rate card has none, and the plan''s currency, and the plan''s code, currency and rate cards cannot change while the contract uses it. `true` for every contract with a plan, `false` for a contract without a plan.'
+          example: true
         status:
           type: string
           description: |-
