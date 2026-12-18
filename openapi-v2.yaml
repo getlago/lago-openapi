@@ -9934,10 +9934,17 @@ paths:
         - plan_entitlements
       summary: List all entitlements
       description: |-
-        Lists all the entitlements of a catalog plan, newest first, with the values of each entitlement ordered by privilege, newest privilege first. The list is not paginated, and pagination and `expands[]` parameters are rejected. Entitlements of a deleted feature are left out.
+        Lists the entitlements of a catalog plan, newest first, with the values of each entitlement ordered by privilege, newest privilege first. Entitlements of a deleted feature are left out. The list is paginated: a request without parameters returns the first page of 20 entitlements. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters return a 400 error, and `expands[]` parameters are rejected.
+
+        Entitlements are listed newest first, by creation time. Ties are broken by Lago ID, in descending order.
 
         Requires the product catalog to be enabled and `plan` read permission on the API key.
       operationId: findAllPlanEntitlements
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/after'
+        - $ref: '#/components/parameters/before'
+        - $ref: '#/components/parameters/include_total_count'
       responses:
         '200':
           description: Plan entitlements
@@ -9959,6 +9966,9 @@ paths:
                     created_at: '2025-03-01T00:00:00.000000Z'
                     updated_at: '2025-03-01T00:00:00.000000Z'
                     deleted_at: null
+                meta:
+                  next_cursor: null
+                  prev_cursor: null
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -10232,12 +10242,17 @@ paths:
         - contract_entitlements
       summary: List all entitlements
       description: |-
-        Returns the feature entitlements that apply to the contract: those of its plan, merged with the overrides and additions of the contract, minus the features and values removed from the contract. The list is not paginated and has no `meta`: pagination parameters return a 400 error. A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`. Several contracts that share the `external_id` without `contract_code` return a 422 `value_is_mandatory` error on `contract_code`.
+        Returns the feature entitlements that apply to the contract: those of its plan, merged with the overrides and additions of the contract, minus the features and values removed from the contract. The list is paginated: a request without parameters returns the first page of 20 entitlements. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters return a 400 error. A `contract_code` that is not a non-empty string returns a 422 `value_is_invalid` error on `contract_code`. Several contracts that share the `external_id` without `contract_code` return a 422 `value_is_mandatory` error on `contract_code`.
 
-        Entitlements are listed newest first, by the creation time of the plan or contract entitlement that grants them. The values of each entitlement are listed newest privilege first. Ties are broken by Lago ID.
+        Entitlements are listed newest first, by the creation time of the plan or contract entitlement that grants them. The values of each entitlement are listed newest privilege first. Ties are broken by Lago ID, in descending order.
 
         Requires the product catalog to be enabled and `contract` read permission on the API key.
       operationId: findAllContractEntitlements
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/after'
+        - $ref: '#/components/parameters/before'
+        - $ref: '#/components/parameters/include_total_count'
       responses:
         '200':
           description: Contract entitlements
@@ -10258,6 +10273,9 @@ paths:
                         value: 20
                         plan_value: 10
                         source: contract
+                meta:
+                  next_cursor: null
+                  prev_cursor: null
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -20760,15 +20778,18 @@ components:
           format: date-time
     PlanEntitlementsCollection:
       type: object
-      description: All the entitlements of a catalog plan.
+      description: A page of the entitlements of a catalog plan, with cursors for navigating the results.
       required:
         - plan_entitlements
+        - meta
       properties:
         plan_entitlements:
           type: array
-          description: Entitlements of the plan, newest first.
+          description: Entitlements of the plan on this page, newest first.
           items:
             $ref: '#/components/schemas/PlanEntitlementObject'
+        meta:
+          $ref: '#/components/schemas/CursorPaginationMeta'
     EntitlementCreateInput:
       type: object
       description: Request body that grants one feature, with the values of its privileges.
@@ -20897,15 +20918,18 @@ components:
             $ref: '#/components/schemas/ContractEntitlementValueObject'
     ContractEntitlementsCollection:
       type: object
-      description: Every feature entitlement that applies to a contract.
+      description: A page of the feature entitlements that apply to a contract, with cursors for navigating the results.
       required:
         - contract_entitlements
+        - meta
       properties:
         contract_entitlements:
           type: array
-          description: Feature entitlements that apply to the contract, newest first.
+          description: Feature entitlements that apply to the contract on this page, newest first.
           items:
             $ref: '#/components/schemas/ContractEntitlementObject'
+        meta:
+          $ref: '#/components/schemas/CursorPaginationMeta'
     ContractEntitlement:
       type: object
       description: A feature entitlement that applies to a contract.
