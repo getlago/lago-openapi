@@ -156,7 +156,7 @@ paths:
         - taxes
       summary: Create a tax
       description: |-
-        Creates a tax. It applies to nothing until a billing entity, customer, plan or rate card lists its code in `tax_codes`. A `code` already used by another tax that is not deleted returns 422. The `applied_to_organization` field of API v1 is ignored.
+        Creates a tax. It applies to nothing until a billing entity, customer, plan, rate card, contract or wallet lists its code in `tax_codes`. A `code` already used by another tax that is not deleted returns 422. The `applied_to_organization` field of API v1 is ignored.
 
         Requires the product catalog to be enabled and `tax` write permission on the API key.
       operationId: createTax
@@ -313,7 +313,7 @@ paths:
         - taxes
       summary: Delete a tax
       description: |-
-        Deletes the tax and removes it from every billing entity, customer, plan, rate card and wallet that applied it. Lago removes it from draft invoices and refreshes them. Finalized invoices keep it. The response returns the tax with its `deleted_at`. A deleted tax returns 404, and its code can be used again.
+        Deletes the tax and removes it from every billing entity, customer, plan, rate card, contract and wallet that applied it. Lago removes it from draft invoices and refreshes them. Finalized invoices keep it. The response returns the tax with its `deleted_at`. A deleted tax returns 404, and its code can be used again.
 
         Requires the product catalog to be enabled and `tax` write permission on the API key.
       operationId: destroyTax
@@ -2919,7 +2919,7 @@ paths:
       description: |-
         Returns the contract with this `external_id`, whatever its status. When several contracts share the `external_id`, including canceled and terminated ones, send `contract_code` to pick one.
 
-        Use `expands[]` to include the applied rate cards, the plan, the customer or the invoice custom sections of the contract.
+        Use `expands[]` to include the applied rate cards, the plan, the customer, the invoice custom sections or the taxes of the contract.
 
         Requires the product catalog to be enabled and `contract` read permission on the API key.
       operationId: findContract
@@ -2939,6 +2939,7 @@ paths:
                 - plan
                 - customer
                 - invoice_custom_sections
+                - taxes
               example: applied_rate_cards
       responses:
         '200':
@@ -2967,8 +2968,8 @@ paths:
       description: |-
         Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-        - For a draft or pending contract, you can change the name, plan, billing dates, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
-        - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, and `invoice_custom_section`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+        - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+        - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
         - A terminated or canceled contract returns 422 with `contract_locked`.
 
         The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
@@ -3009,8 +3010,8 @@ paths:
       description: |-
         Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-        - For a draft or pending contract, you can change the name, plan, billing dates, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
-        - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, and `invoice_custom_section`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+        - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+        - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
         - A terminated or canceled contract returns 422 with `contract_locked`.
 
         The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
@@ -3117,6 +3118,7 @@ paths:
                 - plan
                 - customer
                 - invoice_custom_sections
+                - taxes
               example: applied_rate_cards
       responses:
         '200':
@@ -11123,7 +11125,7 @@ components:
           example: VAT
         code:
           type: string
-          description: Unique code of the tax among the organization's taxes that are not deleted. Billing entities, customers, plans and rate cards apply the tax by listing this code in `tax_codes`.
+          description: Unique code of the tax among the organization's taxes that are not deleted. Billing entities, customers, plans, rate cards, contracts and wallets apply the tax by listing this code in `tax_codes`.
           example: standard_vat
         rate:
           type: number
@@ -11311,7 +11313,7 @@ components:
         code:
           type: string
           minLength: 1
-          description: Unique code of the tax among the organization's taxes that are not deleted. Billing entities, customers, plans and rate cards apply the tax by listing this code in `tax_codes`. Required on creation and cannot be blank.
+          description: Unique code of the tax among the organization's taxes that are not deleted. Billing entities, customers, plans, rate cards, contracts and wallets apply the tax by listing this code in `tax_codes`. Required on creation and cannot be blank.
           example: standard_vat
         rate:
           type:
@@ -13919,7 +13921,7 @@ components:
           example: startup_plan
         sync_from_plan:
           type: boolean
-          description: 'Whether the contract follows its plan: it takes the plan''s entitlements, the plan''s taxes when a rate card has none, and the plan''s currency, and the plan''s code, currency and rate cards cannot change while the contract uses it. `true` for every contract with a plan, `false` for a contract without a plan.'
+          description: 'Whether the contract follows its plan: it takes the plan''s entitlements, the plan''s taxes when neither the rate card nor the contract has any, and the plan''s currency, and the plan''s code, currency and rate cards cannot change while the contract uses it. `true` for every contract with a plan, `false` for a contract without a plan.'
           example: true
         status:
           type: string
@@ -14022,6 +14024,11 @@ components:
           description: Invoice custom sections selected for the invoices of the contract, the last selected first. Request `expands[]=invoice_custom_sections` to include them.
           items:
             $ref: '#/components/schemas/InvoiceCustomSectionObject'
+        taxes:
+          type: array
+          description: 'Taxes of the contract itself, the most recently attached first. Lago applies them to fees that get no taxes from their rate card, and to credit purchases that get none from their wallet. Empty when the contract has none: the taxes of the plan, then of the customer, then of the billing entity apply. Request `expands[]=taxes` to include them.'
+          items:
+            $ref: '#/components/schemas/TaxObject'
     ContractsPaginated:
       type: object
       description: A page of contracts, with cursors for navigating the results.
@@ -14105,6 +14112,15 @@ components:
             - 'null'
           description: Purchase order number of the customer, copied to the invoices of the contract. Up to 255 characters. Spaces around it are removed, and a blank value is stored as `null`.
           example: PO-123
+        tax_codes:
+          type:
+            - array
+            - 'null'
+          description: Codes of the taxes of the contract. Lago applies them to fees that get no taxes from their rate card, and to credit purchases that get none from their wallet, in place of the taxes of the plan, the customer or the billing entity. Omitted, `null` or empty, the contract has no taxes of its own. An unknown code returns a 404 error, and a value that is not a list of strings returns 422 `value_is_invalid`.
+          items:
+            type: string
+            description: Code of an existing tax.
+            example: french_standard_vat
         invoice_custom_section:
           type: object
           description: Invoice custom sections to show on, or leave off, the invoices of the contract.
@@ -14204,6 +14220,15 @@ components:
                 - 'null'
               description: Purchase order number of the customer, copied to the invoices of the contract. Up to 255 characters. `null` removes it. Can change on an active contract.
               example: PO-123
+            tax_codes:
+              type:
+                - array
+                - 'null'
+              description: Complete list of tax codes of the contract. It replaces the current taxes, and an empty list removes them, so fees use the taxes of the plan, then of the customer, then of the billing entity. When `null` or omitted, the taxes stay. Lago refreshes the draft invoices that hold fees of the contract. An unknown code returns a 404 error, and a value that is not a list of strings returns 422 `value_is_invalid`. Can change on an active contract.
+              items:
+                type: string
+                description: Code of an existing tax.
+                example: french_standard_vat
             invoice_custom_section:
               type: object
               description: Invoice custom sections to show on, or leave off, the invoices of the contract. Can change on an active contract.
@@ -16726,7 +16751,7 @@ components:
                 $ref: '#/components/schemas/CustomerMetadataObject'
             taxes:
               type: array
-              description: Taxes assigned to the customer, oldest first. Lago applies them to fees that get no taxes from their rate card, plan or wallet, in place of the taxes of the billing entity. Request `expands[]=taxes` to include them.
+              description: Taxes assigned to the customer, oldest first. Lago applies them to fees that get no taxes from their rate card, contract, plan or wallet, in place of the taxes of the billing entity. Request `expands[]=taxes` to include them.
               items:
                 $ref: '#/components/schemas/TaxObject'
             integration_customers:
@@ -17018,7 +17043,7 @@ components:
           $ref: '#/components/schemas/ShippingAddressInput'
         tax_codes:
           type: array
-          description: Codes of the taxes of the customer, which replace the taxes already assigned. On update, an empty array removes them. Lago applies them to fees that get no taxes from their rate card, plan or wallet, in place of the taxes of the billing entity. An unknown code returns a 404 error. When the billing entity manages EU taxes, Lago can add an EU VAT tax to the list.
+          description: Codes of the taxes of the customer, which replace the taxes already assigned. On update, an empty array removes them. Lago applies them to fees that get no taxes from their rate card, contract, plan or wallet, in place of the taxes of the billing entity. An unknown code returns a 404 error. When the billing entity manages EU taxes, Lago can add an EU VAT tax to the list.
           items:
             type: string
             description: Code of a tax of the organization.
@@ -17463,7 +17488,7 @@ components:
           format: date-time
         taxes:
           type: array
-          description: Taxes of the billing entity, oldest first. Lago applies them to fees of its customers that get no taxes from their rate card, plan, wallet or customer. Request `expands[]=taxes` to include them.
+          description: Taxes of the billing entity, oldest first. Lago applies them to fees of its customers that get no taxes from their rate card, contract, plan, wallet or customer. Request `expands[]=taxes` to include them.
           items:
             $ref: '#/components/schemas/TaxObject'
         selected_invoice_custom_sections:
@@ -17638,7 +17663,7 @@ components:
           pattern: ^data:image/(png|jpe?g);base64,[A-Za-z0-9+/=\s]+$
         tax_codes:
           type: array
-          description: Codes of the taxes of the billing entity, matched regardless of case. The list replaces the taxes already assigned, and an empty array removes them. Lago applies them to fees of the billing entity's customers that get no taxes from their rate card, plan, wallet or customer. An unknown code returns a 404 error.
+          description: Codes of the taxes of the billing entity, matched regardless of case. The list replaces the taxes already assigned, and an empty array removes them. Lago applies them to fees of the billing entity's customers that get no taxes from their rate card, contract, plan, wallet or customer. An unknown code returns a 404 error.
           items:
             type: string
             description: Code of a tax of the organization.
@@ -19421,7 +19446,7 @@ components:
               type:
                 - array
                 - 'null'
-              description: Codes of the taxes for credit purchases of a `tax_on_purchase` wallet. Without them, purchases use the taxes of the plan, then of the customer, then of the billing entity. An unknown code returns a 404 error.
+              description: Codes of the taxes for credit purchases of a `tax_on_purchase` wallet. Without them, purchases use the taxes of the contract, then of the plan, then of the customer, then of the billing entity. An unknown code returns a 404 error.
               items:
                 type: string
                 description: Code of an existing tax.
@@ -19521,7 +19546,7 @@ components:
               type:
                 - array
                 - 'null'
-              description: Complete list of tax codes for credit purchases of a `tax_on_purchase` wallet. It replaces the current taxes, and an empty list removes them, so purchases use the taxes of the plan, then of the customer, then of the billing entity. When `null` or omitted, the taxes stay. An unknown code returns a 404 error.
+              description: Complete list of tax codes for credit purchases of a `tax_on_purchase` wallet. It replaces the current taxes, and an empty list removes them, so purchases use the taxes of the contract, then of the plan, then of the customer, then of the billing entity. When `null` or omitted, the taxes stay. An unknown code returns a 404 error.
               items:
                 type: string
                 description: Code of an existing tax.
@@ -19800,7 +19825,7 @@ components:
               type:
                 - array
                 - 'null'
-              description: Codes of the taxes for credit purchases of a `tax_on_purchase` wallet. Without them, purchases use the taxes of the contract plan, then of the customer, then of the billing entity. An unknown code returns a 404 error.
+              description: Codes of the taxes for credit purchases of a `tax_on_purchase` wallet. Without them, purchases use the taxes of the contract, then of its plan, then of the customer, then of the billing entity. An unknown code returns a 404 error.
               items:
                 type: string
                 description: Code of an existing tax.
@@ -19900,7 +19925,7 @@ components:
               type:
                 - array
                 - 'null'
-              description: Complete list of tax codes for credit purchases of a `tax_on_purchase` wallet. It replaces the current taxes, and an empty list removes them, so purchases use the taxes of the contract plan, then of the customer, then of the billing entity. When `null` or omitted, the taxes stay. An unknown code returns a 404 error.
+              description: Complete list of tax codes for credit purchases of a `tax_on_purchase` wallet. It replaces the current taxes, and an empty list removes them, so purchases use the taxes of the contract, then of its plan, then of the customer, then of the billing entity. When `null` or omitted, the taxes stay. An unknown code returns a 404 error.
               items:
                 type: string
                 description: Code of an existing tax.

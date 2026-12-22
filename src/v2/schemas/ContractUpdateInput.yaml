@@ -81,6 +81,20 @@ properties:
           Purchase order number of the customer, copied to the invoices of the contract. Up to 255
           characters. `null` removes it. Can change on an active contract.
         example: PO-123
+      tax_codes:
+        type:
+          - array
+          - "null"
+        description: >-
+          Complete list of tax codes of the contract. It replaces the current taxes, and an empty list
+          removes them, so fees use the taxes of the plan, then of the customer, then of the billing
+          entity. When `null` or omitted, the taxes stay. Lago refreshes the draft invoices that hold
+          fees of the contract. An unknown code returns a 404 error, and a value that is not a list of
+          strings returns 422 `value_is_invalid`. Can change on an active contract.
+        items:
+          type: string
+          description: Code of an existing tax.
+          example: french_standard_vat
       invoice_custom_section:
         type: object
         description: >-
