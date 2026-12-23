@@ -95,14 +95,19 @@ properties:
     type:
       - integer
       - "null"
-    description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+    description: >-
+      Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no
+      minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets
+      `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
     example: 1000
     minimum: 0
   top_up_max_amount_cents:
     type:
       - integer
       - "null"
-    description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
+    description: >-
+      Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no
+      maximum. Credit added by credit allocations is not limited.
     example: 100000
     minimum: 0
   scope:
@@ -119,8 +124,9 @@ properties:
   ongoing_balance_cents:
     type: integer
     description: >-
-      Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It stays 0
-      until Lago first computes it, as `last_ongoing_balance_sync_at` shows.
+      Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It
+      equals `balance_cents` until Lago first computes it, while `last_ongoing_balance_sync_at` is
+      `null`.
     example: 42000
   credits_balance:
     type: string

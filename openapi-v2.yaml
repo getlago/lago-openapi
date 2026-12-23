@@ -2039,7 +2039,7 @@ paths:
       description: |-
         Removes a rate card from a catalog plan, with its phases and their rate overrides. The rate card itself stays in the catalog. Lago sends a `plan_rate_card.deleted` webhook and returns the removed card with its `deleted_at`.
 
-        Returns a 422 `plan_locked` error while the plan has a contract that is not canceled.
+        Returns a 422 `plan_locked` error while the plan has a contract that is not canceled. Returns a 422 `attached_to_credit_allocations` error while a `billing_cycle` credit allocation of the plan's wallets uses the product or product filter of the rate card: delete the allocation first.
 
         Requires the product catalog to be enabled and `plan_rate_card` write permission on the API key.
       operationId: destroyPlanAppliedRateCard
@@ -2507,7 +2507,7 @@ paths:
         - contract_applied_rate_cards
       summary: Delete applied rate card
       description: |-
-        Removes the rate card from a `draft` or `pending` contract, with its rate phases and their rate overrides. The response returns the removed applied rate card, with `deleted_at` set. Other contracts return 422 `contract_locked`. Lago sends `contract_rate_card.deleted`.
+        Removes the rate card from a `draft` or `pending` contract, with its rate phases and their rate overrides. The response returns the removed applied rate card, with `deleted_at` set. Other contracts return 422 `contract_locked`. A rate card whose product or product filter is used by a `billing_cycle` credit allocation of the contract's wallets returns 422 `attached_to_credit_allocations`: delete the allocation first. Lago sends `contract_rate_card.deleted`.
 
         Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
       operationId: destroyContractAppliedRateCard
@@ -4389,7 +4389,7 @@ paths:
       description: |-
         Records a payment received outside Lago, such as a bank transfer, on an invoice. Lago adds the amount to the invoice's paid amount. Once payments and credit notes cover the invoice total, the invoice `payment_status` becomes `succeeded` and Lago sends the `invoice.payment_status_updated` webhook. When the organization issues payment receipts, Lago creates one in the background.
 
-        The invoice must be `finalized` or `open`, and the organization needs a premium license: otherwise the request returns a 403 error. An `advance_fees` invoice skips these two checks, unless it was regenerated from a voided invoice. The amount cannot exceed the amount still due on the invoice, and an invoice of type `credit` must be paid in full in one payment.
+        The invoice must be `finalized` or `open`, and the organization needs a premium license: otherwise the request returns a 403 error. An `advance_fees` invoice skips these two checks, unless it was regenerated from a voided invoice. The amount cannot exceed the amount still due on the invoice, and an invoice of type `credit` must be paid in full in one payment. A `credit_purchase` invoice accepts a payment only once it is `finalized`: before that, the request returns a 404 error.
 
         Requires the product catalog to be enabled and `payment` write permission on the API key.
       operationId: createPayment
@@ -8725,9 +8725,9 @@ paths:
                     top_up_min_amount_cents: 1000
                     top_up_max_amount_cents: 100000
                     balance_cents: 50000
-                    ongoing_balance_cents: 0
+                    ongoing_balance_cents: 50000
                     credits_balance: '500.00'
-                    credits_ongoing_balance: '0.00'
+                    credits_ongoing_balance: '500.00'
                     last_ongoing_balance_sync_at: null
                     terminated_at: null
                     created_at: '2025-03-01T00:00:00.000000Z'
@@ -9084,7 +9084,7 @@ paths:
         - contract_wallet_transactions
       summary: Create a top-up
       description: |-
-        Adds credit to a contract wallet. With a `purchase_amount_cents` above 0, Lago invoices the purchase, and the transaction stays `pending` until it is settled. Otherwise the credit is free and available at once.
+        Adds credit to a contract wallet. With a `purchase_amount_cents` above 0, Lago invoices the purchase, and the transaction stays `pending` until the invoice is paid. Otherwise the credit is free and available at once.
 
         `external_id` makes the request safe to retry: the same request returns the first transaction, and another request with the same `external_id` returns a 422 `value_already_exists` error.
 
@@ -9612,6 +9612,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     post:
       tags:
         - contract_wallet_credit_allocations
@@ -9702,6 +9704,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
     put:
       tags:
         - contract_wallet_credit_allocations
@@ -9802,6 +9806,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
   /plans/{plan_code}/wallets/{wallet_code}/alerts:
     parameters:
       - name: plan_code
@@ -16905,8 +16911,12 @@ components:
           example: USD
         sub_total_excluding_taxes_amount_cents:
           type: integer
-          description: 'Amount credited before taxes, in cents: the sum of the credited items, minus the share of invoice discounts.'
+          description: 'Amount credited before taxes, in cents: the sum of the credited items, minus the share of invoice discounts and of wallet credit applied before tax.'
           example: 1000
+        wallet_credit_before_tax_adjustment_amount_cents:
+          type: integer
+          description: Share of the wallet credit applied before tax on the invoice, in cents, already deducted from `sub_total_excluding_taxes_amount_cents`. `0` when no such credit was applied. Present only when the invoice has the `contract` type.
+          example: 0
         taxes_amount_cents:
           type: integer
           description: Tax credited back, in cents.
@@ -17190,8 +17200,12 @@ components:
           example: USD
         sub_total_excluding_taxes_amount_cents:
           type: integer
-          description: 'Amount that would be credited before taxes, in cents: the sum of the items, minus the share of invoice discounts.'
+          description: 'Amount that would be credited before taxes, in cents: the sum of the items, minus the share of invoice discounts and of wallet credit applied before tax.'
           example: 1000
+        wallet_credit_before_tax_adjustment_amount_cents:
+          type: integer
+          description: Share of the wallet credit applied before tax on the invoice, in cents, already deducted from `sub_total_excluding_taxes_amount_cents`. `0` when no such credit was applied. Present only when the invoice has the `contract` type.
+          example: 0
         taxes_amount_cents:
           type: integer
           description: Tax that would be credited back, in cents.
@@ -19897,7 +19911,7 @@ components:
           type:
             - boolean
             - 'null'
-          description: Whether the invoice of each purchase waits for its payment before it is finalized. `null` for a `billing_cycle` allocation.
+          description: Whether the invoice of each purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. `null` for a `billing_cycle` allocation.
           example: null
         billing_cycles:
           type:
@@ -19996,14 +20010,14 @@ components:
           type:
             - integer
             - 'null'
-          description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+          description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
           example: 1000
           minimum: 0
         top_up_max_amount_cents:
           type:
             - integer
             - 'null'
-          description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
+          description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Credit added by credit allocations is not limited.
           example: 100000
           minimum: 0
         scope:
@@ -20167,7 +20181,7 @@ components:
           type:
             - boolean
             - 'null'
-          description: Whether the invoice of each purchase waits for its payment before it is finalized. Required for an `ongoing_balance` allocation. Refused for a `billing_cycle` allocation.
+          description: Whether the invoice of each purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. Required for an `ongoing_balance` allocation. Refused for a `billing_cycle` allocation.
           example: false
         billing_cycles:
           type:
@@ -20241,14 +20255,14 @@ components:
               type:
                 - integer
                 - 'null'
-              description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+              description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
               example: 1000
               minimum: 0
             top_up_max_amount_cents:
               type:
                 - integer
                 - 'null'
-              description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set.
+              description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set. Credit added by credit allocations is not limited.
               example: 100000
               minimum: 0
             tax_codes:
@@ -20350,14 +20364,14 @@ components:
               type:
                 - integer
                 - 'null'
-              description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+              description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
               example: 1000
               minimum: 0
             top_up_max_amount_cents:
               type:
                 - integer
                 - 'null'
-              description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set.
+              description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set. Credit added by credit allocations is not limited.
               example: 100000
               minimum: 0
             tax_codes:
@@ -20504,7 +20518,7 @@ components:
           type:
             - boolean
             - 'null'
-          description: Whether the invoice of each purchase waits for its payment before it is finalized. `null` for a `billing_cycle` allocation.
+          description: Whether the invoice of each purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. `null` for a `billing_cycle` allocation.
           example: null
         billing_cycles:
           type:
@@ -20639,14 +20653,14 @@ components:
           type:
             - integer
             - 'null'
-          description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+          description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
           example: 1000
           minimum: 0
         top_up_max_amount_cents:
           type:
             - integer
             - 'null'
-          description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
+          description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Credit added by credit allocations is not limited.
           example: 100000
           minimum: 0
         scope:
@@ -20660,7 +20674,7 @@ components:
           example: 50000
         ongoing_balance_cents:
           type: integer
-          description: Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It stays 0 until Lago first computes it, as `last_ongoing_balance_sync_at` shows.
+          description: Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It equals `balance_cents` until Lago first computes it, while `last_ongoing_balance_sync_at` is `null`.
           example: 42000
         credits_balance:
           type: string
@@ -20792,14 +20806,14 @@ components:
               type:
                 - integer
                 - 'null'
-              description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+              description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
               example: 1000
               minimum: 0
             top_up_max_amount_cents:
               type:
                 - integer
                 - 'null'
-              description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set.
+              description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set. Credit added by credit allocations is not limited.
               example: 100000
               minimum: 0
             tax_codes:
@@ -20901,14 +20915,14 @@ components:
               type:
                 - integer
                 - 'null'
-              description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+              description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
               example: 1000
               minimum: 0
             top_up_max_amount_cents:
               type:
                 - integer
                 - 'null'
-              description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set.
+              description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set. Credit added by credit allocations is not limited.
               example: 100000
               minimum: 0
             tax_codes:
@@ -21194,7 +21208,7 @@ components:
               type:
                 - boolean
                 - 'null'
-              description: Whether the invoice of the purchase waits for its payment before it is finalized. Defaults to `false`, and has no effect on free credit.
+              description: Whether the invoice of the purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. Defaults to `false`, and has no effect on free credit.
               example: false
               default: false
             metadata:
@@ -21406,7 +21420,7 @@ components:
               type:
                 - boolean
                 - 'null'
-              description: Whether the invoice of each purchase waits for its payment before it is finalized. Refused for a `billing_cycle` allocation.
+              description: Whether the invoice of each purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. Refused for a `billing_cycle` allocation.
               example: false
             billing_cycles:
               type:
