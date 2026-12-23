@@ -2329,7 +2329,7 @@ paths:
       description: |-
         Applies a rate card to a `draft` or `pending` contract, so that the contract bills the product of the rate card at its rates. Other contracts return 422 `contract_locked`.
 
-        The rate card must be in the currency of the contract, the currency of its plan or, without a plan, the currency of its customer. Otherwise the request returns 422 `currency_does_not_match`. A contract prices a product, or a product filter, with one rate card only: a second one returns 422 `product_already_priced` or `product_filter_already_priced`.
+        The rate card must be in the currency of the contract. Otherwise the request returns 422 `currency_does_not_match`. A contract prices a product, or a product filter, with one rate card only: a second one returns 422 `product_already_priced` or `product_filter_already_priced`.
 
         The applied rate card starts on the contract start date and aligns its billing cycles to the contract billing anchor unless `billing_anchor_date` is sent. Without `rate_phases`, it gets one indefinite phase with code `default`. Lago sends `contract_rate_card.created`.
 
@@ -2968,11 +2968,11 @@ paths:
       description: |-
         Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-        - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+        - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
         - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
         - A terminated or canceled contract returns 422 with `contract_locked`.
 
-        The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
+        The external ID, contract code, and customer are fixed. If you send `status` or `currency`, use the current value. When you change the plan, `currency` must be that of the new plan. Lago sends the `contract.updated` webhook after a successful update.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: updateContract
@@ -3010,11 +3010,11 @@ paths:
       description: |-
         Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-        - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+        - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
         - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
         - A terminated or canceled contract returns 422 with `contract_locked`.
 
-        The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
+        The external ID, contract code, and customer are fixed. If you send `status` or `currency`, use the current value. When you change the plan, `currency` must be that of the new plan. Lago sends the `contract.updated` webhook after a successful update.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: patchContract
@@ -13686,7 +13686,7 @@ components:
           type:
             - string
             - 'null'
-          description: Default currency of the customer, as a three-letter ISO 4217 code. When it is `null`, the first subscription, wallet, one-off invoice or fixed amount coupon of the customer sets it.
+          description: Default currency of the customer, as a three-letter ISO 4217 code. When it is `null`, the first subscription, contract, wallet, one-off invoice or fixed amount coupon of the customer sets it.
           example: EUR
         tax_identification_number:
           type:
@@ -13870,6 +13870,7 @@ components:
         - name
         - plan_code
         - sync_from_plan
+        - currency
         - status
         - consolidate_invoice
         - purchase_order_number
@@ -13923,6 +13924,10 @@ components:
           type: boolean
           description: 'Whether the contract follows its plan: it takes the plan''s entitlements, the plan''s taxes when neither the rate card nor the contract has any, and the plan''s currency, and the plan''s code, currency and rate cards cannot change while the contract uses it. `true` for every contract with a plan, `false` for a contract without a plan.'
           example: true
+        currency:
+          type: string
+          description: Currency of the contract, as a three-letter ISO 4217 code. Its rate cards and wallets use this currency, and it is invoiced in it. It is set at creation, and changes only when a draft or pending contract moves to a plan in another currency. A change of the currency of the customer does not affect it.
+          example: USD
         status:
           type: string
           description: |-
@@ -14072,6 +14077,13 @@ components:
             - 'null'
           description: Code of the plan to create the contract from. Lago copies the rate cards of the plan onto the contract, with their units and rate phases. Omitted or `null`, the contract has no plan, and you price it by applying rate cards to it.
           example: startup_plan
+        currency:
+          type:
+            - string
+            - 'null'
+          description: Currency of the contract, as a three-letter ISO 4217 code. With a plan, the contract uses the currency of the plan, and another one returns 422 `currency_does_not_match`. Without a plan, it defaults to the currency of the customer or, when the customer has none, to the default currency of the billing entity of the contract, and an unsupported code returns 422 `value_is_invalid`. It cannot be edited afterwards.
+          example: USD
+          pattern: ^[A-Z]{3}$
         status:
           type:
             - string
@@ -14187,8 +14199,13 @@ components:
               type:
                 - string
                 - 'null'
-              description: Code of the new plan of the contract. A new plan, or `null` to remove it, replaces all the applied rate cards and wallets of the contract with those of the new plan, if any. Only for a draft or pending contract.
+              description: Code of the new plan of the contract. A new plan, or `null` to remove it, replaces all the applied rate cards and wallets of the contract with those of the new plan, if any. The contract takes the currency of the new plan, and keeps its currency when the plan is removed. Only for a draft or pending contract.
               example: startup_plan
+            currency:
+              type: string
+              description: 'Omit this field or send the current currency, which cannot be edited. Another currency or `null` returns 422 with `value_is_invalid` on `currency`. When `plan_code` changes the plan, send the currency of the new plan instead: any other one returns 422 with `currency_does_not_match`.'
+              example: USD
+              pattern: ^[A-Z]{3}$
             billing_anchor_date:
               type:
                 - string
@@ -14456,7 +14473,7 @@ components:
           example: customer_123
         currency:
           type: string
-          description: 'Currency of the amounts, as a three-letter ISO 4217 code: the currency of the plan of the contract or, without a plan, the currency of the customer.'
+          description: Currency of the amounts, as a three-letter ISO 4217 code. Always the currency of the contract.
           example: USD
         amount_cents:
           type: integer
@@ -16939,7 +16956,7 @@ components:
           type:
             - string
             - 'null'
-          description: Default currency of the customer, as a three-letter ISO 4217 code. An unsupported code returns a 422 error. When it is `null`, the first subscription, wallet, one-off invoice or fixed amount coupon of the customer sets it.
+          description: Default currency of the customer, as a three-letter ISO 4217 code. An unsupported code returns a 422 error. When it is `null`, the first subscription, contract, wallet, one-off invoice or fixed amount coupon of the customer sets it. A change does not affect the existing contracts of the customer.
           example: EUR
         timezone:
           type:
