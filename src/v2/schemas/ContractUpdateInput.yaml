@@ -31,9 +31,19 @@ properties:
           - "null"
         description: >-
           Code of the new plan of the contract. A new plan, or `null` to remove it, replaces all the
-          applied rate cards and wallets of the contract with those of the new plan, if any. Only for a
+          applied rate cards and wallets of the contract with those of the new plan, if any. The contract
+          takes the currency of the new plan, and keeps its currency when the plan is removed. Only for a
           draft or pending contract.
         example: startup_plan
+      currency:
+        type: string
+        description: >-
+          Omit this field or send the current currency, which cannot be edited. Another currency or
+          `null` returns 422 with `value_is_invalid` on `currency`. When `plan_code` changes the plan,
+          send the currency of the new plan instead: any other one returns 422 with
+          `currency_does_not_match`.
+        example: USD
+        pattern: ^[A-Z]{3}$
       billing_anchor_date:
         type:
           - string
