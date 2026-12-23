@@ -32,9 +32,18 @@ properties:
         description: >-
           Code of the new plan of the contract. A new plan, or `null` to remove it, replaces all the
           applied rate cards and wallets of the contract with those of the new plan, if any. The contract
-          takes the currency of the new plan, and keeps its currency when the plan is removed. Only for a
-          draft or pending contract.
+          takes the currency of the new plan, and keeps its currency when the plan is removed. When the
+          contract does not follow its plan (`sync_from_plan: false`), its entitlements are replaced too,
+          and so are its taxes unless you send `tax_codes`. A contract without a plan follows the plan it
+          gets. Only for a draft or pending contract.
         example: startup_plan
+      sync_from_plan:
+        type: boolean
+        description: >-
+          Omit this field or send the current value, which cannot be edited. Another value or `null`
+          returns 422 with `value_is_invalid` on `sync_from_plan`. When `plan_code` gives a plan to a
+          contract without one, send `true`. When it removes the plan, send `false`.
+        example: true
       currency:
         type: string
         description: >-
@@ -97,8 +106,9 @@ properties:
           - "null"
         description: >-
           Complete list of tax codes of the contract. It replaces the current taxes, and an empty list
-          removes them, so fees use the taxes of the plan, then of the customer, then of the billing
-          entity. When `null` or omitted, the taxes stay. Lago refreshes the draft invoices that hold
+          removes them, so fees use the taxes of the plan if the contract follows it, then of the
+          customer, then of the billing entity. When `null` or omitted, the taxes stay, unless a contract
+          that does not follow its plan changes plan. Lago refreshes the draft invoices that hold
           fees of the contract. An unknown code returns a 404 error, and a value that is not a list of
           strings returns 422 `value_is_invalid`. Can change on an active contract.
         items:
