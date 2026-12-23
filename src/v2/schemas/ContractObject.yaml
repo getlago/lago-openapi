@@ -69,10 +69,10 @@ properties:
   sync_from_plan:
     type: boolean
     description: >-
-      Whether the contract follows its plan: it takes the plan's entitlements, the plan's taxes when a
-      rate card has none, and the plan's currency, and the plan's code, currency and rate cards cannot
-      change while the contract uses it. `true` for every contract with a plan, `false` for a contract
-      without a plan.
+      Whether the contract follows its plan: it takes the plan's entitlements, the plan's taxes when
+      neither the rate card nor the contract has any, and the plan's currency, and the plan's code,
+      currency and rate cards cannot change while the contract uses it. `true` for every contract with
+      a plan, `false` for a contract without a plan.
     example: true
   status:
     type: string
@@ -203,3 +203,12 @@ properties:
       Request `expands[]=invoice_custom_sections` to include them.
     items:
       $ref: ./InvoiceCustomSectionObject.yaml
+  taxes:
+    type: array
+    description: >-
+      Taxes of the contract itself, the most recently attached first. Lago applies them to fees that get
+      no taxes from their rate card, and to credit purchases that get none from their wallet. Empty when
+      the contract has none: the taxes of the plan, then of the customer, then of the billing entity
+      apply. Request `expands[]=taxes` to include them.
+    items:
+      $ref: ./TaxObject.yaml

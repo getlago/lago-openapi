@@ -96,6 +96,20 @@ properties:
       Purchase order number of the customer, copied to the invoices of the contract. Up to 255
       characters. Spaces around it are removed, and a blank value is stored as `null`.
     example: PO-123
+  tax_codes:
+    type:
+      - array
+      - "null"
+    description: >-
+      Codes of the taxes of the contract. Lago applies them to fees that get no taxes from their rate
+      card, and to credit purchases that get none from their wallet, in place of the taxes of the plan,
+      the customer or the billing entity. Omitted, `null` or empty, the contract has no taxes of its
+      own. An unknown code returns a 404 error, and a value that is not a list of strings returns 422
+      `value_is_invalid`.
+    items:
+      type: string
+      description: Code of an existing tax.
+      example: french_standard_vat
   invoice_custom_section:
     type: object
     description: Invoice custom sections to show on, or leave off, the invoices of the contract.

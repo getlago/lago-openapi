@@ -19,7 +19,7 @@ get:
   description: |-
     Returns the contract with this `external_id`, whatever its status. When several contracts share the `external_id`, including canceled and terminated ones, send `contract_code` to pick one.
 
-    Use `expands[]` to include the applied rate cards, the plan, the customer or the invoice custom sections of the contract.
+    Use `expands[]` to include the applied rate cards, the plan, the customer, the invoice custom sections or the taxes of the contract.
 
     Requires the product catalog to be enabled and `contract` read permission on the API key.
   operationId: findContract
@@ -43,6 +43,7 @@ get:
             - plan
             - customer
             - invoice_custom_sections
+            - taxes
           example: applied_rate_cards
   responses:
     "200":
@@ -71,8 +72,8 @@ put:
   description: |-
     Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-    - For a draft or pending contract, you can change the name, plan, billing dates, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
-    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, and `invoice_custom_section`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+    - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
     - A terminated or canceled contract returns 422 with `contract_locked`.
 
     The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
@@ -113,8 +114,8 @@ patch:
   description: |-
     Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-    - For a draft or pending contract, you can change the name, plan, billing dates, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
-    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, and `invoice_custom_section`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+    - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
     - A terminated or canceled contract returns 422 with `contract_locked`.
 
     The external ID, contract code, and customer are fixed. If you send `status`, use the current value. Lago sends the `contract.updated` webhook after a successful update.
