@@ -1,0 +1,60 @@
+type: object
+description: >-
+  Fees that the wallet can pay: the fees of one product, the fees of some filters of one product, or
+  the fees of some fee types. Send `product_code` or `fee_types`, not both.
+additionalProperties: false
+required:
+  - type
+properties:
+  type:
+    type: string
+    description: Source of the fees. Only `contract`, the fees that Lago bills on the contract, is accepted.
+    example: contract
+    enum:
+      - contract
+  product_code:
+    type:
+      - string
+      - "null"
+    description: >-
+      Code of the product whose fees the wallet can pay. Required without `fee_types`. An unknown code
+      returns a 422 `product_not_found` error.
+    example: api_requests
+  product_filter_codes:
+    type:
+      - array
+      - "null"
+    description: >-
+      Codes of the filters of `product_code` whose fees the wallet can pay, at least one. An unknown
+      code returns a 422 `product_filter_not_found` error. When `null` or omitted, the entry covers
+      the product as `with_product_filters` sets.
+    minItems: 1
+    items:
+      type: string
+      description: Code of a product filter of `product_code`.
+      example: eu
+      minLength: 1
+  with_product_filters:
+    type:
+      - boolean
+      - "null"
+    description: >-
+      Whether the entry also covers the filters of the product. When `null` or omitted, defaults to
+      `false`. Cannot be `true` or `false` with `product_filter_codes`.
+    example: true
+    default: false
+  fee_types:
+    type:
+      - array
+      - "null"
+    description: >-
+      Types of the fees that the wallet can pay, at least one. `fixed` covers the fees of fixed
+      products and `metered` the fees of metered products. Cannot be sent with the product fields.
+    minItems: 1
+    items:
+      type: string
+      description: Type of the fees that the wallet can pay.
+      example: metered
+      enum:
+        - fixed
+        - metered

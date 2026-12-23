@@ -90,13 +90,24 @@ properties:
           type: string
           description: Code of an existing tax.
           example: french_standard_vat
-      applies_to:
-        anyOf:
-          - $ref: ./CatalogWalletAppliesToInput.yaml
-          - type: "null"
+      scope:
+        type:
+          - array
+          - "null"
         description: >-
-          Selectors that limit the fees the wallet can pay. When `null`, omitted or empty, the
-          wallet has no selector.
+          Fees that the wallet can pay. When `null`, omitted or empty, the wallet is not limited to
+          some fees. Two entries for the same target are saved once.
+        items:
+          $ref: ./CatalogWalletScopeInput.yaml
+      credit_allocations:
+        type:
+          - array
+          - "null"
+        description: >-
+          Credit allocations to create with the wallet. When one is invalid, neither the wallet nor any
+          allocation is created. When `null` or omitted, the wallet has none.
+        items:
+          $ref: ./CatalogWalletCreditAllocationInput.yaml
       metadata:
         type:
           - object

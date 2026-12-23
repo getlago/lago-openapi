@@ -12,7 +12,7 @@ required:
   - priority
   - top_up_min_amount_cents
   - top_up_max_amount_cents
-  - applies_to
+  - scope
   - created_at
   - updated_at
   - deleted_at
@@ -82,8 +82,11 @@ properties:
     description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
     example: 100000
     minimum: 0
-  applies_to:
-    $ref: ./CatalogWalletAppliesToObject.yaml
+  scope:
+    type: array
+    description: Fees that the wallet can pay. Empty when the wallet is not limited to some fees.
+    items:
+      $ref: ./CatalogWalletScopeObject.yaml
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
@@ -93,7 +96,7 @@ properties:
     type: string
     description: >-
       UTC timestamp of the last update, with microsecond precision. An update that sends
-      `tax_codes`, `applies_to` or `metadata` also sets it.
+      `tax_codes`, `scope` or `metadata` also sets it.
     example: 2025-03-01T00:00:00.000000Z
     format: date-time
   deleted_at:
@@ -118,3 +121,10 @@ properties:
       Metadata of the wallet template, as key and value pairs. Request `expands[]=metadata` on
       retrieval to include it. `null` when the template has no metadata.
     additionalProperties: true
+  credit_allocations:
+    type: array
+    description: >-
+      Credit allocations of the wallet, newest first. Request `expands[]=credit_allocations` on
+      retrieval to include them.
+    items:
+      $ref: ./PlanWalletCreditAllocationObject.yaml

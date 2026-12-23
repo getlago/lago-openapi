@@ -1,0 +1,81 @@
+parameters:
+  - name: contract_external_id
+    in: path
+    required: true
+    description: ID of the contract in your system.
+    schema:
+      type: string
+      description: ID of the contract in your system.
+      example: contract_123
+  - $ref: ../parameters/contract_code.yaml
+  - name: wallet_code
+    in: path
+    required: true
+    description: Code of the wallet, unique within the contract.
+    schema:
+      type: string
+      description: Code of the wallet, unique within the contract.
+      example: prepaid
+get:
+  tags:
+    - contract_wallet_credit_allocations
+  summary: List all credit allocations
+  description: |-
+    Lists all the credit allocations of a contract wallet, newest first. The list is not paginated, and pagination parameters are rejected.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
+  operationId: findAllContractWalletCreditAllocations
+  responses:
+    "200":
+      description: Contract wallet credit allocations
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractWalletCreditAllocationsCollection.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+post:
+  tags:
+    - contract_wallet_credit_allocations
+  summary: Create a credit allocation
+  description: |-
+    Adds a credit allocation to a contract wallet. On an active contract, the first grant of a `billing_cycle` allocation comes with the next cycle. The contract must be in `draft`, `pending` or `active` status (403 `contract_not_live` otherwise), and the wallet not terminated (403 `wallet_terminated` otherwise).
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
+  operationId: createContractWalletCreditAllocation
+  requestBody:
+    required: true
+    description: Credit allocation creation parameters
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/CatalogWalletCreditAllocationCreateInput.yaml
+  responses:
+    "200":
+      description: Contract wallet credit allocation
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractWalletCreditAllocation.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml

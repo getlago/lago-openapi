@@ -21,7 +21,7 @@ get:
     - contract_wallets
   summary: Retrieve a wallet
   description: |-
-    Retrieves a wallet of a contract, with its balances. Request `expands[]=taxes` to include its taxes and `expands[]=metadata` to include its metadata.
+    Retrieves a wallet of a contract, with its balances. Request `expands[]=taxes` to include its taxes, `expands[]=metadata` its metadata and `expands[]=credit_allocations` its credit allocations.
 
     Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
   operationId: findContractWallet
@@ -39,11 +39,12 @@ get:
           several. Any other name returns a 400 error.
         items:
           type: string
-          description: Name of a relationship to include. `taxes` adds the wallet taxes and `metadata` adds its metadata.
+          description: Name of a relationship to include. `taxes` adds the wallet taxes, `metadata` its metadata and `credit_allocations` its credit allocations.
           example: taxes
           enum:
             - taxes
             - metadata
+            - credit_allocations
   responses:
     "200":
       description: Contract wallet
@@ -69,7 +70,7 @@ put:
     - contract_wallets
   summary: Update a wallet
   description: |-
-    Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
+    Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
 
     Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
   operationId: updateContractWallet
@@ -105,7 +106,7 @@ patch:
     - contract_wallets
   summary: Update a wallet
   description: |-
-    Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
+    Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
 
     Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
   operationId: patchContractWallet

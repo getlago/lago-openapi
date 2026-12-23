@@ -23,7 +23,7 @@ get:
   description: |-
     Lists the transactions of a contract wallet, newest first. Pass `after` or `before` to move between pages. Offset parameters `page` and `per_page` are rejected. Filters combine, and an unknown filter value returns a 422 error.
 
-    Requires the product catalog and catalog wallets to be enabled for the organization, and `wallet_transaction` read permission on the API key.
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
   operationId: findAllContractWalletTransactions
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -94,9 +94,11 @@ get:
           example:
             wallet_transactions:
               - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                external_id: null
                 lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
                 wallet_code: prepaid
                 lago_invoice_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                purchase_order_number: null
                 lago_credit_allocation_id: null
                 credit_allocation_code: null
                 direction: outbound
@@ -105,8 +107,11 @@ get:
                 allocation_type: null
                 currency: USD
                 purchase_amount_cents: null
+                invoice_requires_successful_payment: null
                 credit_amount_cents: 5000
+                credit_amount: "50.00"
                 remaining_credit_amount_cents: null
+                remaining_credit_amount: null
                 priority: null
                 settled_at: 2025-03-31T00:00:00.000000Z
                 failed_at: null
@@ -115,6 +120,46 @@ get:
             meta:
               next_cursor: null
               prev_cursor: null
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+post:
+  tags:
+    - contract_wallet_transactions
+  summary: Create a top-up
+  description: |-
+    Adds credit to a contract wallet. With a `purchase_amount_cents` above 0, Lago invoices the purchase, and the transaction stays `pending` until it is settled. Otherwise the credit is free and available at once.
+
+    `external_id` makes the request safe to retry: the same request returns the first transaction, and another request with the same `external_id` returns a 422 `value_already_exists` error.
+
+    The contract must be active and not past its end, or the request returns a 403 `contract_not_active` error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
+  operationId: createContractWalletTransaction
+  requestBody:
+    required: true
+    description: Contract wallet top-up parameters
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/ContractWalletTransactionCreateInput.yaml
+  responses:
+    "200":
+      description: Contract wallet transaction
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractWalletTransaction.yaml
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":

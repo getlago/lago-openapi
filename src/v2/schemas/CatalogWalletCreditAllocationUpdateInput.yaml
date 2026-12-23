@@ -1,0 +1,65 @@
+type: object
+description: Request body to update a credit allocation. Fields left out keep their value.
+required:
+  - credit_allocation
+properties:
+  credit_allocation:
+    type: object
+    description: >-
+      Settings of the credit allocation to change. `trigger`, `product_code` and `product_filter_code`
+      cannot change: a value other than the current one returns a 422 `value_cannot_be_changed` error.
+    properties:
+      code:
+        type: string
+        description: >-
+          Code of the credit allocation. On a plan wallet, it cannot change while the plan has a contract that is not canceled (422 `plan_locked`). On a contract wallet, a value other than the current one returns a 422 `value_cannot_be_changed` error.
+        example: monthly_grant
+        pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+        maxLength: 255
+      credit_amount:
+        type: string
+        description: >-
+          Credit to add each time, in units of the wallet currency, sent as a decimal string. It must be above 0 and have no more decimals than the currency.
+        example: "100.00"
+        pattern: ^[0-9]+(\.[0-9]+)?$
+        maxLength: 64
+      threshold_credits:
+        type:
+          - string
+          - "null"
+        description: >-
+          Ongoing balance at which Lago adds the credit, in units of the wallet currency, sent as a decimal string of 0 or more. Refused for a `billing_cycle` allocation.
+        example: "20.00"
+        pattern: ^[0-9]+(\.[0-9]+)?$
+        maxLength: 64
+      purchase_amount_cents:
+        type:
+          - integer
+          - "null"
+        description: >-
+          Price of the credit added each time, in cents of the wallet currency. When 0, the credit is free. Refused for a `billing_cycle` allocation.
+        example: 10000
+        minimum: 0
+      invoice_requires_successful_payment:
+        type:
+          - boolean
+          - "null"
+        description: >-
+          Whether the invoice of each purchase waits for its payment before it is finalized. Refused for a `billing_cycle` allocation.
+        example: false
+      billing_cycles:
+        type:
+          - integer
+          - "null"
+        description: >-
+          Number of billing cycles that grant the credit. When `null`, there is no limit. Refused for an `ongoing_balance` allocation.
+        example: 12
+        minimum: 1
+      priority:
+        type: integer
+        description: >-
+          Spending priority of the credit within the wallet, from 1 (highest) to 50 (lowest).
+        example: 50
+        minimum: 1
+        maximum: 50
+    minProperties: 1

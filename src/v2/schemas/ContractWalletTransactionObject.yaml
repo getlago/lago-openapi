@@ -2,9 +2,11 @@ type: object
 description: Transaction of a contract wallet, which adds credit to the wallet or takes credit out of it.
 required:
   - lago_id
+  - external_id
   - lago_wallet_id
   - wallet_code
   - lago_invoice_id
+  - purchase_order_number
   - lago_credit_allocation_id
   - credit_allocation_code
   - direction
@@ -13,8 +15,11 @@ required:
   - allocation_type
   - currency
   - purchase_amount_cents
+  - invoice_requires_successful_payment
   - credit_amount_cents
+  - credit_amount
   - remaining_credit_amount_cents
+  - remaining_credit_amount
   - priority
   - settled_at
   - failed_at
@@ -26,6 +31,14 @@ properties:
     description: Unique Lago ID of the wallet transaction.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
+  external_id:
+    type:
+      - string
+      - "null"
+    description: >-
+      ID that you gave to the top-up or to the void, unique within the wallet. `null` for the
+      transactions that Lago creates.
+    example: top_up_2025_03
   lago_wallet_id:
     type: string
     description: Lago ID of the contract wallet that the transaction belongs to.
@@ -41,9 +54,15 @@ properties:
       - "null"
     description: >-
       Lago ID of the related invoice: the invoice of a credit purchase, or the invoice that the
-      credit paid. `null` when no invoice is involved.
+      credit paid. `null` when no invoice is involved, or while the invoice is not visible yet.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
+  purchase_order_number:
+    type:
+      - string
+      - "null"
+    description: Purchase order number of the contract, or `null` when it has none.
+    example: PO-12345
   lago_credit_allocation_id:
     type:
       - string
@@ -117,10 +136,25 @@ properties:
       Amount paid for the credit of an inbound transaction, in cents. 0 or `null` for free credit,
       and `null` for an outbound transaction.
     example: 50000
+  invoice_requires_successful_payment:
+    type:
+      - boolean
+      - "null"
+    description: >-
+      Whether the invoice of the credit purchase waits for its payment before it is finalized. `null`
+      for a transaction without a purchase.
+    example: false
   credit_amount_cents:
     type: integer
     description: Credit that the transaction adds or takes out, in cents. Always above 0.
     example: 50000
+  credit_amount:
+    type: string
+    description: >-
+      `credit_amount_cents` in currency units, sent as a decimal string with the decimals of the
+      currency.
+    example: "500.00"
+    pattern: ^[0-9]+(\.[0-9]+)?$
   remaining_credit_amount_cents:
     type:
       - integer
@@ -129,6 +163,15 @@ properties:
       Credit of an inbound transaction not spent yet, in cents. Settlement sets it to
       `credit_amount_cents`, and spending lowers it. `null` for an outbound transaction.
     example: 45000
+  remaining_credit_amount:
+    type:
+      - string
+      - "null"
+    description: >-
+      `remaining_credit_amount_cents` in currency units, sent as a decimal string with the decimals of
+      the currency. `null` for an outbound transaction.
+    example: "450.00"
+    pattern: ^[0-9]+(\.[0-9]+)?$
   priority:
     type:
       - integer
@@ -163,3 +206,11 @@ properties:
     description: UTC timestamp of the last update, with microsecond precision.
     example: 2025-03-01T00:00:00.000000Z
     format: date-time
+  metadata:
+    type:
+      - object
+      - "null"
+    description: >-
+      Metadata of the transaction, as key and value pairs. Request `expands[]=metadata` on retrieval to
+      include it. `null` when the transaction has no metadata.
+    additionalProperties: true

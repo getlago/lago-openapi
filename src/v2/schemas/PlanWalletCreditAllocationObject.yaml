@@ -1,0 +1,138 @@
+type: object
+description: Credit allocation template of a plan wallet. Contract wallets copied from the wallet get their own copy.
+required:
+  - lago_id
+  - lago_wallet_id
+  - wallet_code
+  - currency
+  - plan_code
+  - code
+  - trigger
+  - product_code
+  - product_filter_code
+  - credit_amount
+  - threshold_credits
+  - purchase_amount_cents
+  - invoice_requires_successful_payment
+  - billing_cycles
+  - priority
+  - created_at
+  - updated_at
+  - deleted_at
+properties:
+  lago_id:
+    type: string
+    description: >-
+      Unique Lago ID of the credit allocation.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    format: uuid
+  lago_wallet_id:
+    type: string
+    description: >-
+      Lago ID of the wallet that holds the credit allocation.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    format: uuid
+  wallet_code:
+    type: string
+    description: >-
+      Code of the wallet that holds the credit allocation.
+    example: prepaid
+  currency:
+    type: string
+    description: >-
+      Currency of the wallet, as a three-letter ISO 4217 code.
+    example: USD
+  plan_code:
+    type: string
+    description: >-
+      Code of the catalog plan that holds the wallet template.
+    example: standard
+  code:
+    type: string
+    description: >-
+      Code of the credit allocation, unique within the wallet.
+    example: monthly_grant
+  trigger:
+    type: string
+    description: >-
+      When Lago adds the credit. `billing_cycle` grants it at each billing cycle of the product or product filter, and `ongoing_balance` adds it when the ongoing balance falls to `threshold_credits`.
+    example: billing_cycle
+    enum:
+      - billing_cycle
+      - ongoing_balance
+  product_code:
+    type:
+      - string
+      - "null"
+    description: >-
+      Code of the product whose billing cycles grant the credit, or `null` for an `ongoing_balance` allocation.
+    example: api_requests
+  product_filter_code:
+    type:
+      - string
+      - "null"
+    description: >-
+      Code of the product filter whose billing cycles grant the credit, or `null` when there is none.
+    example: null
+  credit_amount:
+    type: string
+    description: >-
+      Credit added each time, in currency units, sent as a decimal string with the decimals of the currency.
+    example: "100.00"
+    pattern: ^[0-9]+(\.[0-9]+)?$
+  threshold_credits:
+    type:
+      - string
+      - "null"
+    description: >-
+      Ongoing balance at which Lago adds the credit, in currency units, sent as a decimal string. `null` for a `billing_cycle` allocation.
+    example: null
+    pattern: ^[0-9]+(\.[0-9]+)?$
+  purchase_amount_cents:
+    type:
+      - integer
+      - "null"
+    description: >-
+      Price of the credit added each time, in cents of the wallet currency. When 0, the credit is free. `null` for a `billing_cycle` allocation, whose credit is free.
+    example: null
+  invoice_requires_successful_payment:
+    type:
+      - boolean
+      - "null"
+    description: >-
+      Whether the invoice of each purchase waits for its payment before it is finalized. `null` for a `billing_cycle` allocation.
+    example: null
+  billing_cycles:
+    type:
+      - integer
+      - "null"
+    description: >-
+      Number of billing cycles that grant the credit, or `null` for no limit.
+    example: 12
+  priority:
+    type: integer
+    description: >-
+      Spending priority of the credit within the wallet, from 1 (highest) to 50 (lowest).
+    example: 50
+    minimum: 1
+    maximum: 50
+  created_at:
+    type: string
+    description: >-
+      UTC creation timestamp, with microsecond precision.
+    example: 2025-03-01T00:00:00.000000Z
+    format: date-time
+  updated_at:
+    type: string
+    description: >-
+      UTC timestamp of the last update, with microsecond precision.
+    example: 2025-03-01T00:00:00.000000Z
+    format: date-time
+  deleted_at:
+    type:
+      - string
+      - "null"
+    description: >-
+      UTC deletion timestamp, with microsecond precision. `null` until the credit allocation is deleted.
+    example: null
+    format: date-time
