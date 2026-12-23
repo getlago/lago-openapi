@@ -21251,7 +21251,7 @@ components:
             code: unauthorized
             details: []
     Forbidden:
-      description: Feature unavailable or insufficient API permissions
+      description: Feature unavailable, insufficient API permissions or organization not active
       headers:
         X-Lago-Endpoint-Status:
           $ref: '#/components/headers/EndpointStatus'
@@ -21259,9 +21259,24 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-          example:
-            code: feature_unavailable
-            details: []
+          examples:
+            feature_unavailable:
+              summary: Feature unavailable
+              value:
+                code: feature_unavailable
+                details: []
+            organization_inactive:
+              summary: Organization waiting for a payment method
+              description: The organization is waiting for a payment method. Add one to start using the API.
+              value:
+                code: organization_inactive
+                details: []
+            organization_deactivated:
+              summary: Organization deactivated
+              description: Lago deactivated the organization and refuses every API request until it is reactivated. Events sent in the meantime are not stored. Contact support@getlago.com.
+              value:
+                code: organization_deactivated
+                details: []
     UnprocessableEntity:
       description: Invalid fields or filters
       headers:

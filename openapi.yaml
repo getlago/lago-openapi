@@ -13356,6 +13356,7 @@ components:
           example: Forbidden
         code:
           type: string
+          description: 'Code for the reason the request was refused. `organization_inactive` means that the organization is waiting for a payment method. `organization_deactivated` means that Lago deactivated the organization: every request is refused until it is reactivated.'
           example: feature_unavailable
     BillingEntityCreateInput:
       type: object
@@ -29619,6 +29620,27 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiErrorForbidden'
+          examples:
+            feature_unavailable:
+              summary: Feature unavailable
+              value:
+                status: 403
+                error: Forbidden
+                code: feature_unavailable
+            organization_inactive:
+              summary: Organization waiting for a payment method
+              description: The organization is waiting for a payment method. Add one to start using the API.
+              value:
+                status: 403
+                error: Forbidden
+                code: organization_inactive
+            organization_deactivated:
+              summary: Organization deactivated
+              description: Lago deactivated the organization and refuses every API request until it is reactivated. Events sent in the meantime are not stored. Contact support@getlago.com.
+              value:
+                status: 403
+                error: Forbidden
+                code: organization_deactivated
     BadRequest:
       description: Bad Request error
       content:
