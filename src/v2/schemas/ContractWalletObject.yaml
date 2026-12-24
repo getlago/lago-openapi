@@ -124,9 +124,9 @@ properties:
   ongoing_balance_cents:
     type: integer
     description: >-
-      Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It
-      equals `balance_cents` until Lago first computes it, while `last_ongoing_balance_sync_at` is
-      `null`.
+      Balance after deducting unbilled usage, in cents of the wallet currency.
+      Until the first sync, this equals `balance_cents`. After that, it reflects the balance at
+      `last_ongoing_balance_sync_at` and can lag the settled balance.
     example: 42000
   credits_balance:
     type: string
@@ -162,14 +162,14 @@ properties:
     format: date-time
   created_at:
     type: string
-    description: UTC creation timestamp, with microsecond precision.
+    description: UTC creation timestamp, with microsecond precision in REST responses and `contract_wallet.updated`.
     example: 2025-03-01T00:00:00.000000Z
     format: date-time
   updated_at:
     type: string
     description: >-
-      UTC timestamp of the last update, with microsecond precision. An update that sends
-      `tax_codes`, `scope` or `metadata` also sets it.
+      UTC timestamp of the last update, with microsecond precision in REST responses and
+      `contract_wallet.updated`. An update that sends `tax_codes`, `scope` or `metadata` also sets it.
     example: 2025-03-01T00:00:00.000000Z
     format: date-time
   deleted_at:
@@ -198,6 +198,6 @@ properties:
     type: array
     description: >-
       Credit allocations of the wallet, newest first. Request `expands[]=credit_allocations` on
-      retrieval to include them.
+      retrieval to include them. Contract wallet webhooks omit credit allocations.
     items:
       $ref: ./ContractWalletCreditAllocationObject.yaml
