@@ -10395,9 +10395,11 @@ paths:
         - contract_alerts
       summary: Create a contract alert
       description: |-
-        Creates a usage alert on the contract. The alert watches the usage of every metered product on the contract, of one product or of one product filter, and sends `alert.triggered` when the usage crosses one of its thresholds. Lago evaluates the usage of the active contract with this `external_id` only. A new alert is evaluated soon after its creation, so a usage already above a threshold triggers it without waiting for a new event.
+        Creates a usage alert on the contract. The alert watches the usage of every metered product on the contract, of one product or of one product filter, and sends `alert.triggered` when the usage crosses one of its thresholds. Lago evaluates the alert only while a contract with this `external_id` is active. `window` sets the period of usage that the alert measures: the current billing period of each rate card by default, or the lifetime of the contract. A new alert is evaluated soon after its creation, so a usage already above a threshold triggers it without waiting for a new event.
 
-        The contract must be `draft`, `pending` or `active` (403 `contract_not_live`), and a rate card of the contract must price the product and the product filter of the scope (404 `resource_not_found`). A contract has one alert per type and scope: a second one returns 422 `alert_already_exists`. Validation errors name the field of the request, such as `scope[0].product_filter_codes` or `thresholds[1].value`.
+        The contract must be `draft`, `pending` or `active` (403 `contract_not_live`), and a rate card of the contract must price the product and the product filter of the scope (404 `resource_not_found`). A contract has one alert per type, scope and window: a second one returns 422 `alert_already_exists`, but the same scope can have one alert for each window. Validation errors name the field of the request, such as `scope[0].product_filter_codes` or `thresholds[1].value`.
+
+        A `usage_units` alert cannot use the `lifetime` window when the billable metric of the product is a custom aggregation or a non-recurring unique count. The request returns 422 `value_is_invalid` on `window.type`, with `contract_interval` as the only value in `meta.allowed_values`. `usage_amount` alerts accept these products.
 
         Requires a premium license, the product catalog to be enabled, and `alert` write permission on the API key.
       operationId: createContractAlert
@@ -10408,27 +10410,48 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ContractAlertCreateInput'
-            example:
-              alert:
-                alert_type: usage_units
-                code: opus_tokens
-                name: Opus tokens
-                scope:
-                  - type: contract
-                    product_code: llm_tokens
-                    product_filter_codes:
-                      - opus
-                thresholds:
-                  - code: warn
-                    value: '1000000'
-                  - code: high
-                    value: '2000000'
-                    notify_on:
-                      - triggered
-                      - resolved
-                  - code: every_500k
-                    value: '500000'
-                    recurring: true
+            examples:
+              contract_interval:
+                summary: Alert on the current billing period
+                value:
+                  alert:
+                    alert_type: usage_units
+                    code: opus_tokens
+                    name: Opus tokens
+                    scope:
+                      - type: contract
+                        product_code: llm_tokens
+                        product_filter_codes:
+                          - opus
+                    thresholds:
+                      - code: warn
+                        value: '1000000'
+                      - code: high
+                        value: '2000000'
+                        notify_on:
+                          - triggered
+                          - resolved
+                      - code: every_500k
+                        value: '500000'
+                        recurring: true
+              lifetime:
+                summary: Alert on the lifetime of the contract
+                value:
+                  alert:
+                    alert_type: usage_amount
+                    code: lifetime_spend
+                    name: Lifetime spend
+                    scope: []
+                    window:
+                      type: lifetime
+                    thresholds:
+                      - code: warn
+                        value: '5000000'
+                      - code: high
+                        value: '10000000'
+                        notify_on:
+                          - triggered
+                          - resolved
       responses:
         '200':
           description: Contract alert created
@@ -10499,7 +10522,7 @@ paths:
         - contract_alerts
       summary: Update a contract alert
       description: |-
-        Updates the usage alert. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same. Only `name` and `thresholds` can change: sending `code`, `alert_type` or `scope` returns 422 `value_cannot_be_changed`.
+        Updates the usage alert. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same. Only `name` and `thresholds` can change: sending `code`, `alert_type`, `scope` or `window` returns 422 `value_cannot_be_changed`.
 
         `thresholds` replaces all the thresholds of the alert. A threshold sent without `notify_on` keeps the `notify_on` of the previous threshold with the same code. Lago sends `alert.resolved` when the change removes a crossed threshold that has `resolved` in its `notify_on`, or moves it above the current usage.
 
@@ -10545,7 +10568,7 @@ paths:
         - contract_alerts
       summary: Update a contract alert
       description: |-
-        Updates the usage alert. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same. Only `name` and `thresholds` can change: sending `code`, `alert_type` or `scope` returns 422 `value_cannot_be_changed`.
+        Updates the usage alert. Send only the fields to change: omitted fields keep their value. PUT and PATCH behave the same. Only `name` and `thresholds` can change: sending `code`, `alert_type`, `scope` or `window` returns 422 `value_cannot_be_changed`.
 
         `thresholds` replaces all the thresholds of the alert. A threshold sent without `notify_on` keeps the `notify_on` of the previous threshold with the same code. Lago sends `alert.resolved` when the change removes a crossed threshold that has `resolved` in its `notify_on`, or moves it above the current usage.
 
@@ -21794,6 +21817,25 @@ components:
             - product_filter_codes
         - required:
             - with_product_filters
+    ContractAlertWindowTypeEnum:
+      type: string
+      description: |-
+        Period of usage that the alert measures.
+
+        - `contract_interval`: usage of the current billing period of each rate card.
+        - `lifetime`: usage since the start of the contract, never reset between billing periods. It includes the usage of earlier contracts with the same `external_id`. Usage on a voided invoice no longer counts, which can send `alert.resolved` with the reason `recovered`.
+      enum:
+        - contract_interval
+        - lifetime
+      example: contract_interval
+    ContractAlertWindowObject:
+      type: object
+      description: Period of usage that the alert measures, either the current billing period or the lifetime of the contract.
+      required:
+        - type
+      properties:
+        type:
+          $ref: '#/components/schemas/ContractAlertWindowTypeEnum'
     ContractAlertThresholdObject:
       type: object
       description: Threshold of a contract alert, a usage value that triggers the alert when crossed.
@@ -21840,6 +21882,7 @@ components:
         - name
         - alert_type
         - scope
+        - window
         - direction
         - thresholds
         - previous_value
@@ -21875,6 +21918,8 @@ components:
           maxItems: 1
           items:
             $ref: '#/components/schemas/ContractAlertScopeObject'
+        window:
+          $ref: '#/components/schemas/ContractAlertWindowObject'
         direction:
           type: string
           description: Direction in which usage crosses the thresholds. Contract alerts are always `increasing`.
@@ -22038,6 +22083,15 @@ components:
         not:
           required:
             - with_product_filters
+    ContractAlertWindowInput:
+      type: object
+      description: Period of usage that the alert measures.
+      additionalProperties: false
+      required:
+        - type
+      properties:
+        type:
+          $ref: '#/components/schemas/ContractAlertWindowTypeEnum'
     ContractAlertCreateInput:
       type: object
       description: Settings for creating a contract alert.
@@ -22062,10 +22116,15 @@ components:
                   example: opus_tokens
                 scope:
                   type: array
-                  description: Part of the contract that the alert watches. Send an empty list to watch the usage of every metered product of the contract, which only `usage_amount` alerts support. Send one entry to watch one product or one product filter, which `usage_units` alerts require (422 `product_required_for_units` otherwise). A contract has one alert per type and scope (422 `alert_already_exists`). It cannot change after creation.
+                  description: Part of the contract that the alert watches. Send an empty list to watch the usage of every metered product of the contract, which only `usage_amount` alerts support. Send one entry to watch one product or one product filter, which `usage_units` alerts require (422 `product_required_for_units` otherwise). A contract has one alert per type, scope and window (422 `alert_already_exists`). It cannot change after creation.
                   maxItems: 1
                   items:
                     $ref: '#/components/schemas/ContractAlertScopeInput'
+                window:
+                  anyOf:
+                    - $ref: '#/components/schemas/ContractAlertWindowInput'
+                    - type: 'null'
+                  description: Period of usage that the alert measures. Omitted or `null`, the alert uses the `contract_interval` type. An unknown or missing `type` returns 422 `value_is_invalid` on `window.type`, with the accepted types in `meta.allowed_values`. It cannot change after creation.
     ContractAlert:
       type: object
       description: A usage alert of a contract.
@@ -22082,7 +22141,7 @@ components:
       properties:
         alert:
           type: object
-          description: Fields to change. Omitted fields keep their value. Sending `code`, `alert_type` or `scope` returns 422 `value_cannot_be_changed`. An empty object returns a 400 error.
+          description: Fields to change. Omitted fields keep their value. Sending `code`, `alert_type`, `scope` or `window` returns 422 `value_cannot_be_changed`. An empty object returns a 400 error.
           minProperties: 1
           properties:
             name:
@@ -22383,6 +22442,7 @@ components:
         - current_value
         - previous_value
         - scope
+        - window
         - recovered_thresholds
         - in_alarm_thresholds
         - fully_resolved
@@ -22446,6 +22506,8 @@ components:
           maxItems: 1
           items:
             $ref: '#/components/schemas/ContractAlertScopeObject'
+        window:
+          $ref: '#/components/schemas/ContractAlertWindowObject'
         recovered_thresholds:
           type: array
           description: Threshold lines no longer crossed. Only thresholds with `resolved` in their `notify_on` are listed.
@@ -22505,6 +22567,7 @@ components:
         - current_value
         - previous_value
         - scope
+        - window
         - crossed_thresholds
         - triggered_at
       properties:
@@ -22565,6 +22628,8 @@ components:
           maxItems: 1
           items:
             $ref: '#/components/schemas/ContractAlertScopeObject'
+        window:
+          $ref: '#/components/schemas/ContractAlertWindowObject'
         crossed_thresholds:
           type: array
           description: Threshold lines crossed since the previous evaluation, one line for each step of the recurring threshold.
