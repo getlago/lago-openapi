@@ -9046,6 +9046,10 @@ paths:
                     external_id: null
                     lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
                     wallet_code: prepaid
+                    lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    external_contract_id: contract_123
+                    contract_code: initial
+                    external_customer_id: customer_123
                     lago_invoice_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
                     purchase_order_number: null
                     lago_credit_allocation_id: null
@@ -11341,6 +11345,768 @@ webhooks:
       responses:
         '200':
           description: Return a 200 status to indicate that the data was received successfully
+  plan_wallet_created:
+    post:
+      operationId: planWalletCreated
+      summary: A wallet template has been added to a plan
+      description: A new wallet template on a plan
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the wallet template
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - plan_wallet
+              properties:
+                webhook_type:
+                  type: string
+                  description: |-
+                    Lago sends this event for each wallet template added to a plan.
+                    When a contract copies the template, Lago sends `contract_wallet.created` for the new wallet.
+                    The wallet template includes `taxes` and `metadata`. It omits `credit_allocations`. Timestamps use whole seconds.
+                    Sent only to organizations with the product catalog and catalog wallets enabled.
+                  enum:
+                    - plan_wallet.created
+                  example: plan_wallet.created
+                object_type:
+                  type: string
+                  description: Name of the payload field containing the wallet template.
+                  enum:
+                    - plan_wallet
+                  example: plan_wallet
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Lago ID of the organization that the event belongs to.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_wallet:
+                  $ref: '#/components/schemas/PlanWalletObject'
+                  required:
+                    - taxes
+                    - metadata
+                  not:
+                    required:
+                      - credit_allocations
+                    properties:
+                      credit_allocations: {}
+            example:
+              webhook_type: plan_wallet.created
+              object_type: plan_wallet
+              organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+              plan_wallet:
+                lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a91
+                plan_code: standard
+                code: prepaid
+                name: Prepaid credits
+                invoice_display_name: null
+                currency: USD
+                tax_application: tax_on_purchase
+                priority: 50
+                scope:
+                  - type: contract
+                    fee_types:
+                      - metered
+                top_up_min_amount_cents: 1000
+                top_up_max_amount_cents: 100000
+                created_at: '2025-03-01T09:00:00Z'
+                updated_at: '2025-03-01T09:00:00Z'
+                deleted_at: null
+                taxes:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a94
+                    name: VAT
+                    code: standard_vat
+                    rate: 20
+                    description: null
+                    created_at: '2025-03-01T07:00:00Z'
+                    updated_at: '2025-03-01T07:00:00Z'
+                    deleted_at: null
+                metadata: null
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  plan_wallet_updated:
+    post:
+      operationId: planWalletUpdated
+      summary: A wallet template has been updated on a plan
+      description: A change to the settings of a wallet template
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the wallet template
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - plan_wallet
+              properties:
+                webhook_type:
+                  type: string
+                  description: |-
+                    Lago sends this event when the template settings change, including when a tax applied to the template is deleted.
+                    Changing only credit allocations does not trigger this event.
+                    The wallet template includes `taxes` and `metadata`. It omits `credit_allocations`. Timestamps use whole seconds.
+                    Sent only to organizations with the product catalog and catalog wallets enabled.
+                  enum:
+                    - plan_wallet.updated
+                  example: plan_wallet.updated
+                object_type:
+                  type: string
+                  description: Name of the payload field containing the wallet template.
+                  enum:
+                    - plan_wallet
+                  example: plan_wallet
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Lago ID of the organization that the event belongs to.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_wallet:
+                  $ref: '#/components/schemas/PlanWalletObject'
+                  required:
+                    - taxes
+                    - metadata
+                  not:
+                    required:
+                      - credit_allocations
+                    properties:
+                      credit_allocations: {}
+            example:
+              webhook_type: plan_wallet.updated
+              object_type: plan_wallet
+              organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+              plan_wallet:
+                lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a91
+                plan_code: standard
+                code: prepaid
+                name: Prepaid credits
+                invoice_display_name: null
+                currency: USD
+                tax_application: tax_on_purchase
+                priority: 50
+                scope:
+                  - type: contract
+                    fee_types:
+                      - metered
+                top_up_min_amount_cents: 1000
+                top_up_max_amount_cents: 100000
+                created_at: '2025-03-01T09:00:00Z'
+                updated_at: '2025-03-03T09:00:00Z'
+                deleted_at: null
+                taxes: []
+                metadata: null
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  plan_wallet_deleted:
+    post:
+      operationId: planWalletDeleted
+      summary: A wallet template has been removed from a plan
+      description: Removal of a wallet template from a plan
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the deleted wallet template
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - plan_wallet
+              properties:
+                webhook_type:
+                  type: string
+                  description: |-
+                    Lago sends this event when a wallet template is removed from a plan. The template includes its `deleted_at` timestamp.
+                    Existing contract wallets keep their settings. Deleting the entire plan sends only `plan.deleted`.
+                    The wallet template includes `taxes` and `metadata`. It omits `credit_allocations`. Timestamps use whole seconds.
+                    Sent only to organizations with the product catalog and catalog wallets enabled.
+                  enum:
+                    - plan_wallet.deleted
+                  example: plan_wallet.deleted
+                object_type:
+                  type: string
+                  description: Name of the payload field containing the wallet template.
+                  enum:
+                    - plan_wallet
+                  example: plan_wallet
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Lago ID of the organization that the event belongs to.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                plan_wallet:
+                  $ref: '#/components/schemas/PlanWalletObject'
+                  required:
+                    - taxes
+                    - metadata
+                  not:
+                    required:
+                      - credit_allocations
+                    properties:
+                      credit_allocations: {}
+                  properties:
+                    deleted_at:
+                      type: string
+                      format: date-time
+                      example: '2025-03-04T09:00:00Z'
+            example:
+              webhook_type: plan_wallet.deleted
+              object_type: plan_wallet
+              organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+              plan_wallet:
+                lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a91
+                plan_code: standard
+                code: prepaid
+                name: Prepaid credits
+                invoice_display_name: null
+                currency: USD
+                tax_application: tax_on_purchase
+                priority: 50
+                scope:
+                  - type: contract
+                    fee_types:
+                      - metered
+                top_up_min_amount_cents: 1000
+                top_up_max_amount_cents: 100000
+                created_at: '2025-03-01T09:00:00Z'
+                updated_at: '2025-03-04T09:00:00Z'
+                deleted_at: '2025-03-04T09:00:00Z'
+                taxes: []
+                metadata: null
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_wallet_created:
+    post:
+      operationId: contractWalletCreated
+      summary: A contract wallet has been created
+      description: A new wallet on a contract
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the contract wallet
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_wallet
+              properties:
+                webhook_type:
+                  type: string
+                  description: |-
+                    Lago sends this event for each wallet created directly on a contract or copied from a plan.
+                    A contract that copies two wallet templates generates two events.
+                    The contract wallet includes `taxes` and `metadata`. It omits `credit_allocations`. Timestamps use whole seconds.
+                    Sent only to organizations with the product catalog and catalog wallets enabled.
+                  enum:
+                    - contract_wallet.created
+                  example: contract_wallet.created
+                object_type:
+                  type: string
+                  description: Name of the payload field containing the contract wallet.
+                  enum:
+                    - contract_wallet
+                  example: contract_wallet
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Lago ID of the organization that the event belongs to.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_wallet:
+                  $ref: '#/components/schemas/ContractWalletObject'
+                  required:
+                    - taxes
+                    - metadata
+                  not:
+                    required:
+                      - credit_allocations
+                    properties:
+                      credit_allocations: {}
+                  properties:
+                    balance_cents:
+                      const: 0
+                      example: 0
+                    ongoing_balance_cents:
+                      const: 0
+                      example: 0
+                    credits_balance:
+                      pattern: ^0(\.0+)?$
+                      example: '0.00'
+                    credits_ongoing_balance:
+                      pattern: ^0(\.0+)?$
+                      example: '0.00'
+                    last_ongoing_balance_sync_at:
+                      type: 'null'
+                      example: null
+            example:
+              webhook_type: contract_wallet.created
+              object_type: contract_wallet
+              organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+              contract_wallet:
+                lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
+                lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
+                external_contract_id: contract_123
+                contract_code: initial
+                external_customer_id: customer_123
+                code: prepaid
+                name: Prepaid credits
+                invoice_display_name: null
+                currency: USD
+                tax_application: tax_on_purchase
+                priority: 50
+                scope:
+                  - type: contract
+                    fee_types:
+                      - metered
+                top_up_min_amount_cents: 1000
+                top_up_max_amount_cents: 100000
+                balance_cents: 0
+                ongoing_balance_cents: 0
+                credits_balance: '0.00'
+                credits_ongoing_balance: '0.00'
+                last_ongoing_balance_sync_at: null
+                terminated_at: null
+                created_at: '2025-03-02T09:00:00Z'
+                updated_at: '2025-03-02T09:00:00Z'
+                deleted_at: null
+                taxes:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a94
+                    name: VAT
+                    code: standard_vat
+                    rate: 20
+                    description: null
+                    created_at: '2025-03-01T07:00:00Z'
+                    updated_at: '2025-03-01T07:00:00Z'
+                    deleted_at: null
+                metadata: null
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_wallet_updated:
+    post:
+      operationId: contractWalletUpdated
+      summary: A contract wallet has been updated
+      description: A change to a contract wallet's settings or settled balance
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the contract wallet
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_wallet
+              properties:
+                webhook_type:
+                  type: string
+                  description: |-
+                    Lago sends this event each time the settled balance or wallet settings change, including when an applied tax is deleted.
+                    After the first sync, `ongoing_balance_cents` and `credits_ongoing_balance` reflect the balance at `last_ongoing_balance_sync_at`. They can lag the settled balance.
+                    Lago sends no update for ongoing balance refreshes, changes to credit allocations alone, wallet deletion or wallet termination.
+                    Timestamps include microseconds. If events arrive out of order, compare `updated_at` to distinguish changes within the same second.
+                    The contract wallet includes `taxes` and `metadata`. It omits `credit_allocations`.
+                    Sent only to organizations with the product catalog and catalog wallets enabled.
+                  enum:
+                    - contract_wallet.updated
+                  example: contract_wallet.updated
+                object_type:
+                  type: string
+                  description: Name of the payload field containing the contract wallet.
+                  enum:
+                    - contract_wallet
+                  example: contract_wallet
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Lago ID of the organization that the event belongs to.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_wallet:
+                  $ref: '#/components/schemas/ContractWalletObject'
+                  required:
+                    - taxes
+                    - metadata
+                  not:
+                    required:
+                      - credit_allocations
+                    properties:
+                      credit_allocations: {}
+            example:
+              webhook_type: contract_wallet.updated
+              object_type: contract_wallet
+              organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+              contract_wallet:
+                lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
+                lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
+                external_contract_id: contract_123
+                contract_code: initial
+                external_customer_id: customer_123
+                code: prepaid
+                name: Prepaid credits
+                invoice_display_name: null
+                currency: USD
+                tax_application: tax_on_purchase
+                priority: 50
+                scope:
+                  - type: contract
+                    fee_types:
+                      - metered
+                top_up_min_amount_cents: 1000
+                top_up_max_amount_cents: 100000
+                balance_cents: 10000
+                ongoing_balance_cents: 0
+                credits_balance: '100.00'
+                credits_ongoing_balance: '0.00'
+                last_ongoing_balance_sync_at: '2025-03-02T09:30:00.345678Z'
+                terminated_at: null
+                created_at: '2025-03-02T09:00:00.123456Z'
+                updated_at: '2025-03-02T10:01:00.456789Z'
+                deleted_at: null
+                taxes:
+                  - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a94
+                    name: VAT
+                    code: standard_vat
+                    rate: 20
+                    description: null
+                    created_at: '2025-03-01T07:00:00.123456Z'
+                    updated_at: '2025-03-01T07:00:00.123456Z'
+                    deleted_at: null
+                metadata: null
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_wallet_transaction_created:
+    post:
+      operationId: contractWalletTransactionCreated
+      summary: A contract wallet transaction has been created
+      description: A new transaction on a contract wallet
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the contract wallet transaction
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_wallet_transaction
+              properties:
+                webhook_type:
+                  type: string
+                  description: |-
+                    Lago sends this event for each manual or automatic top-up, billing cycle grant, invoice payment from the wallet or void.
+                    Paid top-ups start as `pending`. Free top-ups, grants and debits are already `settled`.
+                    An `invoice_application` includes `lago_invoice_id` even before the invoice is finalized.
+                    Lago sends one event for the debit, even when it spends credit from several transactions.
+                    To see which credits funded the debit, list wallet consumptions with the debit's `lago_id` as `wallet_transaction_id`.
+                    The transaction includes `metadata`. Timestamps use whole seconds.
+                    Sent only to organizations with the product catalog and catalog wallets enabled.
+                  enum:
+                    - contract_wallet_transaction.created
+                  example: contract_wallet_transaction.created
+                object_type:
+                  type: string
+                  description: Name of the payload field containing the contract wallet transaction.
+                  enum:
+                    - contract_wallet_transaction
+                  example: contract_wallet_transaction
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Lago ID of the organization that the event belongs to.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_wallet_transaction:
+                  $ref: '#/components/schemas/ContractWalletTransactionObject'
+                  required:
+                    - metadata
+            example:
+              webhook_type: contract_wallet_transaction.created
+              object_type: contract_wallet_transaction
+              organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+              contract_wallet_transaction:
+                lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a95
+                external_id: top_up_2025_03
+                lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
+                wallet_code: prepaid
+                lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
+                external_contract_id: contract_123
+                contract_code: initial
+                external_customer_id: customer_123
+                lago_invoice_id: null
+                purchase_order_number: null
+                lago_credit_allocation_id: null
+                credit_allocation_code: null
+                direction: inbound
+                status: pending
+                reason: top_up
+                allocation_type: null
+                currency: USD
+                purchase_amount_cents: 10000
+                invoice_requires_successful_payment: true
+                credit_amount_cents: 10000
+                credit_amount: '100.00'
+                remaining_credit_amount_cents: 0
+                remaining_credit_amount: '0.00'
+                priority: 50
+                settled_at: null
+                failed_at: null
+                created_at: '2025-03-02T10:00:00Z'
+                updated_at: '2025-03-02T10:00:00Z'
+                metadata:
+                  order_reference: order_123
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_wallet_transaction_updated:
+    post:
+      operationId: contractWalletTransactionUpdated
+      summary: A contract wallet transaction has changed status
+      description: A change to the status of a contract wallet transaction
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the contract wallet transaction
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_wallet_transaction
+              properties:
+                webhook_type:
+                  type: string
+                  description: |-
+                    Lago sends this event when a transaction settles or fails, or when retrying a tax calculation returns it to `pending`.
+                    A late payment can move a `failed` transaction to `settled`.
+                    `remaining_credit_amount_cents`, `remaining_credit_amount` and `lago_invoice_id` reflect the transaction at the time of the event.
+                    Lago sends no update for a change to the remaining credit or invoice visibility alone.
+                    The transaction includes `metadata`. Timestamps use whole seconds.
+                    Sent only to organizations with the product catalog and catalog wallets enabled.
+                  enum:
+                    - contract_wallet_transaction.updated
+                  example: contract_wallet_transaction.updated
+                object_type:
+                  type: string
+                  description: Name of the payload field containing the contract wallet transaction.
+                  enum:
+                    - contract_wallet_transaction
+                  example: contract_wallet_transaction
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Lago ID of the organization that the event belongs to.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_wallet_transaction:
+                  $ref: '#/components/schemas/ContractWalletTransactionObject'
+                  required:
+                    - metadata
+            example:
+              webhook_type: contract_wallet_transaction.updated
+              object_type: contract_wallet_transaction
+              organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+              contract_wallet_transaction:
+                lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a95
+                external_id: top_up_2025_03
+                lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
+                wallet_code: prepaid
+                lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
+                external_contract_id: contract_123
+                contract_code: initial
+                external_customer_id: customer_123
+                lago_invoice_id: 1a901a90-1a90-1a90-1a90-1a901a901a96
+                purchase_order_number: null
+                lago_credit_allocation_id: null
+                credit_allocation_code: null
+                direction: inbound
+                status: settled
+                reason: top_up
+                allocation_type: null
+                currency: USD
+                purchase_amount_cents: 10000
+                invoice_requires_successful_payment: true
+                credit_amount_cents: 10000
+                credit_amount: '100.00'
+                remaining_credit_amount_cents: 10000
+                remaining_credit_amount: '100.00'
+                priority: 50
+                settled_at: '2025-03-02T10:01:00Z'
+                failed_at: null
+                created_at: '2025-03-02T10:00:00Z'
+                updated_at: '2025-03-02T10:01:00Z'
+                metadata:
+                  order_reference: order_123
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
+  contract_wallet_transaction_payment_failure:
+    post:
+      operationId: contractWalletTransactionPaymentFailure
+      summary: A payment provider has declined a contract wallet top-up
+      description: A declined payment for a contract wallet top-up
+      parameters:
+        - $ref: '#/components/parameters/webhook_signature'
+        - $ref: '#/components/parameters/webhook_signature_algorithm'
+        - $ref: '#/components/parameters/webhook_unique_key'
+        - $ref: '#/components/parameters/standard_webhooks_id'
+        - $ref: '#/components/parameters/standard_webhooks_timestamp'
+        - $ref: '#/components/parameters/standard_webhooks_signature'
+      requestBody:
+        description: Details of the failed contract wallet transaction
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - webhook_type
+                - object_type
+                - organization_id
+                - contract_wallet_transaction
+              properties:
+                webhook_type:
+                  type: string
+                  description: |-
+                    Lago sends this event once when it records a payment provider's refusal and the top-up moves from `pending` to `failed`. This also applies to payment requests.
+                    Cancellations, expired payment links and tax errors do not trigger this event.
+                    Lago also sends `contract_wallet_transaction.updated` for the status change.
+                    The payload contains the failed transaction without provider error details. `lago_invoice_id` is `null` while the purchase invoice is hidden.
+                    The transaction includes `metadata`. Timestamps use whole seconds.
+                    Sent only to organizations with the product catalog and catalog wallets enabled.
+                  enum:
+                    - contract_wallet_transaction.payment_failure
+                  example: contract_wallet_transaction.payment_failure
+                object_type:
+                  type: string
+                  description: Name of the payload field containing the contract wallet transaction.
+                  enum:
+                    - contract_wallet_transaction
+                  example: contract_wallet_transaction
+                organization_id:
+                  type: string
+                  format: uuid
+                  description: Lago ID of the organization that the event belongs to.
+                  example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                contract_wallet_transaction:
+                  $ref: '#/components/schemas/ContractWalletTransactionObject'
+                  required:
+                    - metadata
+                  properties:
+                    status:
+                      const: failed
+                      example: failed
+                    settled_at:
+                      type: 'null'
+                      example: null
+                    failed_at:
+                      type: string
+                      format: date-time
+                      example: '2025-03-02T10:00:05Z'
+            example:
+              webhook_type: contract_wallet_transaction.payment_failure
+              object_type: contract_wallet_transaction
+              organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+              contract_wallet_transaction:
+                lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a95
+                external_id: top_up_2025_03
+                lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
+                wallet_code: prepaid
+                lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
+                external_contract_id: contract_123
+                contract_code: initial
+                external_customer_id: customer_123
+                lago_invoice_id: null
+                purchase_order_number: null
+                lago_credit_allocation_id: null
+                credit_allocation_code: null
+                direction: inbound
+                status: failed
+                reason: top_up
+                allocation_type: null
+                currency: USD
+                purchase_amount_cents: 10000
+                invoice_requires_successful_payment: true
+                credit_amount_cents: 10000
+                credit_amount: '100.00'
+                remaining_credit_amount_cents: 0
+                remaining_credit_amount: '0.00'
+                priority: 50
+                settled_at: null
+                failed_at: '2025-03-02T10:00:05Z'
+                created_at: '2025-03-02T10:00:00Z'
+                updated_at: '2025-03-02T10:00:05Z'
+                metadata:
+                  order_reference: order_123
+      responses:
+        '200':
+          description: Return a 200 status to indicate that the data was received successfully
   plan_entitlement_created:
     post:
       operationId: planEntitlementCreated
@@ -11788,7 +12554,7 @@ components:
   schemas:
     TaxObject:
       type: object
-      description: Tax rate that billing entities, customers, plans and rate cards apply to the fees they bill.
+      description: Tax rate that billing entities, customers, plans and rate cards apply to the fees they bill. Tax timestamps include microseconds in REST responses and `contract_wallet.updated`. Other webhooks use whole seconds.
       required:
         - lago_id
         - name
@@ -11825,19 +12591,19 @@ components:
         created_at:
           type: string
           format: date-time
-          description: UTC creation timestamp, with microsecond precision.
+          description: UTC creation timestamp.
           example: '2022-04-29T08:59:51.123456Z'
         updated_at:
           type: string
           format: date-time
-          description: UTC timestamp of the last update, with microsecond precision.
+          description: UTC timestamp of the last update.
           example: '2022-04-29T09:30:00.123456Z'
         deleted_at:
           type:
             - string
             - 'null'
           format: date-time
-          description: UTC deletion timestamp, with microsecond precision. `null` until the tax is deleted.
+          description: UTC deletion timestamp. `null` until the tax is deleted.
           example: null
       example:
         lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
@@ -19301,6 +20067,14 @@ components:
         - subscription.termination_alert
         - subscription.trial_ended
         - subscription.usage_threshold_reached
+        - plan_wallet.created
+        - plan_wallet.updated
+        - plan_wallet.deleted
+        - contract_wallet.created
+        - contract_wallet.updated
+        - contract_wallet_transaction.created
+        - contract_wallet_transaction.updated
+        - contract_wallet_transaction.payment_failure
         - wallet.created
         - wallet.depleted_ongoing_balance
         - wallet.terminated
@@ -20044,19 +20818,19 @@ components:
             $ref: '#/components/schemas/CatalogWalletScopeObject'
         created_at:
           type: string
-          description: UTC creation timestamp, with microsecond precision.
+          description: UTC creation timestamp, with microsecond precision in REST responses.
           example: '2025-03-01T00:00:00.000000Z'
           format: date-time
         updated_at:
           type: string
-          description: UTC timestamp of the last update, with microsecond precision. An update that sends `tax_codes`, `scope` or `metadata` also sets it.
+          description: UTC timestamp of the last update, with microsecond precision in REST responses. An update that sends `tax_codes`, `scope` or `metadata` also sets it.
           example: '2025-03-01T00:00:00.000000Z'
           format: date-time
         deleted_at:
           type:
             - string
             - 'null'
-          description: UTC deletion timestamp, with microsecond precision. `null` until the template is deleted.
+          description: UTC deletion timestamp, with microsecond precision in REST responses. `null` until the template is deleted.
           example: null
           format: date-time
         taxes:
@@ -20072,7 +20846,7 @@ components:
           additionalProperties: true
         credit_allocations:
           type: array
-          description: Credit allocations of the wallet, newest first. Request `expands[]=credit_allocations` on retrieval to include them.
+          description: Credit allocations of the wallet, newest first. Request `expands[]=credit_allocations` on retrieval to include them. Plan wallet webhooks omit credit allocations.
           items:
             $ref: '#/components/schemas/PlanWalletCreditAllocationObject'
     PlanWalletsPaginated:
@@ -20691,7 +21465,7 @@ components:
           example: 50000
         ongoing_balance_cents:
           type: integer
-          description: Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It equals `balance_cents` until Lago first computes it, while `last_ongoing_balance_sync_at` is `null`.
+          description: Balance after deducting unbilled usage, in cents of the wallet currency. Until the first sync, this equals `balance_cents`. After that, it reflects the balance at `last_ongoing_balance_sync_at` and can lag the settled balance.
           example: 42000
         credits_balance:
           type: string
@@ -20719,12 +21493,12 @@ components:
           format: date-time
         created_at:
           type: string
-          description: UTC creation timestamp, with microsecond precision.
+          description: UTC creation timestamp, with microsecond precision in REST responses and `contract_wallet.updated`.
           example: '2025-03-01T00:00:00.000000Z'
           format: date-time
         updated_at:
           type: string
-          description: UTC timestamp of the last update, with microsecond precision. An update that sends `tax_codes`, `scope` or `metadata` also sets it.
+          description: UTC timestamp of the last update, with microsecond precision in REST responses and `contract_wallet.updated`. An update that sends `tax_codes`, `scope` or `metadata` also sets it.
           example: '2025-03-01T00:00:00.000000Z'
           format: date-time
         deleted_at:
@@ -20747,7 +21521,7 @@ components:
           additionalProperties: true
         credit_allocations:
           type: array
-          description: Credit allocations of the wallet, newest first. Request `expands[]=credit_allocations` on retrieval to include them.
+          description: Credit allocations of the wallet, newest first. Request `expands[]=credit_allocations` on retrieval to include them. Contract wallet webhooks omit credit allocations.
           items:
             $ref: '#/components/schemas/ContractWalletCreditAllocationObject'
     ContractWalletsPaginated:
@@ -20984,6 +21758,10 @@ components:
         - external_id
         - lago_wallet_id
         - wallet_code
+        - lago_contract_id
+        - external_contract_id
+        - contract_code
+        - external_customer_id
         - lago_invoice_id
         - purchase_order_number
         - lago_credit_allocation_id
@@ -21025,11 +21803,30 @@ components:
           type: string
           description: Code of the contract wallet that the transaction belongs to.
           example: prepaid
+        lago_contract_id:
+          type: string
+          description: Lago ID of the contract that holds the wallet.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        external_contract_id:
+          type: string
+          description: ID of the contract in your system, used in the paths of the contract endpoints.
+          example: contract_123
+        contract_code:
+          type:
+            - string
+            - 'null'
+          description: Code of the contract, which tells apart contracts that share an external ID. `null` for a contract without a code.
+          example: initial
+        external_customer_id:
+          type: string
+          description: ID in your system of the customer who holds the contract.
+          example: customer_123
         lago_invoice_id:
           type:
             - string
             - 'null'
-          description: 'Lago ID of the related invoice: the invoice of a credit purchase, or the invoice that the credit paid. `null` when no invoice is involved, or while the invoice is not visible yet.'
+          description: For an `invoice_application`, the Lago ID of the invoice paid with the wallet, even before finalization. For a credit purchase, the Lago ID of the purchase invoice once it is visible. `null` when the purchase invoice is hidden or the transaction has no invoice.
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
           format: uuid
         purchase_order_number:
@@ -21146,12 +21943,12 @@ components:
           format: date-time
         created_at:
           type: string
-          description: UTC creation timestamp, with microsecond precision.
+          description: UTC creation timestamp, with microsecond precision in REST responses.
           example: '2025-03-01T00:00:00.000000Z'
           format: date-time
         updated_at:
           type: string
-          description: UTC timestamp of the last update, with microsecond precision.
+          description: UTC timestamp of the last update, with microsecond precision in REST responses.
           example: '2025-03-01T00:00:00.000000Z'
           format: date-time
         metadata:

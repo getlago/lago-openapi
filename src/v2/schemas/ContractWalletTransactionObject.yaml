@@ -5,6 +5,10 @@ required:
   - external_id
   - lago_wallet_id
   - wallet_code
+  - lago_contract_id
+  - external_contract_id
+  - contract_code
+  - external_customer_id
   - lago_invoice_id
   - purchase_order_number
   - lago_credit_allocation_id
@@ -48,13 +52,35 @@ properties:
     type: string
     description: Code of the contract wallet that the transaction belongs to.
     example: prepaid
+  lago_contract_id:
+    type: string
+    description: Lago ID of the contract that holds the wallet.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+    format: uuid
+  external_contract_id:
+    type: string
+    description: ID of the contract in your system, used in the paths of the contract endpoints.
+    example: contract_123
+  contract_code:
+    type:
+      - string
+      - "null"
+    description: >-
+      Code of the contract, which tells apart contracts that share an external ID. `null` for a
+      contract without a code.
+    example: initial
+  external_customer_id:
+    type: string
+    description: ID in your system of the customer who holds the contract.
+    example: customer_123
   lago_invoice_id:
     type:
       - string
       - "null"
     description: >-
-      Lago ID of the related invoice: the invoice of a credit purchase, or the invoice that the
-      credit paid. `null` when no invoice is involved, or while the invoice is not visible yet.
+      For an `invoice_application`, the Lago ID of the invoice paid with the wallet, even before
+      finalization. For a credit purchase, the Lago ID of the purchase invoice once it is visible.
+      `null` when the purchase invoice is hidden or the transaction has no invoice.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   purchase_order_number:
@@ -198,12 +224,12 @@ properties:
     format: date-time
   created_at:
     type: string
-    description: UTC creation timestamp, with microsecond precision.
+    description: UTC creation timestamp, with microsecond precision in REST responses.
     example: 2025-03-01T00:00:00.000000Z
     format: date-time
   updated_at:
     type: string
-    description: UTC timestamp of the last update, with microsecond precision.
+    description: UTC timestamp of the last update, with microsecond precision in REST responses.
     example: 2025-03-01T00:00:00.000000Z
     format: date-time
   metadata:

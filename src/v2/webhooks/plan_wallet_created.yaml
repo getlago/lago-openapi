@@ -1,0 +1,90 @@
+post:
+  operationId: planWalletCreated
+  summary: A wallet template has been added to a plan
+  description: A new wallet template on a plan
+  parameters:
+    - $ref: "../parameters/webhook_signature.yaml"
+    - $ref: "../parameters/webhook_signature_algorithm.yaml"
+    - $ref: "../parameters/webhook_unique_key.yaml"
+    - $ref: "../parameters/standard_webhooks_id.yaml"
+    - $ref: "../parameters/standard_webhooks_timestamp.yaml"
+    - $ref: "../parameters/standard_webhooks_signature.yaml"
+  requestBody:
+    description: Details of the wallet template
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - webhook_type
+            - object_type
+            - organization_id
+            - plan_wallet
+          properties:
+            webhook_type:
+              type: string
+              description: |-
+                Lago sends this event for each wallet template added to a plan.
+                When a contract copies the template, Lago sends `contract_wallet.created` for the new wallet.
+                The wallet template includes `taxes` and `metadata`. It omits `credit_allocations`. Timestamps use whole seconds.
+                Sent only to organizations with the product catalog and catalog wallets enabled.
+              enum:
+                - plan_wallet.created
+              example: plan_wallet.created
+            object_type:
+              type: string
+              description: Name of the payload field containing the wallet template.
+              enum:
+                - plan_wallet
+              example: plan_wallet
+            organization_id:
+              type: string
+              format: "uuid"
+              description: Lago ID of the organization that the event belongs to.
+              example: "1a901a90-1a90-1a90-1a90-1a901a901a90"
+            plan_wallet:
+              $ref: "../schemas/PlanWalletObject.yaml"
+              required:
+                - taxes
+                - metadata
+              not:
+                required:
+                  - credit_allocations
+                properties:
+                  credit_allocations: {}
+        example:
+          webhook_type: plan_wallet.created
+          object_type: plan_wallet
+          organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          plan_wallet:
+            lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a91
+            plan_code: standard
+            code: prepaid
+            name: Prepaid credits
+            invoice_display_name: null
+            currency: USD
+            tax_application: tax_on_purchase
+            priority: 50
+            scope:
+              - type: contract
+                fee_types:
+                  - metered
+            top_up_min_amount_cents: 1000
+            top_up_max_amount_cents: 100000
+            created_at: "2025-03-01T09:00:00Z"
+            updated_at: "2025-03-01T09:00:00Z"
+            deleted_at: null
+            taxes:
+              - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a94
+                name: VAT
+                code: standard_vat
+                rate: 20
+                description: null
+                created_at: "2025-03-01T07:00:00Z"
+                updated_at: "2025-03-01T07:00:00Z"
+                deleted_at: null
+            metadata: null
+  responses:
+    "200":
+      description: Return a 200 status to indicate that the data was received successfully

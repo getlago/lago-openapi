@@ -1,0 +1,115 @@
+post:
+  operationId: contractWalletCreated
+  summary: A contract wallet has been created
+  description: A new wallet on a contract
+  parameters:
+    - $ref: "../parameters/webhook_signature.yaml"
+    - $ref: "../parameters/webhook_signature_algorithm.yaml"
+    - $ref: "../parameters/webhook_unique_key.yaml"
+    - $ref: "../parameters/standard_webhooks_id.yaml"
+    - $ref: "../parameters/standard_webhooks_timestamp.yaml"
+    - $ref: "../parameters/standard_webhooks_signature.yaml"
+  requestBody:
+    description: Details of the contract wallet
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - webhook_type
+            - object_type
+            - organization_id
+            - contract_wallet
+          properties:
+            webhook_type:
+              type: string
+              description: |-
+                Lago sends this event for each wallet created directly on a contract or copied from a plan.
+                A contract that copies two wallet templates generates two events.
+                The contract wallet includes `taxes` and `metadata`. It omits `credit_allocations`. Timestamps use whole seconds.
+                Sent only to organizations with the product catalog and catalog wallets enabled.
+              enum:
+                - contract_wallet.created
+              example: contract_wallet.created
+            object_type:
+              type: string
+              description: Name of the payload field containing the contract wallet.
+              enum:
+                - contract_wallet
+              example: contract_wallet
+            organization_id:
+              type: string
+              format: "uuid"
+              description: Lago ID of the organization that the event belongs to.
+              example: "1a901a90-1a90-1a90-1a90-1a901a901a90"
+            contract_wallet:
+              $ref: "../schemas/ContractWalletObject.yaml"
+              required:
+                - taxes
+                - metadata
+              not:
+                required:
+                  - credit_allocations
+                properties:
+                  credit_allocations: {}
+              properties:
+                balance_cents:
+                  const: 0
+                  example: 0
+                ongoing_balance_cents:
+                  const: 0
+                  example: 0
+                credits_balance:
+                  pattern: ^0(\.0+)?$
+                  example: "0.00"
+                credits_ongoing_balance:
+                  pattern: ^0(\.0+)?$
+                  example: "0.00"
+                last_ongoing_balance_sync_at:
+                  type: "null"
+                  example: null
+        example:
+          webhook_type: contract_wallet.created
+          object_type: contract_wallet
+          organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          contract_wallet:
+            lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
+            lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
+            external_contract_id: contract_123
+            contract_code: initial
+            external_customer_id: customer_123
+            code: prepaid
+            name: Prepaid credits
+            invoice_display_name: null
+            currency: USD
+            tax_application: tax_on_purchase
+            priority: 50
+            scope:
+              - type: contract
+                fee_types:
+                  - metered
+            top_up_min_amount_cents: 1000
+            top_up_max_amount_cents: 100000
+            balance_cents: 0
+            ongoing_balance_cents: 0
+            credits_balance: "0.00"
+            credits_ongoing_balance: "0.00"
+            last_ongoing_balance_sync_at: null
+            terminated_at: null
+            created_at: "2025-03-02T09:00:00Z"
+            updated_at: "2025-03-02T09:00:00Z"
+            deleted_at: null
+            taxes:
+              - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a94
+                name: VAT
+                code: standard_vat
+                rate: 20
+                description: null
+                created_at: "2025-03-01T07:00:00Z"
+                updated_at: "2025-03-01T07:00:00Z"
+                deleted_at: null
+            metadata: null
+  responses:
+    "200":
+      description: Return a 200 status to indicate that the data was received successfully
