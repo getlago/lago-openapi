@@ -8476,7 +8476,7 @@ paths:
         - plan_wallets
       summary: Create a wallet
       description: |-
-        Adds a wallet template to a catalog plan. Each contract created on the plan, or moved to it, gets its own wallet copied from the template, with its taxes, scope, metadata, credit allocations and alerts. The wallet currency must be the plan currency.
+        Adds a wallet template to a catalog plan. Each contract created on the plan, or moved to it, gets its own wallet copied from the template, with its taxes, scope, metadata, credit allocations and alerts. The wallet currency must be the plan currency. Lago sends the `plan_wallet.created` webhook.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
       operationId: createPlanWallet
@@ -8573,7 +8573,7 @@ paths:
         - plan_wallets
       summary: Update a wallet
       description: |-
-        Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
+        Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled. Lago sends the `plan_wallet.updated` webhook when a setting changes.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
       operationId: updatePlanWallet
@@ -8609,7 +8609,7 @@ paths:
         - plan_wallets
       summary: Update a wallet
       description: |-
-        Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
+        Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled. Lago sends the `plan_wallet.updated` webhook when a setting changes.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
       operationId: patchPlanWallet
@@ -8645,7 +8645,7 @@ paths:
         - plan_wallets
       summary: Delete a wallet
       description: |-
-        Deletes a wallet template of a catalog plan, with its alerts and credit allocations. Wallets already copied to contracts stay. Returns the deleted template with its `deleted_at`.
+        Deletes a wallet template of a catalog plan, with its alerts and credit allocations. Wallets already copied to contracts stay. Returns the deleted template with its `deleted_at`. Lago sends the `plan_wallet.deleted` webhook.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
       operationId: destroyPlanWallet
@@ -8751,7 +8751,7 @@ paths:
         - contract_wallets
       summary: Create a wallet
       description: |-
-        Adds a wallet to a contract. The wallet currency must be the contract currency. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error. Lago already copies the wallet templates of the contract plan when the contract is created, so use this endpoint for additional wallets.
+        Adds a wallet to a contract. The wallet currency must be the contract currency. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error. Lago already copies the wallet templates of the contract plan when the contract is created, so use this endpoint for additional wallets. Lago sends the `contract_wallet.created` webhook.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
       operationId: createContractWallet
@@ -8851,7 +8851,7 @@ paths:
         - contract_wallets
       summary: Update a wallet
       description: |-
-        Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
+        Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error. Lago sends the `contract_wallet.updated` webhook when a setting changes.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
       operationId: updateContractWallet
@@ -8887,7 +8887,7 @@ paths:
         - contract_wallets
       summary: Update a wallet
       description: |-
-        Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
+        Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error. Lago sends the `contract_wallet.updated` webhook when a setting changes.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
       operationId: patchContractWallet
@@ -9088,7 +9088,7 @@ paths:
         - contract_wallet_transactions
       summary: Create a top-up
       description: |-
-        Adds credit to a contract wallet. With a `purchase_amount_cents` above 0, Lago invoices the purchase, and the transaction stays `pending` until the invoice is paid. Otherwise the credit is free and available at once.
+        Adds credit to a contract wallet. With a `purchase_amount_cents` above 0, Lago invoices the purchase, and the transaction stays `pending` until the invoice is paid. Otherwise the credit is free and available at once. Lago sends the `contract_wallet_transaction.created` webhook. It also sends `contract_wallet.updated` when the credit reaches the balance: at once for free credit, or after payment for a purchase.
 
         `external_id` makes the request safe to retry: the same request returns the first transaction, and another request with the same `external_id` returns a 422 `value_already_exists` error.
 
@@ -9227,7 +9227,7 @@ paths:
         - contract_wallet_transactions
       summary: Void a contract wallet transaction
       description: |-
-        Removes the credit that an inbound transaction has left, or the part of it set by `credit_amount`. Returns the new outbound transaction with the reason `void`.
+        Removes the credit that an inbound transaction has left, or the part of it set by `credit_amount`. Returns the new outbound transaction with the reason `void`. Lago sends the `contract_wallet_transaction.created` webhook for the new outbound transaction, and `contract_wallet.updated` for the new balance.
 
         `external_id` makes the request safe to retry: the same request returns the first void, and another request with the same `external_id` returns a 422 `value_already_exists` error.
 
