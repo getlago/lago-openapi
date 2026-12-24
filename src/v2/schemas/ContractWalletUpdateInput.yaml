@@ -54,7 +54,10 @@ properties:
         type:
           - integer
           - "null"
-        description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+        description: >-
+          Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no
+          minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets
+          `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
         example: 1000
         minimum: 0
       top_up_max_amount_cents:
@@ -62,8 +65,9 @@ properties:
           - integer
           - "null"
         description: >-
-          Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
-          Must be at least `top_up_min_amount_cents` when both are set.
+          Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no
+          maximum. Must be at least `top_up_min_amount_cents` when both are set. Credit added by credit
+          allocations is not limited.
         example: 100000
         minimum: 0
       tax_codes:
@@ -79,13 +83,15 @@ properties:
           type: string
           description: Code of an existing tax.
           example: french_standard_vat
-      applies_to:
-        anyOf:
-          - $ref: ./CatalogWalletAppliesToInput.yaml
-          - type: "null"
+      scope:
+        type:
+          - array
+          - "null"
         description: >-
-          Complete set of selectors. It replaces the current selectors, and an empty object or empty
-          `include` list removes them all. When `null` or omitted, the selectors stay.
+          Complete list of the fees that the wallet can pay. It replaces the current scope, and an empty
+          list removes it. When `null` or omitted, the scope stays.
+        items:
+          $ref: ./CatalogWalletScopeInput.yaml
       metadata:
         type:
           - object

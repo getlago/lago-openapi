@@ -64,7 +64,10 @@ properties:
         type:
           - integer
           - "null"
-        description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+        description: >-
+          Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no
+          minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets
+          `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
         example: 1000
         minimum: 0
       top_up_max_amount_cents:
@@ -72,8 +75,9 @@ properties:
           - integer
           - "null"
         description: >-
-          Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
-          Must be at least `top_up_min_amount_cents` when both are set.
+          Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no
+          maximum. Must be at least `top_up_min_amount_cents` when both are set. Credit added by credit
+          allocations is not limited.
         example: 100000
         minimum: 0
       tax_codes:
@@ -88,13 +92,24 @@ properties:
           type: string
           description: Code of an existing tax.
           example: french_standard_vat
-      applies_to:
-        anyOf:
-          - $ref: ./CatalogWalletAppliesToInput.yaml
-          - type: "null"
+      scope:
+        type:
+          - array
+          - "null"
         description: >-
-          Selectors that limit the fees the wallet can pay. When `null`, omitted or empty, the
-          wallet has no selector.
+          Fees that the wallet can pay. When `null`, omitted or empty, the wallet is not limited to
+          some fees. Two entries for the same target are saved once.
+        items:
+          $ref: ./CatalogWalletScopeInput.yaml
+      credit_allocations:
+        type:
+          - array
+          - "null"
+        description: >-
+          Credit allocations to create with the wallet. When one is invalid, neither the wallet nor any
+          allocation is created. When `null` or omitted, the wallet has none.
+        items:
+          $ref: ./CatalogWalletCreditAllocationInput.yaml
       metadata:
         type:
           - object

@@ -89,6 +89,12 @@ tags:
     description: Prepaid credit balances and spending rules for a contract
   - name: contract_wallet_transactions
     description: Credits added to or spent from a contract wallet
+  - name: contract_wallet_consumptions
+    description: Links between the credit spent from a contract wallet and the credit that funded it
+  - name: plan_wallet_credit_allocations
+    description: Credit allocation templates for wallets created from a plan
+  - name: contract_wallet_credit_allocations
+    description: Rules that add credit to a contract wallet each billing cycle or on a low balance
   - name: plan_wallet_alerts
     description: Balance alert templates for wallets created from a plan
   - name: contract_wallet_alerts
@@ -2033,7 +2039,7 @@ paths:
       description: |-
         Removes a rate card from a catalog plan, with its phases and their rate overrides. The rate card itself stays in the catalog. Lago sends a `plan_rate_card.deleted` webhook and returns the removed card with its `deleted_at`.
 
-        Returns a 422 `plan_locked` error while the plan has a contract that is not canceled.
+        Returns a 422 `plan_locked` error while the plan has a contract that is not canceled. Returns a 422 `attached_to_credit_allocations` error while a `billing_cycle` credit allocation of the plan's wallets uses the product or product filter of the rate card: delete the allocation first.
 
         Requires the product catalog to be enabled and `plan_rate_card` write permission on the API key.
       operationId: destroyPlanAppliedRateCard
@@ -2501,7 +2507,7 @@ paths:
         - contract_applied_rate_cards
       summary: Delete applied rate card
       description: |-
-        Removes the rate card from a `draft` or `pending` contract, with its rate phases and their rate overrides. The response returns the removed applied rate card, with `deleted_at` set. Other contracts return 422 `contract_locked`. Lago sends `contract_rate_card.deleted`.
+        Removes the rate card from a `draft` or `pending` contract, with its rate phases and their rate overrides. The response returns the removed applied rate card, with `deleted_at` set. Other contracts return 422 `contract_locked`. A rate card whose product or product filter is used by a `billing_cycle` credit allocation of the contract's wallets returns 422 `attached_to_credit_allocations`: delete the allocation first. Lago sends `contract_rate_card.deleted`.
 
         Requires the product catalog to be enabled and `contract_rate_card` write permission on the API key.
       operationId: destroyContractAppliedRateCard
@@ -4383,7 +4389,7 @@ paths:
       description: |-
         Records a payment received outside Lago, such as a bank transfer, on an invoice. Lago adds the amount to the invoice's paid amount. Once payments and credit notes cover the invoice total, the invoice `payment_status` becomes `succeeded` and Lago sends the `invoice.payment_status_updated` webhook. When the organization issues payment receipts, Lago creates one in the background.
 
-        The invoice must be `finalized` or `open`, and the organization needs a premium license: otherwise the request returns a 403 error. An `advance_fees` invoice skips these two checks, unless it was regenerated from a voided invoice. The amount cannot exceed the amount still due on the invoice, and an invoice of type `credit` must be paid in full in one payment.
+        The invoice must be `finalized` or `open`, and the organization needs a premium license: otherwise the request returns a 403 error. An `advance_fees` invoice skips these two checks, unless it was regenerated from a voided invoice. The amount cannot exceed the amount still due on the invoice, and an invoice of type `credit` must be paid in full in one payment. A `credit_purchase` invoice accepts a payment only once it is `finalized`: before that, the request returns a 404 error.
 
         Requires the product catalog to be enabled and `payment` write permission on the API key.
       operationId: createPayment
@@ -8443,10 +8449,10 @@ paths:
                     currency: USD
                     tax_application: tax_on_consumption
                     priority: 50
-                    applies_to:
-                      include:
-                        - type: fee_type
-                          code: metered
+                    scope:
+                      - type: contract
+                        fee_types:
+                          - metered
                     top_up_min_amount_cents: 1000
                     top_up_max_amount_cents: 100000
                     created_at: '2025-03-01T00:00:00.000000Z'
@@ -8470,7 +8476,7 @@ paths:
         - plan_wallets
       summary: Create a wallet
       description: |-
-        Adds a wallet template to a catalog plan. Each contract created on the plan, or moved to it, gets its own wallet copied from the template, with its taxes, selectors, metadata and alerts. The wallet currency must be the plan currency.
+        Adds a wallet template to a catalog plan. Each contract created on the plan, or moved to it, gets its own wallet copied from the template, with its taxes, scope, metadata, credit allocations and alerts. The wallet currency must be the plan currency.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
       operationId: createPlanWallet
@@ -8524,7 +8530,7 @@ paths:
         - plan_wallets
       summary: Retrieve a wallet
       description: |-
-        Retrieves a wallet template of a catalog plan. Request `expands[]=taxes` to include its taxes and `expands[]=metadata` to include its metadata.
+        Retrieves a wallet template of a catalog plan. Request `expands[]=taxes` to include its taxes, `expands[]=metadata` its metadata and `expands[]=credit_allocations` its credit allocations.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` read permission on the API key.
       operationId: findPlanWallet
@@ -8538,11 +8544,12 @@ paths:
             description: Related records to include in the response, one level deep. Repeat `expands[]` to request several. Any other name returns a 400 error.
             items:
               type: string
-              description: Name of a relationship to include. `taxes` adds the wallet taxes and `metadata` adds its metadata.
+              description: Name of a relationship to include. `taxes` adds the wallet taxes, `metadata` its metadata and `credit_allocations` its credit allocations.
               example: taxes
               enum:
                 - taxes
                 - metadata
+                - credit_allocations
       responses:
         '200':
           description: Plan wallet
@@ -8566,7 +8573,7 @@ paths:
         - plan_wallets
       summary: Update a wallet
       description: |-
-        Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
+        Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
       operationId: updatePlanWallet
@@ -8602,7 +8609,7 @@ paths:
         - plan_wallets
       summary: Update a wallet
       description: |-
-        Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
+        Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
       operationId: patchPlanWallet
@@ -8711,16 +8718,16 @@ paths:
                     currency: USD
                     tax_application: tax_on_consumption
                     priority: 50
-                    applies_to:
-                      include:
-                        - type: fee_type
-                          code: metered
+                    scope:
+                      - type: contract
+                        fee_types:
+                          - metered
                     top_up_min_amount_cents: 1000
                     top_up_max_amount_cents: 100000
                     balance_cents: 50000
-                    ongoing_balance_cents: 0
+                    ongoing_balance_cents: 50000
                     credits_balance: '500.00'
-                    credits_ongoing_balance: '0.00'
+                    credits_ongoing_balance: '500.00'
                     last_ongoing_balance_sync_at: null
                     terminated_at: null
                     created_at: '2025-03-01T00:00:00.000000Z'
@@ -8799,7 +8806,7 @@ paths:
         - contract_wallets
       summary: Retrieve a wallet
       description: |-
-        Retrieves a wallet of a contract, with its balances. Request `expands[]=taxes` to include its taxes and `expands[]=metadata` to include its metadata.
+        Retrieves a wallet of a contract, with its balances. Request `expands[]=taxes` to include its taxes, `expands[]=metadata` its metadata and `expands[]=credit_allocations` its credit allocations.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
       operationId: findContractWallet
@@ -8813,11 +8820,12 @@ paths:
             description: Related records to include in the response, one level deep. Repeat `expands[]` to request several. Any other name returns a 400 error.
             items:
               type: string
-              description: Name of a relationship to include. `taxes` adds the wallet taxes and `metadata` adds its metadata.
+              description: Name of a relationship to include. `taxes` adds the wallet taxes, `metadata` its metadata and `credit_allocations` its credit allocations.
               example: taxes
               enum:
                 - taxes
                 - metadata
+                - credit_allocations
       responses:
         '200':
           description: Contract wallet
@@ -8843,7 +8851,7 @@ paths:
         - contract_wallets
       summary: Update a wallet
       description: |-
-        Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
+        Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
       operationId: updateContractWallet
@@ -8879,7 +8887,7 @@ paths:
         - contract_wallets
       summary: Update a wallet
       description: |-
-        Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
+        Updates a wallet of a contract. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. The code, currency and tax application cannot change. The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error.
 
         Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
       operationId: patchContractWallet
@@ -8968,7 +8976,7 @@ paths:
       description: |-
         Lists the transactions of a contract wallet, newest first. Pass `after` or `before` to move between pages. Offset parameters `page` and `per_page` are rejected. Filters combine, and an unknown filter value returns a 422 error.
 
-        Requires the product catalog and catalog wallets to be enabled for the organization, and `wallet_transaction` read permission on the API key.
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
       operationId: findAllContractWalletTransactions
       parameters:
         - $ref: '#/components/parameters/limit'
@@ -9035,9 +9043,11 @@ paths:
               example:
                 wallet_transactions:
                   - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    external_id: null
                     lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
                     wallet_code: prepaid
                     lago_invoice_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                    purchase_order_number: null
                     lago_credit_allocation_id: null
                     credit_allocation_code: null
                     direction: outbound
@@ -9046,8 +9056,11 @@ paths:
                     allocation_type: null
                     currency: USD
                     purchase_amount_cents: null
+                    invoice_requires_successful_payment: null
                     credit_amount_cents: 5000
+                    credit_amount: '50.00'
                     remaining_credit_amount_cents: null
+                    remaining_credit_amount: null
                     priority: null
                     settled_at: '2025-03-31T00:00:00.000000Z'
                     failed_at: null
@@ -9056,6 +9069,46 @@ paths:
                 meta:
                   next_cursor: null
                   prev_cursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    post:
+      tags:
+        - contract_wallet_transactions
+      summary: Create a top-up
+      description: |-
+        Adds credit to a contract wallet. With a `purchase_amount_cents` above 0, Lago invoices the purchase, and the transaction stays `pending` until the invoice is paid. Otherwise the credit is free and available at once.
+
+        `external_id` makes the request safe to retry: the same request returns the first transaction, and another request with the same `external_id` returns a 422 `value_already_exists` error.
+
+        The contract must be active and not past its end, or the request returns a 403 `contract_not_active` error.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
+      operationId: createContractWalletTransaction
+      requestBody:
+        required: true
+        description: Contract wallet top-up parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractWalletTransactionCreateInput'
+      responses:
+        '200':
+          description: Contract wallet transaction
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletTransaction'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -9099,10 +9152,24 @@ paths:
         - contract_wallet_transactions
       summary: Retrieve a contract wallet transaction
       description: |-
-        Retrieves a transaction of a contract wallet. A transaction of another wallet returns a 404 error.
+        Retrieves a transaction of a contract wallet. A transaction of another wallet returns a 404 error. Request `expands[]=metadata` to include its metadata.
 
-        Requires the product catalog and catalog wallets to be enabled for the organization, and `wallet_transaction` read permission on the API key.
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
       operationId: findContractWalletTransaction
+      parameters:
+        - name: expands[]
+          in: query
+          required: false
+          description: Related records to include in the response. Any other name returns a 400 error.
+          schema:
+            type: array
+            description: Related records to include in the response. Any other name returns a 400 error.
+            items:
+              type: string
+              description: Name of a relationship to include. `metadata` adds the metadata of the transaction.
+              example: metadata
+              enum:
+                - metadata
       responses:
         '200':
           description: Contract wallet transaction
@@ -9113,6 +9180,624 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ContractWalletTransaction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/wallets/{wallet_code}/transactions/{id}/void:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: ID of the contract in your system.
+        schema:
+          type: string
+          description: ID of the contract in your system.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: wallet_code
+        in: path
+        required: true
+        description: Code of the wallet, unique within the contract.
+        schema:
+          type: string
+          description: Code of the wallet, unique within the contract.
+          example: prepaid
+      - name: id
+        in: path
+        required: true
+        description: Unique Lago ID of the wallet transaction.
+        schema:
+          type: string
+          description: Unique Lago ID of the wallet transaction.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+    post:
+      tags:
+        - contract_wallet_transactions
+      summary: Void a contract wallet transaction
+      description: |-
+        Removes the credit that an inbound transaction has left, or the part of it set by `credit_amount`. Returns the new outbound transaction with the reason `void`.
+
+        `external_id` makes the request safe to retry: the same request returns the first void, and another request with the same `external_id` returns a 422 `value_already_exists` error.
+
+        A transaction that is not inbound and settled returns a 403 `wallet_transaction_not_spendable` error, one with no credit left a 403 `wallet_transaction_empty` error, and a terminated wallet a 403 `wallet_terminated` error. A `credit_amount` above the credit left returns a 422 `exceeds_remaining_credit` error.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
+      operationId: voidContractWalletTransaction
+      x-lago-cli-action: void
+      requestBody:
+        required: true
+        description: Contract wallet transaction void parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContractWalletTransactionVoidInput'
+      responses:
+        '200':
+          description: Contract wallet transaction
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletTransaction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/wallets/{wallet_code}/consumptions:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: ID of the contract in your system.
+        schema:
+          type: string
+          description: ID of the contract in your system.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: wallet_code
+        in: path
+        required: true
+        description: Code of the wallet, unique within the contract.
+        schema:
+          type: string
+          description: Code of the wallet, unique within the contract.
+          example: prepaid
+    get:
+      tags:
+        - contract_wallet_consumptions
+      summary: List all contract wallet consumptions
+      description: |-
+        Lists the consumptions of a contract wallet, newest first. Each one links credit taken out by an outbound transaction to the inbound transaction that funded it. Pass `after` or `before` to move between pages. Offset parameters `page` and `per_page` are rejected.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
+      operationId: findAllContractWalletConsumptions
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/after'
+        - $ref: '#/components/parameters/before'
+        - $ref: '#/components/parameters/include_total_count'
+        - $ref: '#/components/parameters/created_at_from'
+        - $ref: '#/components/parameters/created_at_to'
+        - name: wallet_transaction_id
+          in: query
+          required: false
+          description: Returns only the consumptions of this wallet transaction, whether it funded the credit or took it out.
+          schema:
+            type: string
+            description: Returns only the consumptions of this wallet transaction, whether it funded the credit or took it out.
+            example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+            format: uuid
+        - name: invoice_id
+          in: query
+          required: false
+          description: Returns only the consumptions that paid this invoice.
+          schema:
+            type: string
+            description: Returns only the consumptions that paid this invoice.
+            example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+            format: uuid
+      responses:
+        '200':
+          description: Page of contract wallet consumptions
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletConsumptionsPaginated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /plans/{plan_code}/wallets/{wallet_code}/credit_allocations:
+    parameters:
+      - name: plan_code
+        in: path
+        required: true
+        description: Code of the catalog plan.
+        schema:
+          type: string
+          description: Code of the catalog plan.
+          example: standard
+      - name: wallet_code
+        in: path
+        required: true
+        description: Code of the wallet template, unique within the plan.
+        schema:
+          type: string
+          description: Code of the wallet template, unique within the plan.
+          example: prepaid
+    get:
+      tags:
+        - plan_wallet_credit_allocations
+      summary: List all credit allocations
+      description: |-
+        Lists all the credit allocations of a plan wallet, newest first. The list is not paginated, and pagination parameters are rejected.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` read permission on the API key.
+      operationId: findAllPlanWalletCreditAllocations
+      responses:
+        '200':
+          description: Plan wallet credit allocations
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWalletCreditAllocationsCollection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - plan_wallet_credit_allocations
+      summary: Create a credit allocation
+      description: |-
+        Adds a credit allocation to a plan wallet. Contract wallets already copied from the template do not change.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
+      operationId: createPlanWalletCreditAllocation
+      requestBody:
+        required: true
+        description: Credit allocation creation parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletCreditAllocationCreateInput'
+      responses:
+        '200':
+          description: Plan wallet credit allocation
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWalletCreditAllocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /plans/{plan_code}/wallets/{wallet_code}/credit_allocations/{code}:
+    parameters:
+      - name: plan_code
+        in: path
+        required: true
+        description: Code of the catalog plan.
+        schema:
+          type: string
+          description: Code of the catalog plan.
+          example: standard
+      - name: wallet_code
+        in: path
+        required: true
+        description: Code of the wallet template, unique within the plan.
+        schema:
+          type: string
+          description: Code of the wallet template, unique within the plan.
+          example: prepaid
+      - name: code
+        in: path
+        required: true
+        description: Code of the credit allocation, unique within the wallet.
+        schema:
+          type: string
+          description: Code of the credit allocation, unique within the wallet.
+          example: monthly_grant
+    get:
+      tags:
+        - plan_wallet_credit_allocations
+      summary: Retrieve a credit allocation
+      description: |-
+        Retrieves a credit allocation of a plan wallet.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` read permission on the API key.
+      operationId: findPlanWalletCreditAllocation
+      responses:
+        '200':
+          description: Plan wallet credit allocation
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWalletCreditAllocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - plan_wallet_credit_allocations
+      summary: Update a credit allocation
+      description: |-
+        Updates a credit allocation of a plan wallet. Send only the fields to change. Credit allocations already copied to contract wallets do not change.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
+      operationId: updatePlanWalletCreditAllocation
+      requestBody:
+        required: true
+        description: Credit allocation update parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletCreditAllocationUpdateInput'
+      responses:
+        '200':
+          description: Plan wallet credit allocation
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWalletCreditAllocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - plan_wallet_credit_allocations
+      summary: Update a credit allocation
+      description: |-
+        Updates a credit allocation of a plan wallet. Send only the fields to change. Credit allocations already copied to contract wallets do not change.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
+      operationId: patchPlanWalletCreditAllocation
+      requestBody:
+        required: true
+        description: Credit allocation update parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletCreditAllocationUpdateInput'
+      responses:
+        '200':
+          description: Plan wallet credit allocation
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWalletCreditAllocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags:
+        - plan_wallet_credit_allocations
+      summary: Delete a credit allocation
+      description: |-
+        Deletes a credit allocation of a plan wallet. Returns it with its `deleted_at`. Credit allocations already copied to contract wallets stay.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
+      operationId: destroyPlanWalletCreditAllocation
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Plan wallet credit allocation
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWalletCreditAllocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /contracts/{contract_external_id}/wallets/{wallet_code}/credit_allocations:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: ID of the contract in your system.
+        schema:
+          type: string
+          description: ID of the contract in your system.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: wallet_code
+        in: path
+        required: true
+        description: Code of the wallet, unique within the contract.
+        schema:
+          type: string
+          description: Code of the wallet, unique within the contract.
+          example: prepaid
+    get:
+      tags:
+        - contract_wallet_credit_allocations
+      summary: List all credit allocations
+      description: |-
+        Lists all the credit allocations of a contract wallet, newest first. The list is not paginated, and pagination parameters are rejected.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
+      operationId: findAllContractWalletCreditAllocations
+      responses:
+        '200':
+          description: Contract wallet credit allocations
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletCreditAllocationsCollection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    post:
+      tags:
+        - contract_wallet_credit_allocations
+      summary: Create a credit allocation
+      description: |-
+        Adds a credit allocation to a contract wallet. On an active contract, the first grant of a `billing_cycle` allocation comes with the next cycle. The contract must be in `draft`, `pending` or `active` status (403 `contract_not_live` otherwise), and the wallet not terminated (403 `wallet_terminated` otherwise).
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
+      operationId: createContractWalletCreditAllocation
+      requestBody:
+        required: true
+        description: Credit allocation creation parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletCreditAllocationCreateInput'
+      responses:
+        '200':
+          description: Contract wallet credit allocation
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletCreditAllocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /contracts/{contract_external_id}/wallets/{wallet_code}/credit_allocations/{code}:
+    parameters:
+      - name: contract_external_id
+        in: path
+        required: true
+        description: ID of the contract in your system.
+        schema:
+          type: string
+          description: ID of the contract in your system.
+          example: contract_123
+      - $ref: '#/components/parameters/contract_code'
+      - name: wallet_code
+        in: path
+        required: true
+        description: Code of the wallet, unique within the contract.
+        schema:
+          type: string
+          description: Code of the wallet, unique within the contract.
+          example: prepaid
+      - name: code
+        in: path
+        required: true
+        description: Code of the credit allocation, unique within the wallet.
+        schema:
+          type: string
+          description: Code of the credit allocation, unique within the wallet.
+          example: monthly_grant
+    get:
+      tags:
+        - contract_wallet_credit_allocations
+      summary: Retrieve a credit allocation
+      description: |-
+        Retrieves a credit allocation of a contract wallet.
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
+      operationId: findContractWalletCreditAllocation
+      responses:
+        '200':
+          description: Contract wallet credit allocation
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletCreditAllocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    put:
+      tags:
+        - contract_wallet_credit_allocations
+      summary: Update a credit allocation
+      description: |-
+        Updates a credit allocation of a contract wallet. Send only the fields to change. The contract must be in `draft`, `pending` or `active` status (403 `contract_not_live` otherwise), and the wallet not terminated (403 `wallet_terminated` otherwise).
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
+      operationId: updateContractWalletCreditAllocation
+      requestBody:
+        required: true
+        description: Credit allocation update parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletCreditAllocationUpdateInput'
+      responses:
+        '200':
+          description: Contract wallet credit allocation
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletCreditAllocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags:
+        - contract_wallet_credit_allocations
+      summary: Update a credit allocation
+      description: |-
+        Updates a credit allocation of a contract wallet. Send only the fields to change. The contract must be in `draft`, `pending` or `active` status (403 `contract_not_live` otherwise), and the wallet not terminated (403 `wallet_terminated` otherwise).
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
+      operationId: patchContractWalletCreditAllocation
+      requestBody:
+        required: true
+        description: Credit allocation update parameters
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogWalletCreditAllocationUpdateInput'
+      responses:
+        '200':
+          description: Contract wallet credit allocation
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletCreditAllocation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags:
+        - contract_wallet_credit_allocations
+      summary: Delete a credit allocation
+      description: |-
+        Deletes a credit allocation of a contract wallet. Returns it with its `deleted_at`. The credit already added stays in the wallet. The contract must be in `draft`, `pending` or `active` status (403 `contract_not_live` otherwise), and the wallet not terminated (403 `wallet_terminated` otherwise).
+
+        Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
+      operationId: destroyContractWalletCreditAllocation
+      x-lago-cli-action: delete
+      responses:
+        '200':
+          description: Contract wallet credit allocation
+          headers:
+            X-Lago-Endpoint-Status:
+              $ref: '#/components/headers/EndpointStatus'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractWalletCreditAllocation'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -16243,8 +16928,12 @@ components:
           example: USD
         sub_total_excluding_taxes_amount_cents:
           type: integer
-          description: 'Amount credited before taxes, in cents: the sum of the credited items, minus the share of invoice discounts.'
+          description: 'Amount credited before taxes, in cents: the sum of the credited items, minus the share of invoice discounts and of wallet credit applied before tax.'
           example: 1000
+        wallet_credit_before_tax_adjustment_amount_cents:
+          type: integer
+          description: Share of the wallet credit applied before tax on the invoice, in cents, already deducted from `sub_total_excluding_taxes_amount_cents`. `0` when no such credit was applied. Present only when the invoice has the `contract` type.
+          example: 0
         taxes_amount_cents:
           type: integer
           description: Tax credited back, in cents.
@@ -16528,8 +17217,12 @@ components:
           example: USD
         sub_total_excluding_taxes_amount_cents:
           type: integer
-          description: 'Amount that would be credited before taxes, in cents: the sum of the items, minus the share of invoice discounts.'
+          description: 'Amount that would be credited before taxes, in cents: the sum of the items, minus the share of invoice discounts and of wallet credit applied before tax.'
           example: 1000
+        wallet_credit_before_tax_adjustment_amount_cents:
+          type: integer
+          description: Share of the wallet credit applied before tax on the invoice, in cents, already deducted from `sub_total_excluding_taxes_amount_cents`. `0` when no such credit was applied. Present only when the invoice has the `contract` type.
+          example: 0
         taxes_amount_cents:
           type: integer
           description: Tax that would be credited back, in cents.
@@ -19099,93 +19792,173 @@ components:
                 description: Value that an entitlement can choose.
                 example: premium
           minProperties: 1
-    CatalogWalletSelectorObject:
-      description: Selector of the fees that a wallet can pay. Its fields depend on `type`.
-      oneOf:
-        - type: object
-          required:
-            - type
-            - code
-          properties:
-            type:
-              type: string
-              enum:
-                - fee_type
-              description: Selector type. `fee_type` targets the fees of fixed or of metered products.
-              example: fee_type
-            code:
-              type: string
-              description: Type of the targeted fees, `fixed` or `metered`.
-              example: metered
-              enum:
-                - fixed
-                - metered
-        - type: object
-          required:
-            - type
-            - code
-          properties:
-            type:
-              type: string
-              enum:
-                - product_category
-              description: Selector type. `product_category` targets the products of a category.
-              example: product_category
-            code:
-              type: string
-              description: Code of the targeted product category.
-              example: compute
-        - type: object
-          required:
-            - type
-            - code
-            - with_product_filters
-          properties:
-            type:
-              type: string
-              enum:
-                - product
-              description: Selector type. `product` targets one product.
-              example: product
-            code:
-              type: string
-              description: Code of the targeted product.
-              example: api_requests
-            with_product_filters:
-              type: boolean
-              description: Whether the selector also covers the filters of the product.
-              example: true
-        - type: object
-          required:
-            - type
-            - code
-            - product_code
-          properties:
-            type:
-              type: string
-              enum:
-                - product_filters
-              description: Selector type. `product_filters` targets one filter of a product.
-              example: product_filters
-            code:
-              type: string
-              description: Code of the targeted product filter, unique within the product in `product_code`.
-              example: eu
-            product_code:
-              type: string
-              description: Code of the product that the filter belongs to.
-              example: api_requests
-    CatalogWalletAppliesToObject:
+    CatalogWalletScopeObject:
       type: object
-      description: Selectors that limit the fees the wallet can pay.
+      description: Fees that the wallet can pay. An entry holds `product_code` with either `with_product_filters` or `product_filter_codes`, or it holds `fee_types`.
       required:
-        - include
+        - type
       properties:
-        include:
+        type:
+          type: string
+          description: Source of the fees. Always `contract`, the fees that Lago bills on the contract.
+          example: contract
+          enum:
+            - contract
+        product_code:
+          type: string
+          description: Code of the product whose fees the wallet can pay. Absent from an entry with `fee_types`.
+          example: api_requests
+        product_filter_codes:
           type: array
-          description: Selectors of the fees the wallet can pay, in the order they were added. Empty when the wallet has no selector.
+          description: Codes of the filters of `product_code` whose fees the wallet can pay. Present only when the entry covers filters of the product.
           items:
-            $ref: '#/components/schemas/CatalogWalletSelectorObject'
+            type: string
+            description: Code of a product filter of `product_code`.
+            example: eu
+        with_product_filters:
+          type: boolean
+          description: Whether the entry also covers the filters of the product. Present only when the entry covers the product.
+          example: true
+        fee_types:
+          type: array
+          description: Types of the fees that the wallet can pay. Present only when the entry covers fee types.
+          items:
+            type: string
+            description: Type of the fees that the wallet can pay.
+            example: metered
+            enum:
+              - fixed
+              - metered
+      oneOf:
+        - required:
+            - product_code
+            - with_product_filters
+        - required:
+            - product_code
+            - product_filter_codes
+        - required:
+            - fee_types
+    PlanWalletCreditAllocationObject:
+      type: object
+      description: Credit allocation template of a plan wallet. Contract wallets copied from the wallet get their own copy.
+      required:
+        - lago_id
+        - lago_wallet_id
+        - wallet_code
+        - currency
+        - plan_code
+        - code
+        - trigger
+        - product_code
+        - product_filter_code
+        - credit_amount
+        - threshold_credits
+        - purchase_amount_cents
+        - invoice_requires_successful_payment
+        - billing_cycles
+        - priority
+        - created_at
+        - updated_at
+        - deleted_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique Lago ID of the credit allocation.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        lago_wallet_id:
+          type: string
+          description: Lago ID of the wallet that holds the credit allocation.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        wallet_code:
+          type: string
+          description: Code of the wallet that holds the credit allocation.
+          example: prepaid
+        currency:
+          type: string
+          description: Currency of the wallet, as a three-letter ISO 4217 code.
+          example: USD
+        plan_code:
+          type: string
+          description: Code of the catalog plan that holds the wallet template.
+          example: standard
+        code:
+          type: string
+          description: Code of the credit allocation, unique within the wallet.
+          example: monthly_grant
+        trigger:
+          type: string
+          description: When Lago adds the credit. `billing_cycle` grants it at each billing cycle of the product or product filter, and `ongoing_balance` adds it when the ongoing balance falls to `threshold_credits`.
+          example: billing_cycle
+          enum:
+            - billing_cycle
+            - ongoing_balance
+        product_code:
+          type:
+            - string
+            - 'null'
+          description: Code of the product whose billing cycles grant the credit, or `null` for an `ongoing_balance` allocation.
+          example: api_requests
+        product_filter_code:
+          type:
+            - string
+            - 'null'
+          description: Code of the product filter whose billing cycles grant the credit, or `null` when there is none.
+          example: null
+        credit_amount:
+          type: string
+          description: Credit added each time, in currency units, sent as a decimal string with the decimals of the currency.
+          example: '100.00'
+          pattern: ^[0-9]+(\.[0-9]+)?$
+        threshold_credits:
+          type:
+            - string
+            - 'null'
+          description: Ongoing balance at which Lago adds the credit, in currency units, sent as a decimal string. `null` for a `billing_cycle` allocation.
+          example: null
+          pattern: ^[0-9]+(\.[0-9]+)?$
+        purchase_amount_cents:
+          type:
+            - integer
+            - 'null'
+          description: Price of the credit added each time, in cents of the wallet currency. When 0, the credit is free. `null` for a `billing_cycle` allocation, whose credit is free.
+          example: null
+        invoice_requires_successful_payment:
+          type:
+            - boolean
+            - 'null'
+          description: Whether the invoice of each purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. `null` for a `billing_cycle` allocation.
+          example: null
+        billing_cycles:
+          type:
+            - integer
+            - 'null'
+          description: Number of billing cycles that grant the credit, or `null` for no limit.
+          example: 12
+        priority:
+          type: integer
+          description: Spending priority of the credit within the wallet, from 1 (highest) to 50 (lowest).
+          example: 50
+          minimum: 1
+          maximum: 50
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2025-03-01T00:00:00.000000Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2025-03-01T00:00:00.000000Z'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          description: UTC deletion timestamp, with microsecond precision. `null` until the credit allocation is deleted.
+          example: null
+          format: date-time
     PlanWalletObject:
       type: object
       description: Wallet template of a catalog plan. Each contract on the plan gets its own wallet copied from it.
@@ -19200,7 +19973,7 @@ components:
         - priority
         - top_up_min_amount_cents
         - top_up_max_amount_cents
-        - applies_to
+        - scope
         - created_at
         - updated_at
         - deleted_at
@@ -19254,18 +20027,21 @@ components:
           type:
             - integer
             - 'null'
-          description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+          description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
           example: 1000
           minimum: 0
         top_up_max_amount_cents:
           type:
             - integer
             - 'null'
-          description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
+          description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Credit added by credit allocations is not limited.
           example: 100000
           minimum: 0
-        applies_to:
-          $ref: '#/components/schemas/CatalogWalletAppliesToObject'
+        scope:
+          type: array
+          description: Fees that the wallet can pay. Empty when the wallet is not limited to some fees.
+          items:
+            $ref: '#/components/schemas/CatalogWalletScopeObject'
         created_at:
           type: string
           description: UTC creation timestamp, with microsecond precision.
@@ -19273,7 +20049,7 @@ components:
           format: date-time
         updated_at:
           type: string
-          description: UTC timestamp of the last update, with microsecond precision. An update that sends `tax_codes`, `applies_to` or `metadata` also sets it.
+          description: UTC timestamp of the last update, with microsecond precision. An update that sends `tax_codes`, `scope` or `metadata` also sets it.
           example: '2025-03-01T00:00:00.000000Z'
           format: date-time
         deleted_at:
@@ -19294,6 +20070,11 @@ components:
             - 'null'
           description: Metadata of the wallet template, as key and value pairs. Request `expands[]=metadata` on retrieval to include it. `null` when the template has no metadata.
           additionalProperties: true
+        credit_allocations:
+          type: array
+          description: Credit allocations of the wallet, newest first. Request `expands[]=credit_allocations` on retrieval to include them.
+          items:
+            $ref: '#/components/schemas/PlanWalletCreditAllocationObject'
     PlanWalletsPaginated:
       type: object
       description: Page of wallet templates of a catalog plan, with the cursors to the next and previous pages.
@@ -19308,88 +20089,130 @@ components:
             $ref: '#/components/schemas/PlanWalletObject'
         meta:
           $ref: '#/components/schemas/CursorPaginationMeta'
-    CatalogWalletSelectorInput:
+    CatalogWalletScopeInput:
       type: object
-      description: Selector of the fees that a wallet can pay. A `product_filters` selector also needs `product_code`, and only a `product` selector accepts `with_product_filters` set to `true`.
+      description: 'Fees that the wallet can pay: the fees of one product, the fees of some filters of one product, or the fees of some fee types. Send `product_code` or `fee_types`, not both.'
+      additionalProperties: false
       required:
         - type
-        - code
       properties:
         type:
           type: string
-          description: What the selector targets. `fee_type` targets the fees of fixed or of metered products, `product_category` the products of a category, `product` one product, and `product_filters` one filter of a product.
-          example: product
+          description: Source of the fees. Only `contract`, the fees that Lago bills on the contract, is accepted.
+          example: contract
           enum:
-            - fee_type
-            - product_category
-            - product
-            - product_filters
-        code:
-          type: string
-          description: 'Code of the target: `fixed` or `metered` for a `fee_type` selector, or the code of the product category, product or product filter. An unknown code returns a 422 error such as `product_not_found`.'
-          example: api_requests
+            - contract
         product_code:
-          type: string
-          description: Code of the product that the filter belongs to. Required for a `product_filters` selector, as a filter code is unique only within its product.
+          type:
+            - string
+            - 'null'
+          description: Code of the product whose fees the wallet can pay. Required without `fee_types`. An unknown code returns a 422 `product_not_found` error.
           example: api_requests
+        product_filter_codes:
+          type:
+            - array
+            - 'null'
+          description: Codes of the filters of `product_code` whose fees the wallet can pay, at least one. An unknown code returns a 422 `product_filter_not_found` error. When `null` or omitted, the entry covers the product as `with_product_filters` sets.
+          minItems: 1
+          items:
+            type: string
+            description: Code of a product filter of `product_code`.
+            example: eu
+            minLength: 1
         with_product_filters:
           type:
             - boolean
             - 'null'
-          description: Whether a `product` selector also covers the filters of the product. Other selector types accept only `false` or `null`. Defaults to `false`.
+          description: Whether the entry also covers the filters of the product. When `null` or omitted, defaults to `false`. Cannot be `true` or `false` with `product_filter_codes`.
           example: true
           default: false
-      allOf:
-        - if:
-            properties:
-              type:
-                const: product_filters
-            required:
-              - type
-          then:
-            required:
-              - product_code
-        - if:
-            properties:
-              type:
-                enum:
-                  - fee_type
-                  - product_category
-                  - product_filters
-            required:
-              - type
-          then:
-            properties:
-              with_product_filters:
-                enum:
-                  - false
-                  - null
-        - if:
-            properties:
-              type:
-                const: fee_type
-            required:
-              - type
-          then:
-            properties:
-              code:
-                enum:
-                  - fixed
-                  - metered
-    CatalogWalletAppliesToInput:
-      type: object
-      description: Selectors that limit the fees a wallet can pay. An omitted, `null` or empty `include` list saves no selector. `exclude` is not supported and returns a 422 `not_supported` error.
-      properties:
-        include:
+        fee_types:
           type:
             - array
             - 'null'
-          description: Selectors of the fees the wallet can pay. When `null`, omitted or empty, the wallet has no selector. Two selectors for the same target are saved once.
+          description: Types of the fees that the wallet can pay, at least one. `fixed` covers the fees of fixed products and `metered` the fees of metered products. Cannot be sent with the product fields.
+          minItems: 1
           items:
-            $ref: '#/components/schemas/CatalogWalletSelectorInput'
-      not:
-        required:
-          - exclude
+            type: string
+            description: Type of the fees that the wallet can pay.
+            example: metered
+            enum:
+              - fixed
+              - metered
+    CatalogWalletCreditAllocationInput:
+      type: object
+      description: Credit allocation to add to a wallet.
+      required:
+        - code
+        - trigger
+        - credit_amount
+        - priority
+      properties:
+        code:
+          type: string
+          description: Code of the credit allocation, unique within the wallet. Letters, digits, `_`, `-` and `.` are allowed, and a code made only of dots is refused.
+          example: monthly_grant
+          pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+          maxLength: 255
+        trigger:
+          type: string
+          description: When Lago adds the credit. `billing_cycle` grants free credit at each billing cycle of `product_code`, and `ongoing_balance` adds credit when the ongoing balance falls to `threshold_credits`. A wallet holds at most one `ongoing_balance` allocation. It cannot change later.
+          example: billing_cycle
+          enum:
+            - billing_cycle
+            - ongoing_balance
+        product_code:
+          type:
+            - string
+            - 'null'
+          description: Code of the product whose billing cycles grant the credit. Required for a `billing_cycle` allocation and refused for the other. A rate card of the plan or contract must price the product (422 `product_not_priced` otherwise). It cannot change later.
+          example: api_requests
+        product_filter_code:
+          type:
+            - string
+            - 'null'
+          description: Code of a filter of `product_code`, to follow the billing cycles of this filter. Accepted only for a `billing_cycle` allocation. A rate card of the plan or contract must price the filter (422 `product_filter_not_priced` otherwise). It cannot change later.
+          example: eu
+        credit_amount:
+          type: string
+          description: Credit to add each time, in units of the wallet currency, sent as a decimal string. It must be above 0 and have no more decimals than the currency.
+          example: '100.00'
+          pattern: ^[0-9]+(\.[0-9]+)?$
+          maxLength: 64
+        threshold_credits:
+          type:
+            - string
+            - 'null'
+          description: Ongoing balance at which Lago adds the credit, in units of the wallet currency, sent as a decimal string of 0 or more. Required for an `ongoing_balance` allocation. Refused for a `billing_cycle` allocation.
+          example: '20.00'
+          pattern: ^[0-9]+(\.[0-9]+)?$
+          maxLength: 64
+        purchase_amount_cents:
+          type:
+            - integer
+            - 'null'
+          description: Price of the credit added each time, in cents of the wallet currency. When 0, the credit is free. Required for an `ongoing_balance` allocation. Refused for a `billing_cycle` allocation.
+          example: 10000
+          minimum: 0
+        invoice_requires_successful_payment:
+          type:
+            - boolean
+            - 'null'
+          description: Whether the invoice of each purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. Required for an `ongoing_balance` allocation. Refused for a `billing_cycle` allocation.
+          example: false
+        billing_cycles:
+          type:
+            - integer
+            - 'null'
+          description: Number of billing cycles that grant the credit. When `null` or omitted, there is no limit. Refused for an `ongoing_balance` allocation.
+          example: 12
+          minimum: 1
+        priority:
+          type: integer
+          description: Spending priority of the credit within the wallet, from 1 (highest) to 50 (lowest).
+          example: 50
+          minimum: 1
+          maximum: 50
     PlanWalletCreateInput:
       type: object
       description: Request body to add a wallet template to a catalog plan.
@@ -19449,14 +20272,14 @@ components:
               type:
                 - integer
                 - 'null'
-              description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+              description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
               example: 1000
               minimum: 0
             top_up_max_amount_cents:
               type:
                 - integer
                 - 'null'
-              description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set.
+              description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set. Credit added by credit allocations is not limited.
               example: 100000
               minimum: 0
             tax_codes:
@@ -19468,11 +20291,20 @@ components:
                 type: string
                 description: Code of an existing tax.
                 example: french_standard_vat
-            applies_to:
-              anyOf:
-                - $ref: '#/components/schemas/CatalogWalletAppliesToInput'
-                - type: 'null'
-              description: Selectors that limit the fees the wallet can pay. When `null`, omitted or empty, the wallet has no selector.
+            scope:
+              type:
+                - array
+                - 'null'
+              description: Fees that the wallet can pay. When `null`, omitted or empty, the wallet is not limited to some fees. Two entries for the same target are saved once.
+              items:
+                $ref: '#/components/schemas/CatalogWalletScopeInput'
+            credit_allocations:
+              type:
+                - array
+                - 'null'
+              description: Credit allocations to create with the wallet. When one is invalid, neither the wallet nor any allocation is created. When `null` or omitted, the wallet has none.
+              items:
+                $ref: '#/components/schemas/CatalogWalletCreditAllocationInput'
             metadata:
               type:
                 - object
@@ -19549,14 +20381,14 @@ components:
               type:
                 - integer
                 - 'null'
-              description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+              description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
               example: 1000
               minimum: 0
             top_up_max_amount_cents:
               type:
                 - integer
                 - 'null'
-              description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set.
+              description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set. Credit added by credit allocations is not limited.
               example: 100000
               minimum: 0
             tax_codes:
@@ -19568,11 +20400,13 @@ components:
                 type: string
                 description: Code of an existing tax.
                 example: french_standard_vat
-            applies_to:
-              anyOf:
-                - $ref: '#/components/schemas/CatalogWalletAppliesToInput'
-                - type: 'null'
-              description: Complete set of selectors. It replaces the current selectors, and an empty object or empty `include` list removes them all. When `null` or omitted, the selectors stay.
+            scope:
+              type:
+                - array
+                - 'null'
+              description: Complete list of the fees that the wallet can pay. It replaces the current scope, and an empty list removes it. When `null` or omitted, the scope stays.
+              items:
+                $ref: '#/components/schemas/CatalogWalletScopeInput'
             metadata:
               type:
                 - object
@@ -19591,6 +20425,159 @@ components:
               propertyNames:
                 maxLength: 100
           minProperties: 1
+    ContractWalletCreditAllocationObject:
+      type: object
+      description: Rule that adds credit to a contract wallet, at each billing cycle or when its balance runs low.
+      required:
+        - lago_id
+        - lago_wallet_id
+        - wallet_code
+        - currency
+        - lago_contract_id
+        - external_contract_id
+        - contract_code
+        - external_customer_id
+        - code
+        - trigger
+        - product_code
+        - product_filter_code
+        - credit_amount
+        - threshold_credits
+        - purchase_amount_cents
+        - invoice_requires_successful_payment
+        - billing_cycles
+        - priority
+        - granted_billing_cycles
+        - remaining_billing_cycles
+        - created_at
+        - updated_at
+        - deleted_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique Lago ID of the credit allocation.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        lago_wallet_id:
+          type: string
+          description: Lago ID of the wallet that holds the credit allocation.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        wallet_code:
+          type: string
+          description: Code of the wallet that holds the credit allocation.
+          example: prepaid
+        currency:
+          type: string
+          description: Currency of the wallet, as a three-letter ISO 4217 code.
+          example: USD
+        lago_contract_id:
+          type: string
+          description: Lago ID of the contract that holds the wallet.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        external_contract_id:
+          type: string
+          description: ID of the contract in your system.
+          example: contract_123
+        contract_code:
+          type:
+            - string
+            - 'null'
+          description: Code of the contract, or `null` when it has none.
+          example: initial
+        external_customer_id:
+          type: string
+          description: ID in your system of the customer who holds the contract.
+          example: customer_123
+        code:
+          type: string
+          description: Code of the credit allocation, unique within the wallet.
+          example: monthly_grant
+        trigger:
+          type: string
+          description: When Lago adds the credit. `billing_cycle` grants it at each billing cycle of the product or product filter, and `ongoing_balance` adds it when the ongoing balance falls to `threshold_credits`.
+          example: billing_cycle
+          enum:
+            - billing_cycle
+            - ongoing_balance
+        product_code:
+          type:
+            - string
+            - 'null'
+          description: Code of the product whose billing cycles grant the credit, or `null` for an `ongoing_balance` allocation.
+          example: api_requests
+        product_filter_code:
+          type:
+            - string
+            - 'null'
+          description: Code of the product filter whose billing cycles grant the credit, or `null` when there is none.
+          example: null
+        credit_amount:
+          type: string
+          description: Credit added each time, in currency units, sent as a decimal string with the decimals of the currency.
+          example: '100.00'
+          pattern: ^[0-9]+(\.[0-9]+)?$
+        threshold_credits:
+          type:
+            - string
+            - 'null'
+          description: Ongoing balance at which Lago adds the credit, in currency units, sent as a decimal string. `null` for a `billing_cycle` allocation.
+          example: null
+          pattern: ^[0-9]+(\.[0-9]+)?$
+        purchase_amount_cents:
+          type:
+            - integer
+            - 'null'
+          description: Price of the credit added each time, in cents of the wallet currency. When 0, the credit is free. `null` for a `billing_cycle` allocation, whose credit is free.
+          example: null
+        invoice_requires_successful_payment:
+          type:
+            - boolean
+            - 'null'
+          description: Whether the invoice of each purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. `null` for a `billing_cycle` allocation.
+          example: null
+        billing_cycles:
+          type:
+            - integer
+            - 'null'
+          description: Number of billing cycles that grant the credit, or `null` for no limit.
+          example: 12
+        priority:
+          type: integer
+          description: Spending priority of the credit within the wallet, from 1 (highest) to 50 (lowest).
+          example: 50
+          minimum: 1
+          maximum: 50
+        granted_billing_cycles:
+          type:
+            - integer
+            - 'null'
+          description: Number of billing cycles that have granted the credit, pending grants included. `null` for an `ongoing_balance` allocation.
+          example: 3
+        remaining_billing_cycles:
+          type:
+            - integer
+            - 'null'
+          description: Number of billing cycles that can still grant the credit. `null` when `billing_cycles` is `null`.
+          example: 9
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2025-03-01T00:00:00.000000Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2025-03-01T00:00:00.000000Z'
+          format: date-time
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          description: UTC deletion timestamp, with microsecond precision. `null` until the credit allocation is deleted.
+          example: null
+          format: date-time
     ContractWalletObject:
       type: object
       description: Wallet of a contract, which holds credit in the contract currency.
@@ -19608,7 +20595,7 @@ components:
         - priority
         - top_up_min_amount_cents
         - top_up_max_amount_cents
-        - applies_to
+        - scope
         - balance_cents
         - ongoing_balance_cents
         - credits_balance
@@ -19683,25 +20670,28 @@ components:
           type:
             - integer
             - 'null'
-          description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+          description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
           example: 1000
           minimum: 0
         top_up_max_amount_cents:
           type:
             - integer
             - 'null'
-          description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
+          description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Credit added by credit allocations is not limited.
           example: 100000
           minimum: 0
-        applies_to:
-          $ref: '#/components/schemas/CatalogWalletAppliesToObject'
+        scope:
+          type: array
+          description: Fees that the wallet can pay. Empty when the wallet is not limited to some fees.
+          items:
+            $ref: '#/components/schemas/CatalogWalletScopeObject'
         balance_cents:
           type: integer
           description: Credit the wallet can spend, in cents of the wallet currency. It counts the settled inbound transactions, less the credit spent from them. Pending and failed transactions do not count.
           example: 50000
         ongoing_balance_cents:
           type: integer
-          description: Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It stays 0 until Lago first computes it, as `last_ongoing_balance_sync_at` shows.
+          description: Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It equals `balance_cents` until Lago first computes it, while `last_ongoing_balance_sync_at` is `null`.
           example: 42000
         credits_balance:
           type: string
@@ -19734,7 +20724,7 @@ components:
           format: date-time
         updated_at:
           type: string
-          description: UTC timestamp of the last update, with microsecond precision. An update that sends `tax_codes`, `applies_to` or `metadata` also sets it.
+          description: UTC timestamp of the last update, with microsecond precision. An update that sends `tax_codes`, `scope` or `metadata` also sets it.
           example: '2025-03-01T00:00:00.000000Z'
           format: date-time
         deleted_at:
@@ -19755,6 +20745,11 @@ components:
             - 'null'
           description: Metadata of the wallet, as key and value pairs. Request `expands[]=metadata` on retrieval to include it. `null` when the wallet has no metadata.
           additionalProperties: true
+        credit_allocations:
+          type: array
+          description: Credit allocations of the wallet, newest first. Request `expands[]=credit_allocations` on retrieval to include them.
+          items:
+            $ref: '#/components/schemas/ContractWalletCreditAllocationObject'
     ContractWalletsPaginated:
       type: object
       description: Page of wallets of a contract, with the cursors to the next and previous pages.
@@ -19828,14 +20823,14 @@ components:
               type:
                 - integer
                 - 'null'
-              description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+              description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
               example: 1000
               minimum: 0
             top_up_max_amount_cents:
               type:
                 - integer
                 - 'null'
-              description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set.
+              description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set. Credit added by credit allocations is not limited.
               example: 100000
               minimum: 0
             tax_codes:
@@ -19847,11 +20842,20 @@ components:
                 type: string
                 description: Code of an existing tax.
                 example: french_standard_vat
-            applies_to:
-              anyOf:
-                - $ref: '#/components/schemas/CatalogWalletAppliesToInput'
-                - type: 'null'
-              description: Selectors that limit the fees the wallet can pay. When `null`, omitted or empty, the wallet has no selector.
+            scope:
+              type:
+                - array
+                - 'null'
+              description: Fees that the wallet can pay. When `null`, omitted or empty, the wallet is not limited to some fees. Two entries for the same target are saved once.
+              items:
+                $ref: '#/components/schemas/CatalogWalletScopeInput'
+            credit_allocations:
+              type:
+                - array
+                - 'null'
+              description: Credit allocations to create with the wallet. When one is invalid, neither the wallet nor any allocation is created. When `null` or omitted, the wallet has none.
+              items:
+                $ref: '#/components/schemas/CatalogWalletCreditAllocationInput'
             metadata:
               type:
                 - object
@@ -19928,14 +20932,14 @@ components:
               type:
                 - integer
                 - 'null'
-              description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+              description: Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
               example: 1000
               minimum: 0
             top_up_max_amount_cents:
               type:
                 - integer
                 - 'null'
-              description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set.
+              description: Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no maximum. Must be at least `top_up_min_amount_cents` when both are set. Credit added by credit allocations is not limited.
               example: 100000
               minimum: 0
             tax_codes:
@@ -19947,11 +20951,13 @@ components:
                 type: string
                 description: Code of an existing tax.
                 example: french_standard_vat
-            applies_to:
-              anyOf:
-                - $ref: '#/components/schemas/CatalogWalletAppliesToInput'
-                - type: 'null'
-              description: Complete set of selectors. It replaces the current selectors, and an empty object or empty `include` list removes them all. When `null` or omitted, the selectors stay.
+            scope:
+              type:
+                - array
+                - 'null'
+              description: Complete list of the fees that the wallet can pay. It replaces the current scope, and an empty list removes it. When `null` or omitted, the scope stays.
+              items:
+                $ref: '#/components/schemas/CatalogWalletScopeInput'
             metadata:
               type:
                 - object
@@ -19975,9 +20981,11 @@ components:
       description: Transaction of a contract wallet, which adds credit to the wallet or takes credit out of it.
       required:
         - lago_id
+        - external_id
         - lago_wallet_id
         - wallet_code
         - lago_invoice_id
+        - purchase_order_number
         - lago_credit_allocation_id
         - credit_allocation_code
         - direction
@@ -19986,8 +20994,11 @@ components:
         - allocation_type
         - currency
         - purchase_amount_cents
+        - invoice_requires_successful_payment
         - credit_amount_cents
+        - credit_amount
         - remaining_credit_amount_cents
+        - remaining_credit_amount
         - priority
         - settled_at
         - failed_at
@@ -19999,6 +21010,12 @@ components:
           description: Unique Lago ID of the wallet transaction.
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
           format: uuid
+        external_id:
+          type:
+            - string
+            - 'null'
+          description: ID that you gave to the top-up or to the void, unique within the wallet. `null` for the transactions that Lago creates.
+          example: top_up_2025_03
         lago_wallet_id:
           type: string
           description: Lago ID of the contract wallet that the transaction belongs to.
@@ -20012,9 +21029,15 @@ components:
           type:
             - string
             - 'null'
-          description: 'Lago ID of the related invoice: the invoice of a credit purchase, or the invoice that the credit paid. `null` when no invoice is involved.'
+          description: 'Lago ID of the related invoice: the invoice of a credit purchase, or the invoice that the credit paid. `null` when no invoice is involved, or while the invoice is not visible yet.'
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
           format: uuid
+        purchase_order_number:
+          type:
+            - string
+            - 'null'
+          description: Purchase order number of the contract, or `null` when it has none.
+          example: PO-12345
         lago_credit_allocation_id:
           type:
             - string
@@ -20073,16 +21096,34 @@ components:
             - 'null'
           description: Amount paid for the credit of an inbound transaction, in cents. 0 or `null` for free credit, and `null` for an outbound transaction.
           example: 50000
+        invoice_requires_successful_payment:
+          type:
+            - boolean
+            - 'null'
+          description: Whether the invoice of the credit purchase waits for its payment before it is finalized. `null` for a transaction without a purchase.
+          example: false
         credit_amount_cents:
           type: integer
           description: Credit that the transaction adds or takes out, in cents. Always above 0.
           example: 50000
+        credit_amount:
+          type: string
+          description: '`credit_amount_cents` in currency units, sent as a decimal string with the decimals of the currency.'
+          example: '500.00'
+          pattern: ^[0-9]+(\.[0-9]+)?$
         remaining_credit_amount_cents:
           type:
             - integer
             - 'null'
           description: Credit of an inbound transaction not spent yet, in cents. Settlement sets it to `credit_amount_cents`, and spending lowers it. `null` for an outbound transaction.
           example: 45000
+        remaining_credit_amount:
+          type:
+            - string
+            - 'null'
+          description: '`remaining_credit_amount_cents` in currency units, sent as a decimal string with the decimals of the currency. `null` for an outbound transaction.'
+          example: '450.00'
+          pattern: ^[0-9]+(\.[0-9]+)?$
         priority:
           type:
             - integer
@@ -20113,6 +21154,12 @@ components:
           description: UTC timestamp of the last update, with microsecond precision.
           example: '2025-03-01T00:00:00.000000Z'
           format: date-time
+        metadata:
+          type:
+            - object
+            - 'null'
+          description: Metadata of the transaction, as key and value pairs. Request `expands[]=metadata` on retrieval to include it. `null` when the transaction has no metadata.
+          additionalProperties: true
     ContractWalletTransactionsPaginated:
       type: object
       description: Page of transactions of a contract wallet, with the cursors to the next and previous pages.
@@ -20127,6 +21174,77 @@ components:
             $ref: '#/components/schemas/ContractWalletTransactionObject'
         meta:
           $ref: '#/components/schemas/CursorPaginationMeta'
+    ContractWalletTransactionCreateInput:
+      type: object
+      description: Request body to add credit to a contract wallet.
+      required:
+        - wallet_transaction
+      properties:
+        wallet_transaction:
+          type: object
+          description: Settings of the top-up.
+          required:
+            - external_id
+            - credit_amount
+          properties:
+            external_id:
+              type: string
+              description: Your ID for the top-up, unique among the transactions of the wallet. Send the same value to retry a request safely.
+              example: top_up_2025_03
+              minLength: 1
+              maxLength: 255
+            credit_amount:
+              type: string
+              description: Credit to add, in units of the wallet currency, sent as a decimal string. It must be above 0 and have no more decimals than the currency.
+              example: '500.00'
+              pattern: ^[0-9]+(\.[0-9]+)?$
+              maxLength: 64
+            purchase_amount_cents:
+              type: integer
+              description: Price of the credit, in cents of the wallet currency. When 0 or omitted, the credit is free. It must respect `top_up_min_amount_cents` and `top_up_max_amount_cents` of the wallet, free credit included, unless `ignore_top_up_limits` is `true`.
+              example: 45000
+              minimum: 0
+              default: 0
+            priority:
+              type:
+                - integer
+                - 'null'
+              description: Spending priority of the credit within the wallet, from 1 (highest) to 50 (lowest). When `null` or omitted, defaults to 50.
+              example: 50
+              minimum: 1
+              maximum: 50
+              default: 50
+            ignore_top_up_limits:
+              type:
+                - boolean
+                - 'null'
+              description: Whether to accept an amount outside the top-up limits of the wallet. Defaults to `false`.
+              example: false
+              default: false
+            invoice_requires_successful_payment:
+              type:
+                - boolean
+                - 'null'
+              description: Whether the invoice of the purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. Defaults to `false`, and has no effect on free credit.
+              example: false
+              default: false
+            metadata:
+              type:
+                - object
+                - 'null'
+              description: Metadata of the transaction, as key and value pairs. Up to 50 keys of at most 100 characters each. When `null` or omitted, the transaction has no metadata.
+              additionalProperties:
+                type:
+                  - string
+                  - 'null'
+                description: Value stored under this key, at most 255 characters, or `null`.
+                example: marketing
+                maxLength: 255
+              maxProperties: 50
+              example:
+                cost_center: marketing
+              propertyNames:
+                maxLength: 100
     ContractWalletTransaction:
       type: object
       description: Transaction of a contract wallet, which adds credit to the wallet or takes credit out of it.
@@ -20135,6 +21253,225 @@ components:
       properties:
         wallet_transaction:
           $ref: '#/components/schemas/ContractWalletTransactionObject'
+    ContractWalletTransactionVoidInput:
+      type: object
+      description: Request body to void the credit of a contract wallet transaction.
+      required:
+        - wallet_transaction
+      properties:
+        wallet_transaction:
+          type: object
+          description: Settings of the void.
+          required:
+            - external_id
+          properties:
+            external_id:
+              type: string
+              description: Your ID for the void, unique among the transactions of the wallet. Send the same value to retry a request safely.
+              example: void_2025_03
+              minLength: 1
+              maxLength: 255
+            credit_amount:
+              type: string
+              description: Credit to remove, in units of the wallet currency, sent as a decimal string. It must be above 0 and have no more decimals than the currency. When omitted, all the credit left is removed.
+              example: '100.00'
+              pattern: ^[0-9]+(\.[0-9]+)?$
+              maxLength: 64
+    ContractWalletConsumptionObject:
+      type: object
+      description: Credit of an inbound wallet transaction taken out by an outbound one.
+      required:
+        - lago_id
+        - lago_wallet_id
+        - wallet_code
+        - lago_inbound_wallet_transaction_id
+        - lago_outbound_wallet_transaction_id
+        - lago_fee_id
+        - lago_invoice_id
+        - currency
+        - credit_amount_cents
+        - credit_amount
+        - created_at
+        - updated_at
+      properties:
+        lago_id:
+          type: string
+          description: Unique Lago ID of the consumption.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        lago_wallet_id:
+          type: string
+          description: Lago ID of the contract wallet.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        wallet_code:
+          type: string
+          description: Code of the contract wallet.
+          example: prepaid
+        lago_inbound_wallet_transaction_id:
+          type: string
+          description: Lago ID of the transaction that funded the credit.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        lago_outbound_wallet_transaction_id:
+          type: string
+          description: Lago ID of the transaction that took the credit out.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        lago_fee_id:
+          type:
+            - string
+            - 'null'
+          description: Lago ID of the fee that the credit paid, or `null` when it is not linked to a fee, as for a void.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        lago_invoice_id:
+          type:
+            - string
+            - 'null'
+          description: Lago ID of the invoice that the credit paid, or `null` when there is none, as for a void.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          format: uuid
+        currency:
+          type: string
+          description: Currency of the wallet, as a three-letter ISO 4217 code.
+          example: USD
+        credit_amount_cents:
+          type: integer
+          description: Credit taken out, in cents of the wallet currency. Always above 0.
+          example: 5000
+        credit_amount:
+          type: string
+          description: '`credit_amount_cents` in currency units, sent as a decimal string with the decimals of the currency.'
+          example: '50.00'
+          pattern: ^[0-9]+(\.[0-9]+)?$
+        created_at:
+          type: string
+          description: UTC creation timestamp, with microsecond precision.
+          example: '2025-03-01T00:00:00.000000Z'
+          format: date-time
+        updated_at:
+          type: string
+          description: UTC timestamp of the last update, with microsecond precision.
+          example: '2025-03-01T00:00:00.000000Z'
+          format: date-time
+    ContractWalletConsumptionsPaginated:
+      type: object
+      description: Page of consumptions of a contract wallet, with the cursors to the next and previous pages.
+      required:
+        - wallet_consumptions
+        - meta
+      properties:
+        wallet_consumptions:
+          type: array
+          description: Consumptions of the wallet on this page, newest first.
+          items:
+            $ref: '#/components/schemas/ContractWalletConsumptionObject'
+        meta:
+          $ref: '#/components/schemas/CursorPaginationMeta'
+    PlanWalletCreditAllocationsCollection:
+      type: object
+      description: All the credit allocations of a plan wallet.
+      required:
+        - credit_allocations
+      properties:
+        credit_allocations:
+          type: array
+          description: Credit allocations of the wallet, newest first.
+          items:
+            $ref: '#/components/schemas/PlanWalletCreditAllocationObject'
+    CatalogWalletCreditAllocationCreateInput:
+      type: object
+      description: Request body to add a credit allocation to a wallet.
+      required:
+        - credit_allocation
+      properties:
+        credit_allocation:
+          $ref: '#/components/schemas/CatalogWalletCreditAllocationInput'
+    PlanWalletCreditAllocation:
+      type: object
+      description: Credit allocation of a plan wallet.
+      required:
+        - credit_allocation
+      properties:
+        credit_allocation:
+          $ref: '#/components/schemas/PlanWalletCreditAllocationObject'
+    CatalogWalletCreditAllocationUpdateInput:
+      type: object
+      description: Request body to update a credit allocation. Fields left out keep their value.
+      required:
+        - credit_allocation
+      properties:
+        credit_allocation:
+          type: object
+          description: 'Settings of the credit allocation to change. `trigger`, `product_code` and `product_filter_code` cannot change: a value other than the current one returns a 422 `value_cannot_be_changed` error.'
+          properties:
+            code:
+              type: string
+              description: Code of the credit allocation. On a plan wallet, it cannot change while the plan has a contract that is not canceled (422 `plan_locked`). On a contract wallet, a value other than the current one returns a 422 `value_cannot_be_changed` error.
+              example: monthly_grant
+              pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+              maxLength: 255
+            credit_amount:
+              type: string
+              description: Credit to add each time, in units of the wallet currency, sent as a decimal string. It must be above 0 and have no more decimals than the currency.
+              example: '100.00'
+              pattern: ^[0-9]+(\.[0-9]+)?$
+              maxLength: 64
+            threshold_credits:
+              type:
+                - string
+                - 'null'
+              description: Ongoing balance at which Lago adds the credit, in units of the wallet currency, sent as a decimal string of 0 or more. Refused for a `billing_cycle` allocation.
+              example: '20.00'
+              pattern: ^[0-9]+(\.[0-9]+)?$
+              maxLength: 64
+            purchase_amount_cents:
+              type:
+                - integer
+                - 'null'
+              description: Price of the credit added each time, in cents of the wallet currency. When 0, the credit is free. Refused for a `billing_cycle` allocation.
+              example: 10000
+              minimum: 0
+            invoice_requires_successful_payment:
+              type:
+                - boolean
+                - 'null'
+              description: Whether the invoice of each purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. Refused for a `billing_cycle` allocation.
+              example: false
+            billing_cycles:
+              type:
+                - integer
+                - 'null'
+              description: Number of billing cycles that grant the credit. When `null`, there is no limit. Refused for an `ongoing_balance` allocation.
+              example: 12
+              minimum: 1
+            priority:
+              type: integer
+              description: Spending priority of the credit within the wallet, from 1 (highest) to 50 (lowest).
+              example: 50
+              minimum: 1
+              maximum: 50
+          minProperties: 1
+    ContractWalletCreditAllocationsCollection:
+      type: object
+      description: All the credit allocations of a contract wallet.
+      required:
+        - credit_allocations
+      properties:
+        credit_allocations:
+          type: array
+          description: Credit allocations of the wallet, newest first.
+          items:
+            $ref: '#/components/schemas/ContractWalletCreditAllocationObject'
+    ContractWalletCreditAllocation:
+      type: object
+      description: Credit allocation of a contract wallet.
+      required:
+        - credit_allocation
+      properties:
+        credit_allocation:
+          $ref: '#/components/schemas/ContractWalletCreditAllocationObject'
     AlertThresholdObject:
       type: object
       description: Threshold of a wallet balance alert.

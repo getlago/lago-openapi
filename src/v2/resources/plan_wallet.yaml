@@ -20,7 +20,7 @@ get:
     - plan_wallets
   summary: Retrieve a wallet
   description: |-
-    Retrieves a wallet template of a catalog plan. Request `expands[]=taxes` to include its taxes and `expands[]=metadata` to include its metadata.
+    Retrieves a wallet template of a catalog plan. Request `expands[]=taxes` to include its taxes, `expands[]=metadata` its metadata and `expands[]=credit_allocations` its credit allocations.
 
     Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` read permission on the API key.
   operationId: findPlanWallet
@@ -38,11 +38,12 @@ get:
           several. Any other name returns a 400 error.
         items:
           type: string
-          description: Name of a relationship to include. `taxes` adds the wallet taxes and `metadata` adds its metadata.
+          description: Name of a relationship to include. `taxes` adds the wallet taxes, `metadata` its metadata and `credit_allocations` its credit allocations.
           example: taxes
           enum:
             - taxes
             - metadata
+            - credit_allocations
   responses:
     "200":
       description: Plan wallet
@@ -66,7 +67,7 @@ put:
     - plan_wallets
   summary: Update a wallet
   description: |-
-    Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
+    Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
 
     Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
   operationId: updatePlanWallet
@@ -102,7 +103,7 @@ patch:
     - plan_wallets
   summary: Update a wallet
   description: |-
-    Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `applies_to` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
+    Updates a wallet template of a catalog plan. Send only the fields to change. `tax_codes`, `scope` and `metadata` replace their current values. Contracts hold their own copy of the wallet, so the change reaches only contracts created on the plan or moved to it afterwards. The code cannot change while the plan has a contract that is not canceled.
 
     Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
   operationId: patchPlanWallet

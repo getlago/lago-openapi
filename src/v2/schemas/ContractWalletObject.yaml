@@ -14,7 +14,7 @@ required:
   - priority
   - top_up_min_amount_cents
   - top_up_max_amount_cents
-  - applies_to
+  - scope
   - balance_cents
   - ongoing_balance_cents
   - credits_balance
@@ -95,18 +95,26 @@ properties:
     type:
       - integer
       - "null"
-    description: Minimum amount of a paid top-up, in cents of the wallet currency, or `null` for no minimum.
+    description: >-
+      Minimum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no
+      minimum. Free credit counts as 0, so a wallet with a minimum refuses it unless the top-up sets
+      `ignore_top_up_limits` to `true`. Credit added by credit allocations is not limited.
     example: 1000
     minimum: 0
   top_up_max_amount_cents:
     type:
       - integer
       - "null"
-    description: Maximum amount of a paid top-up, in cents of the wallet currency, or `null` for no maximum.
+    description: >-
+      Maximum `purchase_amount_cents` of a top-up, in cents of the wallet currency, or `null` for no
+      maximum. Credit added by credit allocations is not limited.
     example: 100000
     minimum: 0
-  applies_to:
-    $ref: ./CatalogWalletAppliesToObject.yaml
+  scope:
+    type: array
+    description: Fees that the wallet can pay. Empty when the wallet is not limited to some fees.
+    items:
+      $ref: ./CatalogWalletScopeObject.yaml
   balance_cents:
     type: integer
     description: >-
@@ -116,8 +124,9 @@ properties:
   ongoing_balance_cents:
     type: integer
     description: >-
-      Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It stays 0
-      until Lago first computes it, as `last_ongoing_balance_sync_at` shows.
+      Balance after deducting the usage not invoiced yet, in cents of the wallet currency. It
+      equals `balance_cents` until Lago first computes it, while `last_ongoing_balance_sync_at` is
+      `null`.
     example: 42000
   credits_balance:
     type: string
@@ -160,7 +169,7 @@ properties:
     type: string
     description: >-
       UTC timestamp of the last update, with microsecond precision. An update that sends
-      `tax_codes`, `applies_to` or `metadata` also sets it.
+      `tax_codes`, `scope` or `metadata` also sets it.
     example: 2025-03-01T00:00:00.000000Z
     format: date-time
   deleted_at:
@@ -185,3 +194,10 @@ properties:
       Metadata of the wallet, as key and value pairs. Request `expands[]=metadata` on retrieval to
       include it. `null` when the wallet has no metadata.
     additionalProperties: true
+  credit_allocations:
+    type: array
+    description: >-
+      Credit allocations of the wallet, newest first. Request `expands[]=credit_allocations` on
+      retrieval to include them.
+    items:
+      $ref: ./ContractWalletCreditAllocationObject.yaml

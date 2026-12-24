@@ -1,0 +1,83 @@
+type: object
+description: Credit allocation to add to a wallet.
+required:
+  - code
+  - trigger
+  - credit_amount
+  - priority
+properties:
+  code:
+    type: string
+    description: >-
+      Code of the credit allocation, unique within the wallet. Letters, digits, `_`, `-` and `.` are allowed, and a code made only of dots is refused.
+    example: monthly_grant
+    pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
+    maxLength: 255
+  trigger:
+    type: string
+    description: >-
+      When Lago adds the credit. `billing_cycle` grants free credit at each billing cycle of `product_code`, and `ongoing_balance` adds credit when the ongoing balance falls to `threshold_credits`. A wallet holds at most one `ongoing_balance` allocation. It cannot change later.
+    example: billing_cycle
+    enum:
+      - billing_cycle
+      - ongoing_balance
+  product_code:
+    type:
+      - string
+      - "null"
+    description: >-
+      Code of the product whose billing cycles grant the credit. Required for a `billing_cycle` allocation and refused for the other. A rate card of the plan or contract must price the product (422 `product_not_priced` otherwise). It cannot change later.
+    example: api_requests
+  product_filter_code:
+    type:
+      - string
+      - "null"
+    description: >-
+      Code of a filter of `product_code`, to follow the billing cycles of this filter. Accepted only for a `billing_cycle` allocation. A rate card of the plan or contract must price the filter (422 `product_filter_not_priced` otherwise). It cannot change later.
+    example: eu
+  credit_amount:
+    type: string
+    description: >-
+      Credit to add each time, in units of the wallet currency, sent as a decimal string. It must be above 0 and have no more decimals than the currency.
+    example: "100.00"
+    pattern: ^[0-9]+(\.[0-9]+)?$
+    maxLength: 64
+  threshold_credits:
+    type:
+      - string
+      - "null"
+    description: >-
+      Ongoing balance at which Lago adds the credit, in units of the wallet currency, sent as a decimal string of 0 or more. Required for an `ongoing_balance` allocation. Refused for a `billing_cycle` allocation.
+    example: "20.00"
+    pattern: ^[0-9]+(\.[0-9]+)?$
+    maxLength: 64
+  purchase_amount_cents:
+    type:
+      - integer
+      - "null"
+    description: >-
+      Price of the credit added each time, in cents of the wallet currency. When 0, the credit is free. Required for an `ongoing_balance` allocation. Refused for a `billing_cycle` allocation.
+    example: 10000
+    minimum: 0
+  invoice_requires_successful_payment:
+    type:
+      - boolean
+      - "null"
+    description: >-
+      Whether the invoice of each purchase waits for its payment before it is finalized. In both cases, the credit is added only once the invoice is paid. Required for an `ongoing_balance` allocation. Refused for a `billing_cycle` allocation.
+    example: false
+  billing_cycles:
+    type:
+      - integer
+      - "null"
+    description: >-
+      Number of billing cycles that grant the credit. When `null` or omitted, there is no limit. Refused for an `ongoing_balance` allocation.
+    example: 12
+    minimum: 1
+  priority:
+    type: integer
+    description: >-
+      Spending priority of the credit within the wallet, from 1 (highest) to 50 (lowest).
+    example: 50
+    minimum: 1
+    maximum: 50

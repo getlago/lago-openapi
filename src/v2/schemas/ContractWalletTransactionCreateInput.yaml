@@ -1,0 +1,84 @@
+type: object
+description: Request body to add credit to a contract wallet.
+required:
+  - wallet_transaction
+properties:
+  wallet_transaction:
+    type: object
+    description: Settings of the top-up.
+    required:
+      - external_id
+      - credit_amount
+    properties:
+      external_id:
+        type: string
+        description: >-
+          Your ID for the top-up, unique among the transactions of the wallet. Send the same value to
+          retry a request safely.
+        example: top_up_2025_03
+        minLength: 1
+        maxLength: 255
+      credit_amount:
+        type: string
+        description: >-
+          Credit to add, in units of the wallet currency, sent as a decimal string. It must be above 0
+          and have no more decimals than the currency.
+        example: "500.00"
+        pattern: ^[0-9]+(\.[0-9]+)?$
+        maxLength: 64
+      purchase_amount_cents:
+        type: integer
+        description: >-
+          Price of the credit, in cents of the wallet currency. When 0 or omitted, the credit is free. It must
+          respect `top_up_min_amount_cents` and `top_up_max_amount_cents` of the wallet, free credit
+          included, unless `ignore_top_up_limits` is `true`.
+        example: 45000
+        minimum: 0
+        default: 0
+      priority:
+        type:
+          - integer
+          - "null"
+        description: >-
+          Spending priority of the credit within the wallet, from 1 (highest) to 50 (lowest). When
+          `null` or omitted, defaults to 50.
+        example: 50
+        minimum: 1
+        maximum: 50
+        default: 50
+      ignore_top_up_limits:
+        type:
+          - boolean
+          - "null"
+        description: Whether to accept an amount outside the top-up limits of the wallet. Defaults to `false`.
+        example: false
+        default: false
+      invoice_requires_successful_payment:
+        type:
+          - boolean
+          - "null"
+        description: >-
+          Whether the invoice of the purchase waits for its payment before it is finalized. In both
+          cases, the credit is added only once the invoice is paid. Defaults to `false`, and has no
+          effect on free credit.
+        example: false
+        default: false
+      metadata:
+        type:
+          - object
+          - "null"
+        description: >-
+          Metadata of the transaction, as key and value pairs. Up to 50 keys of at most 100 characters
+          each. When `null` or omitted, the transaction has no metadata.
+        additionalProperties:
+          type:
+            - string
+            - "null"
+          description: Value stored under this key, at most 255 characters, or `null`.
+          example: marketing
+          maxLength: 255
+        maxProperties: 50
+        example:
+          cost_center: marketing
+        propertyNames:
+          maxLength: 100
