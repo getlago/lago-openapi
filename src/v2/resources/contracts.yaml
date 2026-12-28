@@ -60,10 +60,10 @@ get:
     - name: plan_code
       in: query
       required: false
-      description: Returns the contracts created from the plan with this code. Exact match.
+      description: Returns the contracts created from the plan with this code, even if they do not follow it or the plan was deleted later. Exact match.
       schema:
         type: string
-        description: Returns the contracts created from the plan with this code. Exact match.
+        description: Returns the contracts created from the plan with this code, even if they do not follow it or the plan was deleted later. Exact match.
         example: startup_plan
     - name: external_customer_id
       in: query
@@ -104,14 +104,14 @@ get:
       required: false
       description: >-
         When `true`, returns the contracts that follow their plan (`sync_from_plan: true`). When
-        `false`, returns the others, such as the contracts without a plan. A value that is not a boolean
-        returns 422 `value_is_invalid` on `sync_from_plan`.
+        `false`, returns the others: the contracts without a plan, and those created from a plan without
+        following it. A value that is not a boolean returns 422 `value_is_invalid` on `sync_from_plan`.
       schema:
         type: boolean
         description: >-
           When `true`, returns the contracts that follow their plan (`sync_from_plan: true`). When
-          `false`, returns the others, such as the contracts without a plan. A value that is not a boolean
-          returns 422 `value_is_invalid` on `sync_from_plan`.
+          `false`, returns the others: the contracts without a plan, and those created from a plan without
+          following it. A value that is not a boolean returns 422 `value_is_invalid` on `sync_from_plan`.
         example: false
     - name: billing_entity_ids[]
       in: query
@@ -152,7 +152,7 @@ post:
     - contracts
   summary: Create contract
   description: |-
-    Creates a contract for an existing customer. With `plan_code`, Lago copies the rate cards of the plan onto the contract, with their units and rate phases. Without a plan, price the contract by attaching rate cards with `POST /contracts/{contract_external_id}/applied_rate_cards`.
+    Creates a contract for an existing customer. With `plan_code`, Lago copies the rate cards of the plan onto the contract, with their units and rate phases. The contract then follows its plan, unless you send `sync_from_plan` as `false` to only start from it. Without a plan, price the contract by attaching rate cards with `POST /contracts/{contract_external_id}/applied_rate_cards`.
 
     The start date sets the status: `active` when the start has arrived, `pending` when it is in the future. Lago activates a pending contract when its start arrives. A start in the past bills the periods elapsed since then. Send `status` as `draft` to prepare the contract without billing it, whatever its start: a draft keeps its rate cards, phases and settings editable until you publish it with `POST /contracts/{external_id}/publish`.
 

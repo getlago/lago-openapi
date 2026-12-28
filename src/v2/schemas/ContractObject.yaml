@@ -70,10 +70,12 @@ properties:
   sync_from_plan:
     type: boolean
     description: >-
-      Whether the contract follows its plan: it takes the plan's entitlements, the plan's taxes when
-      neither the rate card nor the contract has any, and the plan's currency, and the plan's code,
-      currency and rate cards cannot change while the contract uses it. `true` for every contract with
-      a plan, `false` for a contract without a plan.
+      Whether the contract follows its plan. When `true`, it takes the plan's entitlements, and the
+      plan's taxes when neither the rate card nor the contract has any. The plan's rate cards cannot
+      change, and the plan cannot be deleted, unless the contract is canceled. When `false`, the contract
+      has no plan, or was created from the one in `plan_code` with its own copy of its rate cards,
+      wallets, entitlements and taxes: later changes to the plan do not reach it. New rates of a rate
+      card reach every contract that uses the card, whatever this value.
     example: true
   currency:
     type: string
@@ -217,7 +219,7 @@ properties:
     description: >-
       Taxes of the contract itself, the most recently attached first. Lago applies them to fees that get
       no taxes from their rate card, and to credit purchases that get none from their wallet. Empty when
-      the contract has none: the taxes of the plan, then of the customer, then of the billing entity
-      apply. Request `expands[]=taxes` to include them.
+      the contract has none: the taxes of the plan if the contract follows it, then of the customer,
+      then of the billing entity apply. Request `expands[]=taxes` to include them.
     items:
       $ref: ./TaxObject.yaml
