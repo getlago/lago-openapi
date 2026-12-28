@@ -1,0 +1,27 @@
+type: object
+description: Request body to void the credit of a contract wallet transaction.
+required:
+  - wallet_transaction
+properties:
+  wallet_transaction:
+    type: object
+    description: Settings of the void.
+    required:
+      - external_id
+    properties:
+      external_id:
+        type: string
+        description: >-
+          Your ID for the void, unique among the transactions of the wallet. Send the same value to
+          retry a request safely.
+        example: void_2025_03
+        minLength: 1
+        maxLength: 255
+      credit_amount:
+        type: string
+        description: >-
+          Credit to remove, in units of the wallet currency, sent as a decimal string. It must be above
+          0 and have no more decimals than the currency. When omitted, all the credit left is removed.
+        example: "100.00"
+        pattern: ^[0-9]+(\.[0-9]+)?$
+        maxLength: 64

@@ -30,10 +30,24 @@ get:
     - contract_wallet_transactions
   summary: Retrieve a contract wallet transaction
   description: |-
-    Retrieves a transaction of a contract wallet. A transaction of another wallet returns a 404 error.
+    Retrieves a transaction of a contract wallet. A transaction of another wallet returns a 404 error. Request `expands[]=metadata` to include its metadata.
 
-    Requires the product catalog and catalog wallets to be enabled for the organization, and `wallet_transaction` read permission on the API key.
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
   operationId: findContractWalletTransaction
+  parameters:
+    - name: expands[]
+      in: query
+      required: false
+      description: Related records to include in the response. Any other name returns a 400 error.
+      schema:
+        type: array
+        description: Related records to include in the response. Any other name returns a 400 error.
+        items:
+          type: string
+          description: Name of a relationship to include. `metadata` adds the metadata of the transaction.
+          example: metadata
+          enum:
+            - metadata
   responses:
     "200":
       description: Contract wallet transaction

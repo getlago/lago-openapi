@@ -1,0 +1,152 @@
+parameters:
+  - name: plan_code
+    in: path
+    required: true
+    description: Code of the catalog plan.
+    schema:
+      type: string
+      description: Code of the catalog plan.
+      example: standard
+  - name: wallet_code
+    in: path
+    required: true
+    description: Code of the wallet template, unique within the plan.
+    schema:
+      type: string
+      description: Code of the wallet template, unique within the plan.
+      example: prepaid
+  - name: code
+    in: path
+    required: true
+    description: Code of the credit allocation, unique within the wallet.
+    schema:
+      type: string
+      description: Code of the credit allocation, unique within the wallet.
+      example: monthly_grant
+get:
+  tags:
+    - plan_wallet_credit_allocations
+  summary: Retrieve a credit allocation
+  description: |-
+    Retrieves a credit allocation of a plan wallet.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` read permission on the API key.
+  operationId: findPlanWalletCreditAllocation
+  responses:
+    "200":
+      description: Plan wallet credit allocation
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWalletCreditAllocation.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+put:
+  tags:
+    - plan_wallet_credit_allocations
+  summary: Update a credit allocation
+  description: |-
+    Updates a credit allocation of a plan wallet. Send only the fields to change. Credit allocations already copied to contract wallets do not change.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
+  operationId: updatePlanWalletCreditAllocation
+  requestBody:
+    required: true
+    description: Credit allocation update parameters
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/CatalogWalletCreditAllocationUpdateInput.yaml
+  responses:
+    "200":
+      description: Plan wallet credit allocation
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWalletCreditAllocation.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+patch:
+  tags:
+    - plan_wallet_credit_allocations
+  summary: Update a credit allocation
+  description: |-
+    Updates a credit allocation of a plan wallet. Send only the fields to change. Credit allocations already copied to contract wallets do not change.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
+  operationId: patchPlanWalletCreditAllocation
+  requestBody:
+    required: true
+    description: Credit allocation update parameters
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/CatalogWalletCreditAllocationUpdateInput.yaml
+  responses:
+    "200":
+      description: Plan wallet credit allocation
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWalletCreditAllocation.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+delete:
+  tags:
+    - plan_wallet_credit_allocations
+  summary: Delete a credit allocation
+  description: |-
+    Deletes a credit allocation of a plan wallet. Returns it with its `deleted_at`. Credit allocations already copied to contract wallets stay.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
+  operationId: destroyPlanWalletCreditAllocation
+  x-lago-cli-action: delete
+  responses:
+    "200":
+      description: Plan wallet credit allocation
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWalletCreditAllocation.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml

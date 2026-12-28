@@ -1,0 +1,72 @@
+parameters:
+  - name: contract_external_id
+    in: path
+    required: true
+    description: ID of the contract in your system.
+    schema:
+      type: string
+      description: ID of the contract in your system.
+      example: contract_123
+  - $ref: ../parameters/contract_code.yaml
+  - name: wallet_code
+    in: path
+    required: true
+    description: Code of the wallet, unique within the contract.
+    schema:
+      type: string
+      description: Code of the wallet, unique within the contract.
+      example: prepaid
+get:
+  tags:
+    - contract_wallet_consumptions
+  summary: List all contract wallet consumptions
+  description: |-
+    Lists the consumptions of a contract wallet, newest first. Each one links credit taken out by an outbound transaction to the inbound transaction that funded it. Pass `after` or `before` to move between pages. Offset parameters `page` and `per_page` are rejected.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
+  operationId: findAllContractWalletConsumptions
+  parameters:
+    - $ref: ../parameters/limit.yaml
+    - $ref: ../parameters/after.yaml
+    - $ref: ../parameters/before.yaml
+    - $ref: ../parameters/include_total_count.yaml
+    - $ref: ../parameters/created_at_from.yaml
+    - $ref: ../parameters/created_at_to.yaml
+    - name: wallet_transaction_id
+      in: query
+      required: false
+      description: Returns only the consumptions of this wallet transaction, whether it funded the credit or took it out.
+      schema:
+        type: string
+        description: Returns only the consumptions of this wallet transaction, whether it funded the credit or took it out.
+        example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        format: uuid
+    - name: invoice_id
+      in: query
+      required: false
+      description: Returns only the consumptions that paid this invoice.
+      schema:
+        type: string
+        description: Returns only the consumptions that paid this invoice.
+        example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        format: uuid
+  responses:
+    "200":
+      description: Page of contract wallet consumptions
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractWalletConsumptionsPaginated.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
