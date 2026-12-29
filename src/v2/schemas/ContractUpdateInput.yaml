@@ -43,16 +43,17 @@ properties:
       sync_from_plan:
         type: boolean
         description: >-
-          Whether the contract follows its plan. Omit it to keep the current value. `false` stops
-          following the plan: the contract keeps its rate cards, wallets and currency, and gets its own
-          copy of the entitlements and taxes of the plan. The entitlements it overrides or removed stay
-          as they are, and taxes of its own are kept instead of those of the plan. `true` follows the
-          plan again and overwrites the contract: the current rate cards and wallets of the plan replace
-          all those of the contract, and its own entitlements are dropped, as are its own taxes unless
-          you send `tax_codes`. Sent with a new `plan_code`, it says whether the contract follows the new
-          plan. `null`, or `true` when the contract has no plan or its plan was deleted, returns 422 with
-          `value_is_invalid` on `sync_from_plan`. Only for a draft or pending contract: an active
-          contract accepts only its current value.
+          Whether the contract follows its plan. Omit it to keep the current value, except that a
+          contract without a plan follows the one it gets. `false` stops following the plan: the contract
+          keeps its rate cards, wallets and currency, and gets its own copy of the entitlements and taxes
+          of the plan. The entitlements it overrides or removed stay as they are, and taxes of its own
+          are kept instead of those of the plan. `true` follows the plan again and overwrites the
+          contract: the current rate cards and wallets of the plan replace all those of the contract, and
+          its own entitlements are dropped, as are its own taxes unless you send `tax_codes`. Sent with a
+          new `plan_code`, it says whether the contract follows the new plan. `null`, or `true` when the
+          contract would end up with no plan or with a deleted one, returns 422 with `value_is_invalid`
+          on `sync_from_plan`. Only for a draft or pending contract: an active contract accepts only its
+          current value.
         example: true
       currency:
         type: string
