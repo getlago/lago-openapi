@@ -72,11 +72,11 @@ put:
   description: |-
     Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-    - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. When the contract does not follow its plan, its entitlements and taxes are replaced too. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
-    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+    - For a draft or pending contract, you can change the name, plan, `sync_from_plan`, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. When the contract does not follow its plan, its entitlements and taxes are replaced too. Changing `sync_from_plan` to `false` keeps its rate cards and wallets, and copies the entitlements and taxes of the plan onto the contract. Changing it to `true` overwrites the contract with the current configuration of its plan. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, `sync_from_plan`, start time, or billing anchor returns 422 with `contract_locked`.
     - A terminated or canceled contract returns 422 with `contract_locked`.
 
-    The external ID, contract code, and customer are fixed. If you send `status`, `currency` or `sync_from_plan`, use the current value. When you change the plan, `currency` must be that of the new plan. When you add a plan to a contract without one, send `sync_from_plan` as `true`. When you remove the plan, send `false`. Lago sends the `contract.updated` webhook after a successful update.
+    The external ID, contract code, and customer are fixed. If you send `status` or `currency`, use the current value. When you change the plan, `currency` must be that of the new plan. When you remove the plan, omit `sync_from_plan` or send `false`. Lago sends the `contract.updated` webhook after a successful update.
 
     Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: updateContract
@@ -114,11 +114,11 @@ patch:
   description: |-
     Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-    - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. When the contract does not follow its plan, its entitlements and taxes are replaced too. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
-    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+    - For a draft or pending contract, you can change the name, plan, `sync_from_plan`, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. When the contract does not follow its plan, its entitlements and taxes are replaced too. Changing `sync_from_plan` to `false` keeps its rate cards and wallets, and copies the entitlements and taxes of the plan onto the contract. Changing it to `true` overwrites the contract with the current configuration of its plan. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+    - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, `sync_from_plan`, start time, or billing anchor returns 422 with `contract_locked`.
     - A terminated or canceled contract returns 422 with `contract_locked`.
 
-    The external ID, contract code, and customer are fixed. If you send `status`, `currency` or `sync_from_plan`, use the current value. When you change the plan, `currency` must be that of the new plan. When you add a plan to a contract without one, send `sync_from_plan` as `true`. When you remove the plan, send `false`. Lago sends the `contract.updated` webhook after a successful update.
+    The external ID, contract code, and customer are fixed. If you send `status` or `currency`, use the current value. When you change the plan, `currency` must be that of the new plan. When you remove the plan, omit `sync_from_plan` or send `false`. Lago sends the `contract.updated` webhook after a successful update.
 
     Requires the product catalog to be enabled and `contract` write permission on the API key.
   operationId: patchContract

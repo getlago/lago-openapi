@@ -2974,11 +2974,11 @@ paths:
       description: |-
         Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-        - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. When the contract does not follow its plan, its entitlements and taxes are replaced too. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
-        - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+        - For a draft or pending contract, you can change the name, plan, `sync_from_plan`, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. When the contract does not follow its plan, its entitlements and taxes are replaced too. Changing `sync_from_plan` to `false` keeps its rate cards and wallets, and copies the entitlements and taxes of the plan onto the contract. Changing it to `true` overwrites the contract with the current configuration of its plan. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+        - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, `sync_from_plan`, start time, or billing anchor returns 422 with `contract_locked`.
         - A terminated or canceled contract returns 422 with `contract_locked`.
 
-        The external ID, contract code, and customer are fixed. If you send `status`, `currency` or `sync_from_plan`, use the current value. When you change the plan, `currency` must be that of the new plan. When you add a plan to a contract without one, send `sync_from_plan` as `true`. When you remove the plan, send `false`. Lago sends the `contract.updated` webhook after a successful update.
+        The external ID, contract code, and customer are fixed. If you send `status` or `currency`, use the current value. When you change the plan, `currency` must be that of the new plan. When you remove the plan, omit `sync_from_plan` or send `false`. Lago sends the `contract.updated` webhook after a successful update.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: updateContract
@@ -3016,11 +3016,11 @@ paths:
       description: |-
         Updates the supplied contract fields. PUT and PATCH accept the same partial update.
 
-        - For a draft or pending contract, you can change the name, plan, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. When the contract does not follow its plan, its entitlements and taxes are replaced too. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
-        - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, start time, or billing anchor returns 422 with `contract_locked`.
+        - For a draft or pending contract, you can change the name, plan, `sync_from_plan`, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. When the contract does not follow its plan, its entitlements and taxes are replaced too. Changing `sync_from_plan` to `false` keeps its rate cards and wallets, and copies the entitlements and taxes of the plan onto the contract. Changing it to `true` overwrites the contract with the current configuration of its plan. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
+        - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, `sync_from_plan`, start time, or billing anchor returns 422 with `contract_locked`.
         - A terminated or canceled contract returns 422 with `contract_locked`.
 
-        The external ID, contract code, and customer are fixed. If you send `status`, `currency` or `sync_from_plan`, use the current value. When you change the plan, `currency` must be that of the new plan. When you add a plan to a contract without one, send `sync_from_plan` as `true`. When you remove the plan, send `false`. Lago sends the `contract.updated` webhook after a successful update.
+        The external ID, contract code, and customer are fixed. If you send `status` or `currency`, use the current value. When you change the plan, `currency` must be that of the new plan. When you remove the plan, omit `sync_from_plan` or send `false`. Lago sends the `contract.updated` webhook after a successful update.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
       operationId: patchContract
@@ -15373,7 +15373,7 @@ components:
           example: startup_plan
         sync_from_plan:
           type: boolean
-          description: 'Whether the contract follows its plan. When `true`, it takes the plan''s entitlements, and the plan''s taxes when neither the rate card nor the contract has any. The plan''s rate cards cannot change, and the plan cannot be deleted, unless the contract is canceled. When `false`, the contract has no plan, or was created from the one in `plan_code` with its own copy of its rate cards, wallets, entitlements and taxes: later changes to the plan do not reach it. New rates of a rate card reach every contract that uses the card, whatever this value.'
+          description: 'Whether the contract follows its plan. When `true`, it takes the plan''s entitlements, and the plan''s taxes when neither the rate card nor the contract has any. The plan''s rate cards cannot change, and the plan cannot be deleted, unless the contract is canceled. When `false`, the contract has no plan, or has its own copy of the rate cards, wallets, entitlements and taxes of the one in `plan_code`: later changes to the plan do not reach it. It can change until the contract is active. New rates of a rate card reach every contract that uses the card, whatever this value.'
           example: true
         currency:
           type: string
@@ -15532,7 +15532,7 @@ components:
           type:
             - boolean
             - 'null'
-          description: 'Whether the contract follows its plan. Omitted or `null`, a contract with a plan follows it. Send `false` with `plan_code` to only start from the plan: the contract also gets its own copy of the entitlements and taxes of the plan, and later changes to the plan do not reach it. `true` without `plan_code`, or a value that is not a boolean, returns 422 `value_is_invalid`. It cannot be edited afterwards.'
+          description: 'Whether the contract follows its plan. Omitted or `null`, a contract with a plan follows it. Send `false` with `plan_code` to only start from the plan: the contract also gets its own copy of the entitlements and taxes of the plan, and later changes to the plan do not reach it. `true` without `plan_code`, or a value that is not a boolean, returns 422 `value_is_invalid`. It can change until the contract is active.'
           example: false
         currency:
           type:
@@ -15656,11 +15656,11 @@ components:
               type:
                 - string
                 - 'null'
-              description: 'Code of the new plan of the contract. A new plan, or `null` to remove it, replaces all the applied rate cards and wallets of the contract with those of the new plan, if any. The contract takes the currency of the new plan, and keeps its currency when the plan is removed. When the contract does not follow its plan (`sync_from_plan: false`), its entitlements are replaced too, and so are its taxes unless you send `tax_codes`. A contract without a plan follows the plan it gets, and keeps its own taxes and entitlements. The entitlements of the plan are added to them. The current code always means the current plan, even once it is deleted: to move to a new plan that reuses the code of a deleted one, remove the plan first. Only for a draft or pending contract.'
+              description: 'Code of the new plan of the contract. A new plan, or `null` to remove it, replaces all the applied rate cards and wallets of the contract with those of the new plan, if any. The contract takes the currency of the new plan, and keeps its currency when the plan is removed. When the contract does not follow its plan (`sync_from_plan: false`), its entitlements are replaced too, and so are its taxes unless you send `tax_codes`. A contract without a plan follows the plan it gets, unless you send `sync_from_plan` as `false`, and keeps its own taxes and entitlements. The entitlements of the plan are added to them. The current code always means the current plan, even once it is deleted: to move to a new plan that reuses the code of a deleted one, remove the plan first. Only for a draft or pending contract.'
               example: startup_plan
             sync_from_plan:
               type: boolean
-              description: Omit this field or send the current value, which cannot be edited. Another value or `null` returns 422 with `value_is_invalid` on `sync_from_plan`. When `plan_code` gives a plan to a contract without one, send `true`. When it removes the plan, send `false`.
+              description: 'Whether the contract follows its plan. Omit it to keep the current value. `false` stops following the plan: the contract keeps its rate cards, wallets and currency, and gets its own copy of the entitlements and taxes of the plan. The entitlements it overrides or removed stay as they are, and taxes of its own are kept instead of those of the plan. `true` follows the plan again and overwrites the contract: the current rate cards and wallets of the plan replace all those of the contract, and its own entitlements are dropped, as are its own taxes unless you send `tax_codes`. Sent with a new `plan_code`, it says whether the contract follows the new plan. `null`, or `true` when the contract has no plan or its plan was deleted, returns 422 with `value_is_invalid` on `sync_from_plan`. Only for a draft or pending contract: an active contract accepts only its current value.'
               example: true
             currency:
               type: string
@@ -15702,7 +15702,7 @@ components:
               type:
                 - array
                 - 'null'
-              description: Complete list of tax codes of the contract. It replaces the current taxes, and an empty list removes them, so fees use the taxes of the plan if the contract follows it, then of the customer, then of the billing entity. When `null` or omitted, the taxes stay, unless a contract that does not follow its plan changes plan. Lago refreshes the draft invoices that hold fees of the contract. An unknown code returns a 404 error, and a value that is not a list of strings returns 422 `value_is_invalid`. Can change on an active contract.
+              description: Complete list of tax codes of the contract. It replaces the current taxes, and an empty list removes them, so fees use the taxes of the plan if the contract follows it, then of the customer, then of the billing entity. When `null` or omitted, the taxes stay, unless a change of `plan_code` or `sync_from_plan` replaces them. Lago refreshes the draft invoices that hold fees of the contract. An unknown code returns a 404 error, and a value that is not a list of strings returns 422 `value_is_invalid`. Can change on an active contract.
               items:
                 type: string
                 description: Code of an existing tax.
