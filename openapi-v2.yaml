@@ -2335,7 +2335,7 @@ paths:
       description: |-
         Applies a rate card to a `draft` or `pending` contract, so that the contract bills the product of the rate card at its rates. Other contracts return 422 `contract_locked`.
 
-        A pending contract without a plan starts once it has a rate card. When its start has already passed, its first rate card makes Lago activate it and bill the periods elapsed since that start. When its `ended_at` has passed too, the request returns 422 `already_ended` on `ended_at`.
+        A pending contract without a plan starts once its start has arrived and it has a rate card. When its start has already passed, Lago activates it within a few minutes of its first rate card, not in this request, and bills the periods elapsed since that start. When its `ended_at` has passed too, the request returns 422 `already_ended` on `ended_at`.
 
         The rate card must be in the currency of the contract. Otherwise the request returns 422 `currency_does_not_match`. A contract prices a product, or a product filter, with one rate card only: a second one returns 422 `product_already_priced` or `product_filter_already_priced`.
 
@@ -2878,7 +2878,7 @@ paths:
 
         Only one draft, pending or active contract can use an `external_id` at a time: a second one returns 422 `value_already_exists` on `external_id`. Reuse the `external_id` once its contract is canceled or terminated, with a new `code`. A `code` already used with this `external_id`, even by a canceled or terminated contract, returns 422 `value_already_exist` on `code`.
 
-        An active contract accepts no new rate card, so a contract without a plan cannot start at creation: send `status` as `draft` or a `started_at` in the future. Otherwise the request returns 422 `value_is_mandatory` on `status`. The contract starts once it has a rate card: until then, it stays `pending`, even after its start, and Lago cancels it if its `ended_at` passes.
+        A contract without a plan waits for its first rate card, so that it bills from its start. It cannot start at creation: send `status` as `draft` or a `started_at` in the future. Otherwise the request returns 422 `value_is_mandatory` on `status`. Once published, it stays `pending` until its start has arrived and it has a rate card. If its `ended_at` passes while it still has none, Lago cancels it and sends `contract.canceled`.
 
         Lago sends `contract.created`, then `contract.started` when the contract starts at creation.
 
@@ -15397,8 +15397,8 @@ components:
               Without a plan, it also waits for its first rate card, even after `started_at`.
             - `active`: started. Its rate cards bill.
             - `terminated`: ended after it started, by a deletion or when `ended_at` passed.
-            - `canceled`: deleted before it started, or still without a plan and a rate card when `ended_at`
-              passed. It never billed.
+            - `canceled`: deleted before it started, or still `pending` with neither a plan nor a rate card
+              when `ended_at` passed. It never billed.
           example: active
           enum:
             - draft
@@ -15578,7 +15578,7 @@ components:
           type:
             - string
             - 'null'
-          description: Planned end of the contract, read like `started_at`. It must be in the future (422 `already_ended`) and not before `started_at`. When it passes, Lago terminates the contract, or cancels it when it has not started because it has neither a plan nor a rate card. Omitted or `null`, the contract has no planned end.
+          description: Planned end of the contract, read like `started_at`. It must be in the future (422 `already_ended`) and not before `started_at`. When it passes, Lago terminates the contract, or cancels it when it is still `pending` because it has neither a plan nor a rate card. Omitted or `null`, the contract has no planned end.
           example: '2026-02-28T23:59:59Z'
           format: date-time
         consolidate_invoice:

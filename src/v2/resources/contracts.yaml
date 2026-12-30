@@ -158,7 +158,7 @@ post:
 
     Only one draft, pending or active contract can use an `external_id` at a time: a second one returns 422 `value_already_exists` on `external_id`. Reuse the `external_id` once its contract is canceled or terminated, with a new `code`. A `code` already used with this `external_id`, even by a canceled or terminated contract, returns 422 `value_already_exist` on `code`.
 
-    An active contract accepts no new rate card, so a contract without a plan cannot start at creation: send `status` as `draft` or a `started_at` in the future. Otherwise the request returns 422 `value_is_mandatory` on `status`. The contract starts once it has a rate card: until then, it stays `pending`, even after its start, and Lago cancels it if its `ended_at` passes.
+    A contract without a plan waits for its first rate card, so that it bills from its start. It cannot start at creation: send `status` as `draft` or a `started_at` in the future. Otherwise the request returns 422 `value_is_mandatory` on `status`. Once published, it stays `pending` until its start has arrived and it has a rate card. If its `ended_at` passes while it still has none, Lago cancels it and sends `contract.canceled`.
 
     Lago sends `contract.created`, then `contract.started` when the contract starts at creation.
 
