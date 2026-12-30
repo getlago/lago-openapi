@@ -3612,13 +3612,18 @@ paths:
       tags:
         - customers
       summary: Retrieve customer attributed usage
-      description: This endpoint retrieves the usage of an active subscription broken down by the values of a usage attribution type, one level of the account tree at a time. Only charges whose billable metric uses the `count_agg` or `sum_agg` aggregation and is not recurring are included. By default, the usage covers the current billing period, narrowed to its last 31 days when the period is longer.
+      description: |-
+        This endpoint retrieves the usage of an active or terminated subscription broken down by the values of a usage attribution type, one level of the account tree at a time. Only charges whose billable metric uses the `count_agg` or `sum_agg` aggregation and is not recurring are included.
+
+        By default, the usage covers the current billing period, narrowed to its last 31 days when the period is longer. For a terminated subscription, it covers the last billing period up to the termination, narrowed to about the last 31 days before the termination when the period is longer. A subscription terminated on the first day of a billing period returns the period that just ended.
+
+        One response covers one subscription. When the requested period crosses a plan change, only the usage of the newer subscription is returned, starting at the returned `from_datetime`. To get the earlier part, send a second request with `to_datetime` set to that value.
       operationId: findCustomerAttributedUsage
       parameters:
         - $ref: '#/components/parameters/external_customer_id_path'
         - name: external_subscription_id
           in: query
-          description: The unique identifier of the subscription within your application. The subscription must be active.
+          description: The unique identifier of the subscription within your application. When several active or terminated subscriptions share it, for example after a plan change, the active one is used, or the most recently terminated one when none is active. When `to_datetime` is sent, only the subscriptions that started before it are considered.
           required: true
           explode: true
           schema:
@@ -3650,7 +3655,7 @@ paths:
               department: rnd
         - name: from_datetime
           in: query
-          description: Start of the period, in ISO 8601 format. It must be sent together with `to_datetime`, and the period cannot be longer than 31 days. It is moved to the start of the subscription when earlier.
+          description: Start of the period, in ISO 8601 format. It must be sent together with `to_datetime`, and the period cannot be longer than 31 days. It is moved to the start of the subscription when earlier. For a terminated subscription, it must be before the termination, otherwise an `invalid_date_range` validation error is returned.
           required: false
           explode: true
           schema:
@@ -3659,7 +3664,7 @@ paths:
             example: '2022-04-01T00:00:00Z'
         - name: to_datetime
           in: query
-          description: End of the period, in ISO 8601 format. It must be sent together with `from_datetime`.
+          description: End of the period, in ISO 8601 format. It must be sent together with `from_datetime`. For a terminated subscription, it is moved back to the termination when later.
           required: false
           explode: true
           schema:
@@ -21549,7 +21554,7 @@ components:
         lago_subscription_id:
           type: string
           format: uuid
-          description: Unique identifier of the subscription, created by Lago.
+          description: Unique identifier of the subscription, created by Lago. It identifies which subscription was used when several share the same external identifier.
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         external_subscription_id:
           type: string
@@ -21569,12 +21574,12 @@ components:
         from_datetime:
           type: string
           format: date-time
-          description: Start of the period of the usage, in UTC.
+          description: Start of the period actually covered by the usage, in UTC. The period can be shorter than the requested one.
           example: '2022-04-01T00:00:00Z'
         to_datetime:
           type: string
           format: date-time
-          description: End of the period of the usage, in UTC.
+          description: End of the period actually covered by the usage, in UTC. The period can be shorter than the requested one.
           example: '2022-04-30T23:59:59Z'
         currency:
           $ref: '#/components/schemas/Currency'
