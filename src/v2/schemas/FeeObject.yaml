@@ -39,8 +39,12 @@ required:
   - unit_amount_cents
   - precise_unit_amount_cents
   - amount_cents
+  - wallet_credits_before_tax_amount_cents
   - sub_total_excluding_taxes_amount_cents
   - taxes_amount_cents
+  - sub_total_including_taxes_amount_cents
+  - credit_notes_amount_cents
+  - wallet_credits_after_tax_amount_cents
   - total_amount_cents
   - amount_details
   - pricing_unit_details
@@ -319,21 +323,30 @@ properties:
     description: >-
       Price of one unit, rounded to the cent, in cents. Use `precise_unit_amount_cents` for the exact
       value.
-    example: 100
+    example: 200
   precise_unit_amount_cents:
     type: string
     description: >-
       Price of one unit before rounding, in cents, sent as a decimal string. A blended price, such as
       a volume price with a flat fee, can include fractions of a cent.
-    example: "100.0"
+    example: "200.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   amount_cents:
     type: integer
-    description: Amount of the fee before discounts and taxes, in cents.
+    description: Amount of the fee before coupon discounts, taxes and credits, in cents.
+    example: 2000
+  wallet_credits_before_tax_amount_cents:
+    type: integer
+    description: >-
+      Value of contract wallet credits deducted from the fee before tax, in cents. `0` when no
+      before-tax wallet credits were applied.
     example: 1000
   sub_total_excluding_taxes_amount_cents:
     type: integer
-    description: Amount of the fee after discounts and before taxes, in cents.
+    description: >-
+      Taxable subtotal of the fee, in cents, after subtracting its share of coupon discounts and
+      `wallet_credits_before_tax_amount_cents` from `amount_cents`. The subtotal does not go below
+      zero when before-tax wallet credits are applied.
     example: 1000
   taxes_amount_cents:
     type: integer
@@ -341,10 +354,36 @@ properties:
       Total tax charged on the fee, in cents. Request `expands[]=applied_taxes` for the amount of each
       tax.
     example: 200
+  sub_total_including_taxes_amount_cents:
+    type: integer
+    description: >-
+      Taxable subtotal plus `taxes_amount_cents`, in cents, before applied credit notes and
+      after-tax wallet credits are deducted.
+    example: 1200
+  credit_notes_amount_cents:
+    type: integer
+    description: >-
+      Share of applied credit note balances deducted from the fee after tax, in cents. `0` when no
+      credit note balance was applied.
+    example: 0
+  wallet_credits_after_tax_amount_cents:
+    type: integer
+    description: >-
+      Value of contract wallet credits deducted from the fee after taxes and applied credit notes,
+      in cents. `0` when no after-tax wallet credits were applied.
+    example: 500
   total_amount_cents:
     type: integer
-    description: "`amount_cents` plus `taxes_amount_cents`, in cents."
-    example: 1200
+    description: >-
+      Net amount of the fee, in cents: `sub_total_including_taxes_amount_cents` (which already
+      reflects coupon discounts and before-tax wallet credits) minus `credit_notes_amount_cents`
+      and `wallet_credits_after_tax_amount_cents`. Lago uses the already rounded tax amount and
+      the unrounded taxable subtotal and credit deductions. It rounds the result to cents and
+      never returns less than zero, so the result can differ from the same calculation using the
+      displayed amounts. Fee totals may not add up to the invoice total because taxes are rounded
+      separately for each fee and for the invoice. Invoice payments and offsets do not reduce the
+      fee total. Use the invoice's `total_due_amount_cents` for the amount still outstanding.
+    example: 700
   amount_details:
     type: object
     description: >-

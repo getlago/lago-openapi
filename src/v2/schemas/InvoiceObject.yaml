@@ -149,52 +149,66 @@ properties:
     type: integer
     description: Sum of the `amount_cents` of the invoice's fees, in cents, before discounts, taxes and credit notes.
     example: 10000
+  wallet_credits_before_tax_amount_cents:
+    type: integer
+    description: >-
+      Value of contract wallet credits deducted before tax, in the invoice currency's minor units.
+      Present only on contract invoices. `0` when no before-tax wallet credits were applied.
+    example: 3000
   sub_total_excluding_taxes_amount_cents:
     type: integer
-    description: Subtotal after discounts and before taxes, in cents.
-    example: 10000
+    description: Subtotal after discounts and before-tax wallet credits, in cents, before taxes are added.
+    example: 7000
   taxes_amount_cents:
     type: integer
     description: >-
       Total tax charged on the invoice, in cents. Request `expands[]=applied_taxes` for the amount
       of each tax.
-    example: 2000
+    example: 1400
   sub_total_including_taxes_amount_cents:
     type: integer
     description: >-
-      `sub_total_excluding_taxes_amount_cents` plus `taxes_amount_cents`, in cents, before credit
-      notes are applied.
-    example: 12000
+      `sub_total_excluding_taxes_amount_cents` plus `taxes_amount_cents`, in cents, before applied
+      credit notes and after-tax wallet credits are deducted.
+    example: 8400
   credit_notes_amount_cents:
     type: integer
     description: >-
       Credit from the customer's credit notes deducted from this invoice, in cents. Lago applies
       the available credit note balances when it finalizes the invoice.
-    example: 1000
+    example: 0
+  wallet_credits_after_tax_amount_cents:
+    type: integer
+    description: >-
+      Value of contract wallet credits deducted after taxes and applied credit notes, in the invoice
+      currency's minor units. Present only on contract invoices. `0` when no after-tax wallet
+      credits were applied.
+    example: 6000
   total_amount_cents:
     type: integer
     description: >-
       Amount billed to the customer, in cents: `sub_total_including_taxes_amount_cents` minus
-      `credit_notes_amount_cents`. Use `total_due_amount_cents` for the amount still to collect.
-    example: 11000
+      `credit_notes_amount_cents` and any `wallet_credits_after_tax_amount_cents`.
+      Use `total_due_amount_cents` for the amount still to collect.
+    example: 2400
   total_offsetted_credit_note_amount_cents:
     type: integer
     description: >-
       Amount of this invoice settled by the `offset_amount_cents` of its finalized credit notes,
       in cents.
-    example: 2000
+    example: 0
   total_paid_amount_cents:
     type: integer
     description: >-
       Amount paid on this invoice, in cents. Credit note offsets are not included: see
       `total_offsetted_credit_note_amount_cents`.
-    example: 4000
+    example: 0
   total_due_amount_cents:
     type: integer
     description: >-
       Amount still to collect, in cents: `total_amount_cents` minus `total_paid_amount_cents` and
       `total_offsetted_credit_note_amount_cents`. Always `0` on a voided invoice.
-    example: 5000
+    example: 2400
   pdf_url:
     type:
       - string
@@ -278,3 +292,11 @@ properties:
       invoice. Request `expands[]=error_details` to include them.
     items:
       $ref: ./ErrorDetailObject.yaml
+  applied_wallet_credits:
+    type: array
+    description: >-
+      Credits consumed from each contributing contract wallet, including wallets that were later
+      deleted. Included in the invoice detail response only when requested with
+      `expands[]=applied_wallet_credits`. Returns an empty array if no contract wallet contributed.
+    items:
+      $ref: ./InvoiceAppliedWalletCreditObject.yaml
