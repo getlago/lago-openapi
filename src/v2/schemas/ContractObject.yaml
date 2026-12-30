@@ -93,9 +93,11 @@ properties:
 
       - `draft`: being prepared. It does not bill until it is published.
       - `pending`: published, waiting for its start. Lago activates it when `started_at` arrives.
+        Without a plan, it also waits for its first rate card, even after `started_at`.
       - `active`: started. Its rate cards bill.
       - `terminated`: ended after it started, by a deletion or when `ended_at` passed.
-      - `canceled`: deleted before it started. It never billed.
+      - `canceled`: deleted before it started, or still `pending` with neither a plan nor a rate card
+        when `ended_at` passed. It never billed.
     example: active
     enum:
       - draft
@@ -158,7 +160,8 @@ properties:
       - "null"
     description: >-
       Planned end of the contract, in UTC, with microsecond precision. When it passes, Lago terminates
-      the active contract. `null` when no end is planned.
+      the active contract, or cancels a pending one that has neither a plan nor a rate card. `null` when
+      no end is planned.
     example: null
     format: date-time
   terminated_at:
@@ -175,8 +178,8 @@ properties:
       - string
       - "null"
     description: >-
-      Time the contract was canceled by a deletion as a draft or pending contract, in UTC, with
-      microsecond precision. `null` unless `status` is `canceled`.
+      Time the contract was canceled, in UTC, with microsecond precision: when it was deleted as a draft
+      or pending contract, or its `ended_at`. `null` unless `status` is `canceled`.
     example: null
     format: date-time
   created_at:

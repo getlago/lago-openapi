@@ -2335,6 +2335,8 @@ paths:
       description: |-
         Applies a rate card to a `draft` or `pending` contract, so that the contract bills the product of the rate card at its rates. Other contracts return 422 `contract_locked`.
 
+        A pending contract without a plan starts once its start has arrived and it has a rate card. When its start has already passed, Lago activates it within a few minutes of its first rate card, not in this request, and bills the periods elapsed since that start. When its `ended_at` has passed too, the request returns 422 `already_ended` on `ended_at`.
+
         The rate card must be in the currency of the contract. Otherwise the request returns 422 `currency_does_not_match`. A contract prices a product, or a product filter, with one rate card only: a second one returns 422 `product_already_priced` or `product_filter_already_priced`.
 
         The applied rate card starts on the contract start date and aligns its billing cycles to the contract billing anchor unless `billing_anchor_date` is sent. Without `rate_phases`, it gets one indefinite phase with code `default`. Lago sends `contract_rate_card.created`.
@@ -2876,6 +2878,8 @@ paths:
 
         Only one draft, pending or active contract can use an `external_id` at a time: a second one returns 422 `value_already_exists` on `external_id`. Reuse the `external_id` once its contract is canceled or terminated, with a new `code`. A `code` already used with this `external_id`, even by a canceled or terminated contract, returns 422 `value_already_exist` on `code`.
 
+        A contract without a plan waits for its first rate card, so that it bills from its start. It cannot start at creation: send `status` as `draft` or a `started_at` in the future. Otherwise the request returns 422 `value_is_mandatory` on `status`. Once published, it stays `pending` until its start has arrived and it has a rate card. If its `ended_at` passes while it still has none, Lago cancels it and sends `contract.canceled`.
+
         Lago sends `contract.created`, then `contract.started` when the contract starts at creation.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
@@ -2978,6 +2982,8 @@ paths:
         - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, `sync_from_plan`, start time, or billing anchor returns 422 with `contract_locked`.
         - A terminated or canceled contract returns 422 with `contract_locked`.
 
+        A contract with neither a plan nor a rate card cannot start. Moving the start of such a pending contract from the future to now or earlier returns 422 `value_is_mandatory` on `applied_rate_cards`, also when the same request removes the plan, which removes its rate cards. If its start has already passed, you can still correct it, and the contract stays `pending`.
+
         The external ID, contract code, and customer are fixed. If you send `status` or `currency`, use the current value. When you change the plan, `currency` must be that of the new plan. When you remove the plan, omit `sync_from_plan` or send `false`. Lago sends the `contract.updated` webhook after a successful update.
 
         Requires the product catalog to be enabled and `contract` write permission on the API key.
@@ -3019,6 +3025,8 @@ paths:
         - For a draft or pending contract, you can change the name, plan, `sync_from_plan`, billing dates, taxes, and invoice settings. Changing `plan_code` replaces its rate cards and wallets, including those attached directly, and gives the contract the currency of the new plan. When the contract does not follow its plan, its entitlements and taxes are replaced too. Changing `sync_from_plan` to `false` keeps its rate cards and wallets, and copies the entitlements and taxes of the plan onto the contract. Changing it to `true` overwrites the contract with the current configuration of its plan. Changing the start or billing anchor updates the schedule for rate cards that follow it. A pending contract activates if its new start time has arrived. A draft stays a draft until published.
         - For an active contract, you can change `name`, `ended_at`, `purchase_order_number`, `consolidate_invoice`, `invoice_custom_section`, and `tax_codes`. Changing the plan, `sync_from_plan`, start time, or billing anchor returns 422 with `contract_locked`.
         - A terminated or canceled contract returns 422 with `contract_locked`.
+
+        A contract with neither a plan nor a rate card cannot start. Moving the start of such a pending contract from the future to now or earlier returns 422 `value_is_mandatory` on `applied_rate_cards`, also when the same request removes the plan, which removes its rate cards. If its start has already passed, you can still correct it, and the contract stays `pending`.
 
         The external ID, contract code, and customer are fixed. If you send `status` or `currency`, use the current value. When you change the plan, `currency` must be that of the new plan. When you remove the plan, omit `sync_from_plan` or send `false`. Lago sends the `contract.updated` webhook after a successful update.
 
@@ -3102,9 +3110,9 @@ paths:
       description: |-
         Publishes a draft contract so that it can bill. A draft whose start is in the future becomes `pending`, and Lago activates it when the start arrives. A draft whose start has passed becomes `active` at once, and Lago bills the periods elapsed since the start, which can produce several invoices. Rate cards that bill usage in advance do not bill the usage events received while the contract was a draft.
 
-        Lago sends `contract.published`, then `contract.started` when the contract becomes active. Publishing a `pending` or `active` contract again changes nothing and sends nothing, except that a pending contract whose start has passed is activated. A retry is therefore safe.
+        Lago sends `contract.published`, then `contract.started` when the contract becomes active. Publishing a `pending` or `active` contract again changes nothing and sends nothing, except that a pending contract whose start has passed is activated, unless it has neither a plan nor a rate card. A retry is therefore safe.
 
-        The request returns 422 when the contract is canceled or terminated (`cannot_publish`), has no `started_at` (`value_is_mandatory`), has an `ended_at` in the past (`already_ended`), belongs to a deleted customer (`customer_deleted`), or shares its `external_id` with a pending or active contract (`active_contract_exists` or `value_already_exists`). A `concurrency_conflict` error means that another operation holds the contract: retry once it ends.
+        The request returns 422 when the contract is canceled or terminated (`cannot_publish`), has no `started_at` (`value_is_mandatory`), has an `ended_at` in the past (`already_ended`), is a draft whose start has passed with neither a plan nor a rate card (`value_is_mandatory` on `applied_rate_cards`), belongs to a deleted customer (`customer_deleted`), or shares its `external_id` with a pending or active contract (`active_contract_exists` or `value_already_exists`). A `concurrency_conflict` error means that another operation holds the contract: retry once it ends.
 
         Requires Lago v1.58.0 or later, the product catalog to be enabled and `contract` write permission on the API key.
       operationId: publishContract
@@ -15386,9 +15394,11 @@ components:
 
             - `draft`: being prepared. It does not bill until it is published.
             - `pending`: published, waiting for its start. Lago activates it when `started_at` arrives.
+              Without a plan, it also waits for its first rate card, even after `started_at`.
             - `active`: started. Its rate cards bill.
             - `terminated`: ended after it started, by a deletion or when `ended_at` passed.
-            - `canceled`: deleted before it started. It never billed.
+            - `canceled`: deleted before it started, or still `pending` with neither a plan nor a rate card
+              when `ended_at` passed. It never billed.
           example: active
           enum:
             - draft
@@ -15435,7 +15445,7 @@ components:
           type:
             - string
             - 'null'
-          description: Planned end of the contract, in UTC, with microsecond precision. When it passes, Lago terminates the active contract. `null` when no end is planned.
+          description: Planned end of the contract, in UTC, with microsecond precision. When it passes, Lago terminates the active contract, or cancels a pending one that has neither a plan nor a rate card. `null` when no end is planned.
           example: null
           format: date-time
         terminated_at:
@@ -15449,7 +15459,7 @@ components:
           type:
             - string
             - 'null'
-          description: Time the contract was canceled by a deletion as a draft or pending contract, in UTC, with microsecond precision. `null` unless `status` is `canceled`.
+          description: 'Time the contract was canceled, in UTC, with microsecond precision: when it was deleted as a draft or pending contract, or its `ended_at`. `null` unless `status` is `canceled`.'
           example: null
           format: date-time
         created_at:
@@ -15526,7 +15536,7 @@ components:
           type:
             - string
             - 'null'
-          description: Code of the plan to create the contract from. Lago copies the rate cards of the plan onto the contract, with their units and rate phases. Omitted or `null`, the contract has no plan, and you price it by applying rate cards to it.
+          description: 'Code of the plan to create the contract from. Lago copies the rate cards of the plan onto the contract, with their units and rate phases. Omitted or `null`, the contract has no plan, and you price it by applying rate cards to it: it must then be a draft or start in the future (422 `value_is_mandatory` on `status`).'
           example: startup_plan
         sync_from_plan:
           type:
@@ -15561,14 +15571,14 @@ components:
           type:
             - string
             - 'null'
-          description: Start of the contract, as an ISO 8601 date and time. A value without a UTC offset is read in the timezone of the customer. Omitted or `null`, the contract starts at its creation. A start in the future creates a `pending` contract, which Lago activates when the start arrives. A start in the past bills the periods elapsed since then. Required for a draft.
+          description: Start of the contract, as an ISO 8601 date and time. A value without a UTC offset is read in the timezone of the customer. Omitted or `null`, the contract starts at its creation. A start in the future creates a `pending` contract, which Lago activates when the start arrives. A start in the past bills the periods elapsed since then. Required for a draft. Without a plan, a contract that is not a draft must start in the future.
           example: '2025-03-01T00:00:00Z'
           format: date-time
         ended_at:
           type:
             - string
             - 'null'
-          description: Planned end of the contract, read like `started_at`. It must be in the future (422 `already_ended`) and not before `started_at`. When it passes, Lago terminates the contract. Omitted or `null`, the contract has no planned end.
+          description: Planned end of the contract, read like `started_at`. It must be in the future (422 `already_ended`) and not before `started_at`. When it passes, Lago terminates the contract, or cancels it when it is still `pending` because it has neither a plan nor a rate card. Omitted or `null`, the contract has no planned end.
           example: '2026-02-28T23:59:59Z'
           format: date-time
         consolidate_invoice:
@@ -15678,7 +15688,7 @@ components:
               type:
                 - string
                 - 'null'
-              description: 'New start of the contract, as an ISO 8601 date and time. A value without a UTC offset is read in the timezone of the customer. `null` keeps the current start. A pending contract whose new start is now or earlier becomes active at once. A draft stays a draft until it is published. Only for a draft or pending contract: an active contract accepts only its current value.'
+              description: 'New start of the contract, as an ISO 8601 date and time. A value without a UTC offset is read in the timezone of the customer. `null` keeps the current start. A pending contract whose new start is now or earlier becomes active at once, unless it has neither a plan nor a rate card. A draft stays a draft until it is published. Only for a draft or pending contract: an active contract accepts only its current value.'
               example: '2025-03-01T00:00:00Z'
               format: date-time
             ended_at:

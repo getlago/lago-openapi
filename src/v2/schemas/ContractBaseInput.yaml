@@ -33,7 +33,8 @@ properties:
     description: >-
       Code of the plan to create the contract from. Lago copies the rate cards of the plan onto the
       contract, with their units and rate phases. Omitted or `null`, the contract has no plan, and you
-      price it by applying rate cards to it.
+      price it by applying rate cards to it: it must then be a draft or start in the future (422
+      `value_is_mandatory` on `status`).
     example: startup_plan
   sync_from_plan:
     type:
@@ -90,7 +91,8 @@ properties:
       Start of the contract, as an ISO 8601 date and time. A value without a UTC offset is read in the
       timezone of the customer. Omitted or `null`, the contract starts at its creation. A start in the
       future creates a `pending` contract, which Lago activates when the start arrives. A start in the
-      past bills the periods elapsed since then. Required for a draft.
+      past bills the periods elapsed since then. Required for a draft. Without a plan, a contract that
+      is not a draft must start in the future.
     example: 2025-03-01T00:00:00Z
     format: date-time
   ended_at:
@@ -99,8 +101,9 @@ properties:
       - "null"
     description: >-
       Planned end of the contract, read like `started_at`. It must be in the future (422
-      `already_ended`) and not before `started_at`. When it passes, Lago terminates the contract.
-      Omitted or `null`, the contract has no planned end.
+      `already_ended`) and not before `started_at`. When it passes, Lago terminates the contract, or
+      cancels it when it is still `pending` because it has neither a plan nor a rate card. Omitted or
+      `null`, the contract has no planned end.
     example: 2026-02-28T23:59:59Z
     format: date-time
   consolidate_invoice:
