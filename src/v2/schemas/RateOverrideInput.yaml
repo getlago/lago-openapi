@@ -2,10 +2,13 @@ type: object
 properties:
   rate_model:
     type: string
-    description: Pricing model. Fixed products support standard, graduated and
-      volume. Volume cannot be billed in advance; dynamic requires a sum metric.
-      Proration and aggregation can impose further restrictions.
-    example: standard
+    description: >-
+      Pricing model of the override, with the same limits as the rates of the rate card. Fixed
+      products accept `standard`, `graduated` and `volume`. `dynamic` needs a metric that sums its
+      values. `percentage` and `graduated_percentage` do not accept a metric that keeps the latest
+      value. A rate card billed in advance refuses `volume`, and a prorated rate card accepts fewer
+      models.
+    example: graduated
     enum:
       - standard
       - graduated
@@ -17,25 +20,35 @@ properties:
       - dynamic
   rate_properties:
     $ref: ./RatePropertiesInput.yaml
+    description: >-
+      Pricing settings of `rate_model`, in the same format as the rates of a rate card.
+      `pricing_group_keys` is not accepted on an override.
   min_amount_cents:
     type: integer
-    description: Minimum charge in cents. Allowed only for arrears billing.
-    example: 0
+    description: >-
+      Minimum amount billed for each billing period of the phase, in cents of the rate card
+      currency. When usage costs less, Lago adds a fee for the difference. A value above 0 is
+      accepted only on rate cards billed in arrears. Defaults to 0.
+    example: 5000
     minimum: 0
     default: 0
   billing_interval_count:
     type:
       - integer
       - "null"
-    description: Number of billing interval units. Omit or set to null to inherit the rate interval count.
+    description: >-
+      Number of `billing_interval_unit` units in one billing period of the phase. When `null` or
+      omitted, the phase uses the count of the rate.
     example: 1
     minimum: 1
   billing_interval_unit:
     type:
       - string
       - "null"
-    description: Unit of the billing interval.
-    example: day
+    description: >-
+      Time unit of the billing interval of the phase. When `null` or omitted, the phase uses the
+      unit of the rate.
+    example: month
     enum:
       - day
       - week
@@ -46,11 +59,15 @@ properties:
     type:
       - string
       - "null"
-    description: Conversion rate. Required when the rate card uses a pricing unit.
-      Sent as a decimal string.
-    example: "1.5"
+    description: >-
+      Value of one pricing unit in the rate card currency, sent as a decimal string. Required when
+      the rate card uses a pricing unit.
+    example: "0.5"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
 required:
   - rate_model
-description: A complete pricing override. Structural fields such as currency,
-  billing timing and proration cannot be overridden.
+description: >-
+  Complete pricing that replaces the rate of the rate card during a phase. Fields that belong to the
+  rate card, such as `currency`, `billing_timing`, `proration`, `display_on_invoice`,
+  `regroup_paid_fees` and `applied_pricing_unit_code`, cannot be overridden and return a 422
+  `not_overridable` error.

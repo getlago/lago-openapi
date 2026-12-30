@@ -1,6 +1,8 @@
 type: object
-description: Pricing tier. Upper bounds must increase and the final tier must
-  have a null upper bound. Do not send from_value.
+description: >-
+  Price tier. Give the upper bound of every tier except the last, as positive values that rise
+  from tier to tier. Lago starts the first tier at 0 and each later tier at the upper bound of the
+  previous one.
 not:
   required:
     - from_value
@@ -12,27 +14,34 @@ properties:
       - string
       - number
       - "null"
-    description: Upper bound of this tier, sent as a decimal string. Null marks the
-      final, open-ended tier.
-    example: null
+    description: >-
+      Upper bound of the tier, as a number or a decimal string with at most 15 significant digits.
+      `null` for the last tier, which is open-ended.
+    example: "1000"
   flat_amount:
     type:
       - number
       - string
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: >-
+      Flat amount billed for the tier once usage reaches it. With `volume`, only the tier that the
+      total selects bills it. Required for every tier. Send it as a decimal string, `"0"` for none.
+    example: "0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   per_unit_amount:
     type:
       - number
       - string
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: >-
+      Price of each unit in the tier, for `graduated` and `volume`. Required for those models. Send
+      it as a decimal string.
+    example: "0.05"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   rate:
     type:
       - number
       - string
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: >-
+      Percentage applied to the part of the amount in the tier, for `graduated_percentage`.
+      Required for that model. Send it as a decimal string, such as `"2.5"` for 2.5%.
+    example: "2.5"
     pattern: ^-?[0-9]+(\.[0-9]+)?$

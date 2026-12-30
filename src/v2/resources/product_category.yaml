@@ -2,24 +2,23 @@ parameters:
   - name: code
     in: path
     required: true
-    description: Code.
+    description: Code of the product category to act on. An unknown or deleted code returns 404.
     schema:
       type: string
-      description: Code.
-      example: example_code
+      description: Code of the product category to act on. An unknown or deleted code returns 404.
+      example: compute
 get:
   tags:
     - product_categories
   summary: Retrieve product category
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves a product category by its code. A deleted category returns 404.
 
-    Requires the product catalog to be enabled and product_category read permission on the API key.
+    Requires the product catalog to be enabled and `product_category` read permission on the API key.
   operationId: findProductCategory
   responses:
     "200":
-      description: Successful response
+      description: Product category
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -39,22 +38,21 @@ put:
   tags:
     - product_categories
   summary: Update product category
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the fields sent and keeps the others. Once a rate card of one of its products is applied to a plan or a contract, a new `code` returns 422. Lago sends the `product_category.updated` webhook.
 
-
-    Requires the product catalog to be enabled and product_category write permission on the API key.
+    Requires the product catalog to be enabled and `product_category` write permission on the API key.
   operationId: updateProductCategory
   requestBody:
     required: true
-    description: Request payload
+    description: Product category update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ProductCategoryUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Product category
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -76,22 +74,21 @@ patch:
   tags:
     - product_categories
   summary: Update product category
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates the fields sent and keeps the others. Once a rate card of one of its products is applied to a plan or a contract, a new `code` returns 422. Lago sends the `product_category.updated` webhook.
 
-
-    Requires the product catalog to be enabled and product_category write permission on the API key.
+    Requires the product catalog to be enabled and `product_category` write permission on the API key.
   operationId: patchProductCategory
   requestBody:
     required: true
-    description: Request payload
+    description: Product category update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ProductCategoryUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Product category
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -113,15 +110,14 @@ delete:
   tags:
     - product_categories
   summary: Delete product category
-  description: >-
-    Deletes the category and its products, filters, rate cards and rates. A
-    category attached to a plan or subscription cannot be deleted.
+  description: |-
+    Deletes the category with its products, their filters, rate cards and rates, and the contract alerts on those products. A category with a product whose rate card is applied to a plan or a contract cannot be deleted and returns 422. Lago sends the `product_category.deleted` webhook, and no `product.deleted` webhook for its products.
 
-    Requires the product catalog to be enabled and product_category write permission on the API key.
+    Requires the product catalog to be enabled and `product_category` write permission on the API key.
   operationId: destroyProductCategory
   responses:
     "200":
-      description: Successful response
+      description: Product category
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

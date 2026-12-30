@@ -2,12 +2,12 @@ get:
   tags:
     - customers
   summary: List customers
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the customers of the organization, newest first by creation time. Deleted customers are left out. Use `after` or `before` to page through results. The endpoint rejects `page` and `per_page`.
 
+    Filters combine with AND. Inside one array filter, a customer matches any of the values.
 
-    Requires the product catalog to be enabled and customer read permission on the API key.
+    Requires the product catalog to be enabled and `customer` read permission on the API key.
   operationId: findAllCustomers
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -19,42 +19,54 @@ get:
     - name: search_term
       in: query
       required: false
-      description: Search term.
+      description: >-
+        Text to find, case insensitive, anywhere in `name`, `firstname`, `lastname`, `legal_name`,
+        `external_id` or `email`. Ignored when `external_id` is also sent.
       schema:
         type: string
-        description: Text to search.
+        description: >-
+          Text to find, case insensitive, anywhere in `name`, `firstname`, `lastname`, `legal_name`,
+          `external_id` or `email`. Ignored when `external_id` is also sent.
         example: Acme
     - name: external_id
       in: query
       required: false
-      description: External id.
+      description: Return the customer with this exact `external_id`, the ID of the customer in your system.
       schema:
         type: string
-        description: Exact customer external identifier.
+        description: Return the customer with this exact `external_id`, the ID of the customer in your system.
         example: customer_123
     - name: has_tax_identification_number
       in: query
       required: false
-      description: Has tax identification number.
+      description: >-
+        Use `true` to return customers with a `tax_identification_number`, or `false` to return
+        customers without one.
       schema:
         type: boolean
-        description: Filter customers with or without a tax identifier.
+        description: >-
+          Use `true` to return customers with a `tax_identification_number`, or `false` to return
+          customers without one.
         example: false
     - name: has_customer_type
       in: query
       required: false
-      description: Has customer type.
+      description: >-
+        Use `true` to return customers with a `customer_type`, or `false` to return customers
+        without one. Sending `false` together with `customer_type` returns a 422 error.
       schema:
         type: boolean
-        description: Filter customers with or without a customer type.
+        description: >-
+          Use `true` to return customers with a `customer_type`, or `false` to return customers
+          without one. Sending `false` together with `customer_type` returns a 422 error.
         example: false
     - name: customer_type
       in: query
       required: false
-      description: Customer type.
+      description: Return customers of this type only.
       schema:
         type: string
-        description: Customer type.
+        description: Return customers of this type only.
         example: company
         enum:
           - company
@@ -62,85 +74,105 @@ get:
     - name: metadata
       in: query
       required: false
-      description: Metadata key and value pairs to match. An empty value, such as
-        metadata[reference]=, matches customers without that key.
+      description: >-
+        Metadata entries the customer must have, as `metadata[<key>]=<value>`. Keys and values match
+        exactly, and a customer must match every pair. An empty value, such as `metadata[reference]=`,
+        returns customers without an entry for that key.
       style: deepObject
       explode: true
       schema:
         type: object
-        description: Metadata key and value pairs to match. An empty value, such as
-          metadata[reference]=, matches customers without that key.
+        description: >-
+          Metadata entries the customer must have, as `metadata[<key>]=<value>`. Keys and values match
+          exactly, and a customer must match every pair. An empty value, such as `metadata[reference]=`,
+          returns customers without an entry for that key.
         additionalProperties:
           type: string
     - name: currencies[]
       in: query
       required: false
-      description: Currencies.
+      description: >-
+        Return customers whose default `currency` is one of these codes. An unsupported code returns
+        a 422 error.
       schema:
         type: array
-        description: Currencies.
+        description: >-
+          Return customers whose default `currency` is one of these codes. An unsupported code returns
+          a 422 error.
         items:
           type: string
-          description: Currencies.
-          example: example
+          description: Three-letter ISO 4217 currency code.
+          example: EUR
     - name: countries[]
       in: query
       required: false
-      description: Countries.
+      description: >-
+        Return customers whose billing address `country` is one of these codes. An unknown code
+        returns a 422 error.
       schema:
         type: array
-        description: Countries.
+        description: >-
+          Return customers whose billing address `country` is one of these codes. An unknown code
+          returns a 422 error.
         items:
           type: string
-          description: Countries.
-          example: example
+          description: Two-letter ISO 3166-1 country code, in uppercase.
+          example: FR
     - name: states[]
       in: query
       required: false
-      description: States.
+      description: Return customers whose billing address `state` is exactly one of these values.
       schema:
         type: array
-        description: States.
+        description: Return customers whose billing address `state` is exactly one of these values.
         items:
           type: string
-          description: States.
-          example: example
+          description: State, province or region, as stored on the customer.
+          example: Ile-de-France
     - name: zipcodes[]
       in: query
       required: false
-      description: Zipcodes.
+      description: Return customers whose billing address `zipcode` is exactly one of these values.
       schema:
         type: array
-        description: Zipcodes.
+        description: Return customers whose billing address `zipcode` is exactly one of these values.
         items:
           type: string
-          description: Zipcodes.
-          example: example
+          description: Postal or ZIP code, as stored on the customer.
+          example: "75002"
     - name: billing_entity_codes[]
       in: query
       required: false
-      description: Billing entity codes.
+      description: >-
+        Return customers billed by one of these billing entities. Archived billing entities are
+        accepted. An unknown code returns a 404 error.
       schema:
         type: array
-        description: Billing entity codes.
+        description: >-
+          Return customers billed by one of these billing entities. Archived billing entities are
+          accepted. An unknown code returns a 404 error.
         items:
           type: string
-          description: Billing entity codes.
-          example: example
+          description: Code of a billing entity of the organization.
+          example: piedpiper_fr
     - name: account_type[]
       in: query
       required: false
-      description: Account type.
+      description: >-
+        Return customers with one of these `account_type` values: `customer` or `partner`. Any other
+        value returns a 422 error.
       schema:
         type: array
-        description: Account type.
+        description: >-
+          Return customers with one of these `account_type` values: `customer` or `partner`. Any other
+          value returns a 422 error.
         items:
           type: string
-          description: Account type.
-          example: example
+          description: Account type, `customer` or `partner`.
+          example: customer
   responses:
     "200":
-      description: Successful response
+      description: Page of customers
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -162,24 +194,23 @@ post:
   tags:
     - customers
   summary: Create customer
-  description: >-
-    Creates a new customer. An existing external_id returns 422 rather than
-    updating that customer. Billing and payment settings are top-level fields,
-    not a billing_configuration object. Relationships are omitted from the
-    response unless retrieved later with a supported expansion.
+  description: |-
+    Creates a customer and sends the `customer.created` webhook. An `external_id` already used by another customer returns a 422 `value_already_exist` error: this endpoint never updates an existing customer.
 
-    Requires the product catalog to be enabled and customer write permission on the API key.
+    Billing and payment settings are top-level fields. With `payment_provider`, Lago links the customer to its provider: it stores `provider_customer_id`, or creates the customer at the provider when `sync_with_provider` is `true`, in a background job unless `sync` is `true`. The response includes `shipping_address` but no expansions: retrieve the customer to expand related records.
+
+    Requires the product catalog to be enabled and `customer` write permission on the API key.
   operationId: createCustomer
   requestBody:
     required: true
-    description: Request payload
+    description: Customer creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/CustomerCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Customer
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

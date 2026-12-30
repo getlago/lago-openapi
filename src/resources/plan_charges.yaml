@@ -4,7 +4,7 @@ post:
   tags:
     - plans
   summary: Create a charge
-  description: This endpoint creates a new charge for a specific plan.
+  description: This endpoint creates a new charge for a specific plan. A successful call sends a `plan.updated` webhook.
   operationId: createPlanCharge
   requestBody:
     description: Charge payload
@@ -24,6 +24,8 @@ post:
       $ref: '../responses/BadRequest.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/Forbidden.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'
     '422':
@@ -32,7 +34,7 @@ get:
   tags:
     - plans
   summary: List all charges for a plan
-  description: This endpoint retrieves all charges for a specific plan.
+  description: This endpoint retrieves all charges for a specific plan. Charges are ordered by creation date, from the most recent to the oldest.
   operationId: findAllPlanCharges
   parameters:
     - $ref: "../parameters/page.yaml"
@@ -46,5 +48,7 @@ get:
             $ref: '../schemas/ChargesPaginated.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/Forbidden.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'

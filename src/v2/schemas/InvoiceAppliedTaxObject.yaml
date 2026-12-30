@@ -1,5 +1,5 @@
 type: object
-description: Invoice Applied Tax.
+description: One tax charged on an invoice, with its rate and the amounts it applies to.
 required:
   - lago_id
   - lago_invoice_id
@@ -15,54 +15,56 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of this tax line of the invoice.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_invoice_id:
     type: string
-    description: Identifier of the taxed record.
+    description: Lago ID of the invoice that the tax is charged on.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_tax_id:
     type:
       - string
       - "null"
-    description: Tax identifier. Null when the tax was removed or supplied by a provider.
+    description: >-
+      Lago ID of the tax that was applied. A finalized invoice keeps this ID after the tax is
+      deleted. `null` for a tax returned by a tax provider, which has no Lago tax.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   tax_name:
     type: string
-    description: Tax name.
-    example: example
+    description: Name of the tax when it was applied. Later changes to the tax do not update it.
+    example: VAT
   tax_code:
     type: string
-    description: Tax code.
-    example: example
+    description: Code of the tax when it was applied.
+    example: standard_vat
   tax_rate:
     type: number
-    description: Tax rate.
+    description: Rate of the tax as a percentage. For example, `20` is a 20% tax.
     example: 20
   tax_description:
     type:
       - string
       - "null"
-    description: Tax description.
-    example: example
+    description: Description of the tax when it was applied. `null` when the tax has none.
+    example: Standard VAT
   amount_cents:
     type: integer
-    description: Amount cents.
-    example: 100
+    description: Amount of this tax charged on the invoice, in cents.
+    example: 2000
   fees_amount_cents:
     type: integer
-    description: Fees amount cents.
-    example: 100
+    description: Amount of the invoice's fees that this tax applies to, in cents, before tax.
+    example: 10000
   created_at:
     type: string
-    description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When Lago applied the tax to the invoice, in UTC with microsecond precision.
+    example: "2025-03-01T00:00:00.123456Z"
     format: date-time
   updated_at:
     type: string
-    description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When this tax line was last updated, in UTC with microsecond precision.
+    example: "2025-03-01T00:00:00.123456Z"
     format: date-time

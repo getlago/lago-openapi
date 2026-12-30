@@ -2,32 +2,31 @@ parameters:
   - name: product_code
     in: path
     required: true
-    description: Product code.
+    description: Unique code of the product that owns the filter. An unknown code returns 404.
     schema:
       type: string
-      description: Product code.
-      example: example_code
+      description: Unique code of the product that owns the filter. An unknown code returns 404.
+      example: api_requests
   - name: code
     in: path
     required: true
-    description: Code.
+    description: Code of the filter to act on, unique within the product. An unknown or deleted code returns 404.
     schema:
       type: string
-      description: Code.
-      example: example_code
+      description: Code of the filter to act on, unique within the product. An unknown or deleted code returns 404.
+      example: eu
 get:
   tags:
     - product_filters
   summary: Retrieve filter
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves a filter of the product by its code. A deleted filter returns 404.
 
-    Requires the product catalog to be enabled and product read permission on the API key.
+    Requires the product catalog to be enabled and `product` read permission on the API key.
   operationId: findProductFilter
   responses:
     "200":
-      description: Successful response
+      description: Product filter
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -47,25 +46,21 @@ put:
   tags:
     - product_filters
   summary: Update filter
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged. The
-    code cannot change while the product is used by a plan or contract. Values
-    cannot change while a contract has a rate card scoped to this filter.
+  description: |-
+    Updates the fields sent and keeps the others. Sending `values` replaces all the values of the filter. Once a rate card of the product is applied to a plan or a contract, a new `code` returns 422. While a contract that is not canceled has a rate card scoped to the filter, new `values` return 422. Lago sends the `product_filter.updated` webhook.
 
-    Supplying values replaces the existing value set. Omitting values preserves it.
-
-    Requires the product catalog to be enabled and product write permission on the API key.
+    Requires the product catalog to be enabled and `product` write permission on the API key.
   operationId: updateProductFilter
   requestBody:
     required: true
-    description: Request payload
+    description: Product filter update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ProductFilterUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Product filter
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -87,25 +82,21 @@ patch:
   tags:
     - product_filters
   summary: Update filter
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged. The
-    code cannot change while the product is used by a plan or contract. Values
-    cannot change while a contract has a rate card scoped to this filter.
+  description: |-
+    Updates the fields sent and keeps the others. Sending `values` replaces all the values of the filter. Once a rate card of the product is applied to a plan or a contract, a new `code` returns 422. While a contract that is not canceled has a rate card scoped to the filter, new `values` return 422. Lago sends the `product_filter.updated` webhook.
 
-    Supplying values replaces the existing value set. Omitting values preserves it.
-
-    Requires the product catalog to be enabled and product write permission on the API key.
+    Requires the product catalog to be enabled and `product` write permission on the API key.
   operationId: patchProductFilter
   requestBody:
     required: true
-    description: Request payload
+    description: Product filter update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ProductFilterUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Product filter
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -127,16 +118,15 @@ delete:
   tags:
     - product_filters
   summary: Delete filter
-  description: >-
-    Soft-deletes the filter, its values, its scoped rate cards and their rates.
-    Deletion is rejected while the product is used by a plan or contract.
+  description: |-
+    Deletes the filter with its values, the rate cards scoped to it and their rates, and the contract alerts on the filter. While a rate card of the product is applied to a plan or a contract, deletion returns 422. Lago sends the `product_filter.deleted` webhook.
 
-    Requires the product catalog to be enabled and product write permission on the API key.
+    Requires the product catalog to be enabled and `product` write permission on the API key.
   operationId: destroyProductFilter
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Product filter
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

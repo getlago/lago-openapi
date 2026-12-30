@@ -2,24 +2,26 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the credit note to void.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the credit note to void.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 put:
   tags:
     - credit_notes
   summary: Void a credit note
-  description: >-
-    Voids an eligible credit note.
+  description: |-
+    Voids the remaining credit of a credit note: `balance_amount_cents` drops to `0` and `credit_status` becomes `voided`, so the credit no longer reduces invoices. Refunds and offsets already made are not changed.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    A credit note without remaining credit, or already voided, returns 422 `no_voidable_amount`. A draft credit note returns 404.
+
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: voidCreditNote
   responses:
     "200":
-      description: Successful response
+      description: Credit note
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

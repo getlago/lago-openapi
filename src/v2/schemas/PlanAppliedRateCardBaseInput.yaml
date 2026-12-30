@@ -3,23 +3,29 @@ minProperties: 1
 properties:
   rate_card_code:
     type: string
-    description: Code of the rate card to attach.
+    description: >-
+      Code of the rate card to attach. The rate card must use the plan currency, and the plan must
+      not already hold a rate card for the same product and product filter. An unknown code returns a
+      404 error.
     example: compute_usd
   units:
     type:
       - string
       - "null"
-    description: Quantity for fixed pricing. Null uses the default quantity. Sent as
-      a decimal string.
-    example: "1.5"
+    description: >-
+      Number of units of a fixed product that contracts on the plan bill, sent as a decimal string.
+      Must be 0 or more. When `null` or omitted, a fixed product bills 0 units until a quantity is
+      set on the contract. Metered products ignore it.
+    example: "10"
     pattern: ^[0-9]+(\.[0-9]+)?$
   rate_phases:
     type:
       - array
       - "null"
-    description: Complete phase sequence with positions exactly 1 through the number
-      of phases. Omitted or null creates one default indefinite phase. An
-      explicit empty list is rejected.
+    description: >-
+      Complete list of pricing phases, with positions 1 to the number of phases. Every phase except
+      the last needs a `billing_interval_cycle_count`, and the last one must have none. When `null`
+      or omitted, the card gets one indefinite phase coded `default`. An empty list is rejected.
     items:
       allOf:
         - $ref: ./RatePhaseBaseInput.yaml

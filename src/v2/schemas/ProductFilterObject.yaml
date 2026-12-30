@@ -1,5 +1,5 @@
 type: object
-description: Product Filter.
+description: Subset of a metered product's usage, selected by values of its billable metric filters. Rate cards can price it apart from the rest of the product's usage.
 required:
   - lago_id
   - name
@@ -15,29 +15,31 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the product filter.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   name:
     type: string
-    description: Name.
-    example: example
+    description: Name of the product filter, shown in the Lago app. Invoices use it when `invoice_display_name` is blank.
+    example: Europe
   code:
     type: string
-    description: Code.
-    example: example
+    description: Unique code of the filter within its product. Rate cards and the filter endpoints refer to the filter by this code.
+    example: eu
   description:
     type:
       - string
       - "null"
-    description: Description.
-    example: example
+    description: Free-text description of the product filter. `null` when none is set.
+    example: API requests served from European regions.
   invoice_display_name:
     type:
       - string
       - "null"
-    description: Invoice display name.
-    example: example
+    description: >-
+      Name of the filter on invoices, where it labels the fees of the matching usage under the
+      product. `null` or blank when invoices use `name`.
+    example: Europe
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
@@ -52,21 +54,23 @@ properties:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the filter is deleted.
     example: null
     format: date-time
   product_code:
     type: string
-    description: Code of the parent product.
+    description: Code of the product the filter belongs to.
     example: api_requests
   product_category_code:
     type:
       - string
       - "null"
-    description: Code of the product category.
+    description: Code of the category of the filter's product. `null` when the product has no category.
     example: compute
   values:
     type: array
-    description: Filter key and value matches. An empty list is returned after deletion.
+    description: >-
+      Values of the billable metric filters that select the usage, oldest first. An event matches
+      when it has one of the listed values for each key. Empty for a deleted filter.
     items:
       $ref: ./ProductFilterValueObject.yaml

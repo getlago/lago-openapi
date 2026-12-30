@@ -1,0 +1,50 @@
+post:
+  operationId: contractEntitlementCreated
+  summary: A feature entitlement has been added to a contract
+  description: A feature entitlement starts to apply to a contract
+  parameters:
+    - $ref: "../parameters/webhook_signature.yaml"
+    - $ref: "../parameters/webhook_signature_algorithm.yaml"
+    - $ref: "../parameters/webhook_unique_key.yaml"
+    - $ref: "../parameters/standard_webhooks_id.yaml"
+    - $ref: "../parameters/standard_webhooks_timestamp.yaml"
+    - $ref: "../parameters/standard_webhooks_signature.yaml"
+  requestBody:
+    description: Details of the contract entitlement
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - webhook_type
+            - object_type
+            - organization_id
+            - contract_entitlement
+          properties:
+            webhook_type:
+              type: string
+              description: |-
+                Event name identifying the change to this entitlement.
+                Sent once for each feature entitlement that a write makes apply to a contract. No webhook is sent when the write changes nothing.
+                Sent only to organizations with the product catalog enabled.
+                A change to the plan does not send this webhook, even when the values in effect for the contract change.
+              enum:
+                - contract_entitlement.created
+              example: contract_entitlement.created
+            object_type:
+              type: string
+              description: Name of the payload field containing the contract entitlement.
+              enum:
+                - contract_entitlement
+              example: contract_entitlement
+            organization_id:
+              type: string
+              format: "uuid"
+              description: Lago ID of the organization that the event belongs to.
+              example: "1a901a90-1a90-1a90-1a90-1a901a901a90"
+            contract_entitlement:
+              $ref: "../schemas/ContractEntitlementObject.yaml"
+  responses:
+    "200":
+      description: Return a 200 status to indicate that the data was received successfully

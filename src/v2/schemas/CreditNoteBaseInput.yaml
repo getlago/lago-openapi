@@ -3,12 +3,15 @@ minProperties: 1
 properties:
   invoice_id:
     type: string
-    description: Invoice identifier.
+    description: >-
+      Lago ID of the invoice to credit. An invoice that is `pending` or `failed`, or a
+      `credit_purchase` invoice, returns 422 `invalid_type_or_status`. A draft invoice gets a draft
+      credit note, finalized with the invoice.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   reason:
     type: string
-    description: Reason for issuing the credit note.
+    description: Reason for issuing the credit note. Defaults to `other`.
     example: duplicated_charge
     enum:
       - duplicated_charge
@@ -22,39 +25,50 @@ properties:
     type:
       - string
       - "null"
-    description: Description of the adjustment.
-    example: Partial credit
+    description: Free-text explanation of the credit note, stored with it.
+    example: Refund for a duplicated charge in March.
   credit_amount_cents:
     type: integer
-    description: Amount credited to the customer balance, in cents.
-    example: 100
+    description: >-
+      Part of the total to issue as credit for the customer's next invoices, in cents. Lago deducts
+      it from those invoices when they are finalized. It cannot exceed what remains creditable on the
+      invoice. Defaults to `0`.
+    example: 600
   refund_amount_cents:
     type: integer
-    description: Amount to refund, in cents.
-    example: 0
+    description: >-
+      Part of the total to refund to the customer, in cents. It cannot exceed what was paid on the
+      invoice minus earlier refunds. When the invoice was paid through Stripe, GoCardless or Adyen,
+      Lago starts the refund with that provider. Defaults to `0`.
+    example: 400
   offset_amount_cents:
     type: integer
-    description: Amount offset against the invoice balance, in cents.
-    example: 0
+    description: >-
+      Part of the total to deduct from the amount still due on the invoice, in cents. It cannot
+      exceed that amount. Defaults to `0`.
+    example: 200
   metadata:
     type:
       - object
       - "null"
-    description: Metadata as an object of key-value pairs. At most 50 keys are
-      allowed. Keys are limited to 100 characters and values to 255 characters.
-      Values must be strings or null.
+    description: >-
+      Custom key-value pairs to attach to the credit note. At most 50 keys. Keys are strings of up to
+      100 characters. Values are strings of up to 255 characters, or `null`.
     additionalProperties:
       type:
         - string
         - "null"
-      description: Metadata value. Null represents an empty value.
-      example: example
+      description: Value of one metadata key. `null` keeps the key without a value.
+      example: case_4821
       maxLength: 255
     maxProperties: 50
     propertyNames:
       maxLength: 100
   items:
     type: array
-    description: Invoice fees to credit.
+    description: >-
+      Fees of the invoice to credit, with the amount to credit on each. The credited amounts plus
+      their taxes must equal `credit_amount_cents` plus `refund_amount_cents` plus
+      `offset_amount_cents`, within 1 cent. Otherwise Lago returns 422 `does_not_match_item_amounts`.
     items:
       $ref: ./CreditNoteItemInput.yaml

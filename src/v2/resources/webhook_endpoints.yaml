@@ -2,13 +2,10 @@ get:
   tags:
     - webhook_endpoints
   summary: List webhook endpoints
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
-    Expansions are not supported; a nonempty expands[] returns 400 expand_not_supported.
+  description: |-
+    Lists the organization's webhook endpoints, newest first by creation time. Use `after` or `before` to navigate. The `page` and `per_page` parameters are rejected. Expansions are not supported, and a nonempty `expands[]` returns 400 `expand_not_supported`.
 
-
-    Requires the product catalog to be enabled and webhook_endpoint read permission on the API key.
+    Requires the product catalog to be enabled and `webhook_endpoint` read permission on the API key.
   operationId: findAllWebhookEndpoints
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -19,7 +16,7 @@ get:
     - $ref: ../parameters/created_at_to.yaml
   responses:
     "200":
-      description: Successful response
+      description: Page of webhook endpoints
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -39,37 +36,39 @@ post:
   tags:
     - webhook_endpoints
   summary: Create webhook endpoint
-  description: >-
-    Creates a webhook endpoint. The organization can have at most ten endpoints,
-    each with a distinct URL. The endpoint signs its deliveries with Standard
-    Webhooks; request expands[]=signing_keys to read its signing key.
+  description: |-
+    Creates a webhook endpoint that receives the selected events. An organization can have at most ten endpoints, and each needs a different URL. A new endpoint signs its deliveries with the Standard Webhooks scheme. Request `expands[]=signing_keys` to read the signing key in the response.
 
-    Requires the product catalog to be enabled and webhook_endpoint write permission on the API key.
+    Requires the product catalog to be enabled and `webhook_endpoint` write permission on the API key.
   operationId: createWebhookEndpoint
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response. `signing_keys` adds the secrets that verify
+        the endpoint's deliveries.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response. `signing_keys` adds the secrets that verify
+          the endpoint's deliveries.
         items:
           type: string
+          description: Name of a relationship to include.
           enum:
             - signing_keys
           example: signing_keys
   requestBody:
     required: true
-    description: Request payload
+    description: Webhook endpoint creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/WebhookEndpointCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Webhook endpoint
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

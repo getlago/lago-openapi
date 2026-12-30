@@ -2,12 +2,10 @@ get:
   tags:
     - payment_requests
   summary: List payment requests
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the payment requests of the organization, newest first by creation time. Use `after` or `before` to page through results. The endpoint rejects `page` and `per_page`.
 
-
-    Requires the product catalog to be enabled and payment_request read permission on the API key.
+    Requires the product catalog to be enabled and `payment_request` read permission on the API key.
   operationId: findAllPaymentRequests
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -19,18 +17,18 @@ get:
     - name: external_customer_id
       in: query
       required: false
-      description: External customer id.
+      description: Return the payment requests of the customer with this `external_id`, its ID in your system.
       schema:
         type: string
-        description: External customer identifier.
+        description: Return the payment requests of the customer with this `external_id`, its ID in your system.
         example: customer_123
     - name: payment_status
       in: query
       required: false
-      description: Payment status.
+      description: Return payment requests with this `payment_status`. Any other value returns a 422 error.
       schema:
         type: string
-        description: Payment status.
+        description: Return payment requests with this `payment_status`. Any other value returns a 422 error.
         example: pending
         enum:
           - pending
@@ -39,25 +37,31 @@ get:
     - name: currency
       in: query
       required: false
-      description: Currency as an ISO 4217 code.
+      description: Return payment requests in this currency, as a three-letter ISO 4217 code.
       schema:
         type: string
-        description: Currency as an ISO 4217 code.
-        example: USD
+        description: Return payment requests in this currency, as a three-letter ISO 4217 code.
+        example: EUR
     - name: billing_entity_codes[]
       in: query
       required: false
-      description: Also accepts a scalar billing_entity_codes. Unknown codes return 404.
+      description: >-
+        Return payment requests that include an invoice of one of these billing entities. A single
+        code is also accepted. Archived billing entities are accepted. An unknown code returns a 404
+        error.
       schema:
         type: array
-        description: Billing entity codes.
+        description: >-
+          Return payment requests that include an invoice of one of these billing entities. A single
+          code is also accepted. Archived billing entities are accepted. An unknown code returns a 404
+          error.
         items:
           type: string
-          description: Billing entity code.
-          example: main
+          description: Code of a billing entity of the organization.
+          example: piedpiper_fr
   responses:
     "200":
-      description: Successful response
+      description: Page of payment requests
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -79,23 +83,23 @@ post:
   tags:
     - payment_requests
   summary: Create payment request
-  description: >-
-    Requires a premium license. Selected customer invoices must be overdue,
-    ready for payment processing, and share the same currency and billing
-    entity. Payment collection and email delivery are asynchronous.
+  description: |-
+    Creates a payment request for the outstanding balances of the customer’s matching invoices and sends the `payment_request.created` webhook. Lago attempts collection in the background when a payment provider is available. If it cannot start collection, it queues a payment request email. A successful response means the request was created.
 
-    Requires the product catalog to be enabled and payment_request write permission on the API key.
+    Lago ignores invoice IDs that do not match one of this customer’s non-deleted invoices. If none match, or the customer is unknown, the request returns 404. The matched invoices must be overdue, ready for payment, and share a currency and billing entity. A premium license is required.
+
+    Requires the product catalog to be enabled and `payment_request` write permission on the API key.
   operationId: createPaymentRequest
   requestBody:
     required: true
-    description: Request payload
+    description: Payment request creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/PaymentRequestCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Payment request
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

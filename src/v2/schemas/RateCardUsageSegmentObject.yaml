@@ -1,5 +1,5 @@
 type: object
-description: Usage and pricing for one segment of an applied rate card billing window.
+description: Usage of one part of the billing window of an applied rate card, priced by one rate.
 required:
   - rate_model
   - rate_properties
@@ -11,9 +11,7 @@ required:
 properties:
   rate_model:
     type: string
-    description: Pricing model. Fixed products support standard, graduated and
-      volume. Volume cannot be billed in advance; dynamic requires a sum metric.
-      Proration and aggregation can impose further restrictions.
+    description: Pricing model of the rate that prices the segment. It sets the keys of `rate_properties`.
     example: standard
     enum:
       - standard
@@ -26,28 +24,30 @@ properties:
       - dynamic
   rate_properties:
     type: object
-    description: Effective pricing properties used by billing.
+    description: >-
+      Pricing settings of the rate that prices the segment: the rate override of the rate phase when
+      there is one, otherwise the rate of the rate card. Its keys depend on `rate_model`.
     additionalProperties: true
   units:
     type: string
-    description: Quantity billed. Sent as a decimal string.
-    example: "1.5"
+    description: Quantity billed in the segment, sent as a decimal string.
+    example: "1200.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   events_count:
     type: integer
-    description: Number of matching events.
+    description: Number of usage events counted in the segment. `0` for a fixed product.
     example: 42
   amount_cents:
     type: integer
-    description: Amount excluding tax, in cents.
+    description: Amount of the segment before taxes, in cents.
     example: 1000
   from_datetime:
     type: string
-    description: Start of this segment within the billing window.
-    example: 2022-04-29T08:59:51.123456Z
+    description: Start of the segment, in UTC.
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   to_datetime:
     type: string
-    description: End of this segment within the billing window.
-    example: 2022-04-29T08:59:51.123456Z
+    description: End of the segment, in UTC. It is the last microsecond of the segment.
+    example: 2025-03-14T23:59:59.999999Z
     format: date-time

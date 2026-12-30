@@ -1,5 +1,8 @@
 type: object
-description: Invoice.
+description: >-
+  A bill issued from the product catalog: contract fees, fees paid in advance, or a purchase of
+  contract wallet credits. It records the amounts billed, taxes, payments and credit note
+  adjustments.
 required:
   - lago_id
   - number
@@ -32,17 +35,22 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the invoice.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   number:
     type: string
-    description: Number.
-    example: example
+    description: >-
+      Number shown on the invoice. A draft shows a temporary number ending in `-DRAFT`. Lago assigns
+      the final sequential number when it finalizes the invoice.
+    example: INV-001-007
   invoice_type:
     type: string
-    description: Type of invoice. Advance fees are named advance_fees rather than
-      the v1 advance_charges value.
+    description: >-
+      What the invoice bills. `contract` bills the fees of one or more contracts. `advance_fees`
+      groups fees that were billed and paid in advance. `credit_purchase` bills a purchase of
+      contract wallet credits. The other values belong to subscription billing, which the v1 API
+      serves.
     example: contract
     enum:
       - contract
@@ -55,8 +63,15 @@ properties:
       - credit_purchase
   status:
     type: string
-    description: Invoice lifecycle status.
-    example: generating
+    description: >-
+      Stage of the invoice. A `draft` can still be refreshed or deleted. `finalized` is issued
+      and final. `voided` was cancelled after finalization. `pending` waits for tax results from a
+      tax provider or a VIES check. `failed` could not get its taxes: request
+      `expands[]=error_details` to see why. A zero-amount draft becomes `closed` instead of
+      `finalized` when the customer or billing entity does not finalize zero-amount invoices.
+      Deleting a draft returns it as `deleted`. Lists and retrieval only return `draft`,
+      `finalized`, `voided`, `failed` and `pending` invoices.
+    example: finalized
     enum:
       - generating
       - draft
@@ -69,7 +84,10 @@ properties:
       - deleted
   payment_status:
     type: string
-    description: Payment status.
+    description: >-
+      Payment status of the invoice. `pending` until a payment succeeds, `succeeded` once it is
+      paid, `failed` after a failed payment attempt. A payment provider sets it, or you set it
+      with the update endpoint.
     example: pending
     enum:
       - pending
@@ -77,152 +95,186 @@ properties:
       - failed
   billing_entity_code:
     type: string
-    description: Code of the invoice billing entity.
+    description: Code of the billing entity that issued the invoice.
     example: main
   lago_customer_id:
     type:
       - string
       - "null"
-    description: Customer identifier.
+    description: Lago ID of the customer billed on the invoice.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_customer_id:
     type: string
-    description: External customer identifier.
+    description: ID of the billed customer in your system, as set in the customer's `external_id`.
     example: customer_123
   currency:
     type:
       - string
       - "null"
-    description: Currency as an ISO 4217 code.
+    description: Three-letter ISO 4217 code of the currency of all amounts on the invoice.
     example: USD
   issuing_date:
     type:
       - string
       - "null"
-    description: Issuing date.
-    example: null
+    description: >-
+      Issue date printed on the invoice, in the customer's timezone. On a draft, Lago can move it
+      to the finalization date when it finalizes the invoice.
+    example: "2025-03-01"
     format: date
   payment_due_date:
     type:
       - string
       - "null"
-    description: Payment due date.
-    example: null
+    description: Date by which the invoice must be paid, computed from `issuing_date` and the payment terms.
+    example: "2025-03-31"
     format: date
   payment_overdue:
     type:
       - boolean
       - "null"
-    description: Payment overdue.
+    description: >-
+      Whether the invoice is overdue. Lago sets it to `true` when a finalized invoice passes its
+      `payment_due_date` without a successful payment, and sends the `invoice.payment_overdue`
+      webhook. It returns to `false` when the invoice is paid, voided or its dispute is lost.
     example: false
   purchase_order_number:
     type:
       - string
       - "null"
-    description: Purchase order number.
-    example: example
+    description: Purchase order number of the customer, printed on the invoice. `null` when none was set.
+    example: PO-123
   fees_amount_cents:
     type: integer
-    description: Fees amount cents.
-    example: 100
+    description: Sum of the `amount_cents` of the invoice's fees, in cents, before discounts, taxes and credit notes.
+    example: 10000
   sub_total_excluding_taxes_amount_cents:
     type: integer
-    description: Sub total excluding taxes amount cents.
-    example: 100
+    description: Subtotal after discounts and before taxes, in cents.
+    example: 10000
   taxes_amount_cents:
     type: integer
-    description: Taxes amount cents.
-    example: 100
+    description: >-
+      Total tax charged on the invoice, in cents. Request `expands[]=applied_taxes` for the amount
+      of each tax.
+    example: 2000
   sub_total_including_taxes_amount_cents:
     type: integer
-    description: Sub total including taxes amount cents.
-    example: 100
+    description: >-
+      `sub_total_excluding_taxes_amount_cents` plus `taxes_amount_cents`, in cents, before credit
+      notes are applied.
+    example: 12000
   credit_notes_amount_cents:
     type: integer
-    description: Credit notes amount cents.
-    example: 100
+    description: >-
+      Credit from the customer's credit notes deducted from this invoice, in cents. Lago applies
+      the available credit note balances when it finalizes the invoice.
+    example: 1000
   total_amount_cents:
     type: integer
-    description: Total amount cents.
-    example: 100
+    description: >-
+      Amount billed to the customer, in cents: `sub_total_including_taxes_amount_cents` minus
+      `credit_notes_amount_cents`. Use `total_due_amount_cents` for the amount still to collect.
+    example: 11000
   total_offsetted_credit_note_amount_cents:
     type: integer
-    description: Total applied credit note offsets, in cents.
-    example: 0
+    description: >-
+      Amount of this invoice settled by the `offset_amount_cents` of its finalized credit notes,
+      in cents.
+    example: 2000
   total_paid_amount_cents:
     type: integer
-    description: Total paid amount cents.
-    example: 100
+    description: >-
+      Amount paid on this invoice, in cents. Credit note offsets are not included: see
+      `total_offsetted_credit_note_amount_cents`.
+    example: 4000
   total_due_amount_cents:
     type: integer
-    description: Amount still due, in cents.
-    example: 1000
+    description: >-
+      Amount still to collect, in cents: `total_amount_cents` minus `total_paid_amount_cents` and
+      `total_offsetted_credit_note_amount_cents`. Always `0` on a voided invoice.
+    example: 5000
   pdf_url:
     type:
       - string
       - "null"
-    description: Document download URL, or null while the document is unavailable.
+    description: >-
+      Download URL of the invoice PDF. The link expires, and stays valid for at least 10 days after
+      Lago returns it. Retrieve the invoice again for a fresh link. `null` until the PDF is
+      generated. Use the download PDF endpoint to generate it for a finalized invoice.
     example: https://documents.example/invoice.pdf
     format: uri
   xml_url:
     type:
       - string
       - "null"
-    description: Document download URL, or null while the document is unavailable.
-    example: https://documents.example/invoice.pdf
+    description: >-
+      Download URL of the electronic invoice in XML format. Lago generates it only when e-invoicing
+      is enabled on the billing entity. The link expires like `pdf_url`. `null` when no XML file
+      exists.
+    example: https://documents.example/invoice.xml
     format: uri
   payment_dispute_lost_at:
     type:
       - string
       - "null"
-    description: Payment dispute lost at.
+    description: >-
+      When the payment dispute of the invoice was recorded as lost, in UTC. `null` when no dispute
+      was lost.
     example: null
     format: date-time
   voided_at:
     type:
       - string
       - "null"
-    description: Voided at.
+    description: When the invoice was voided, in UTC. `null` until the invoice is voided.
     example: null
     format: date-time
   created_at:
     type: string
-    description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When Lago created the invoice, in UTC with microsecond precision.
+    example: "2025-03-01T00:00:00.123456Z"
     format: date-time
   updated_at:
     type: string
-    description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When the invoice was last updated, in UTC with microsecond precision.
+    example: "2025-03-01T00:00:00.123456Z"
     format: date-time
   fees:
     type: array
-    description: Present only with expands[]=fees. At most 1000 fees may be
-      expanded; use GET /fees for larger invoices.
+    description: >-
+      Fees billed on the invoice, oldest first. Request `expands[]=fees` to include them. An
+      invoice with more than 1,000 fees refuses the expansion: page through its fees with
+      `GET /fees?lago_invoice_id={lago_id}` instead.
     items:
       $ref: ./FeeObject.yaml
   applied_taxes:
     type: array
-    description: Present only with expands[]=applied_taxes.
+    description: >-
+      Taxes charged on the invoice, with the amount of each tax. Request `expands[]=applied_taxes`
+      to include them.
     items:
       $ref: ./InvoiceAppliedTaxObject.yaml
   customer:
     $ref: ./CustomerObject.yaml
-    description: Present only with expands[]=customer.
+    description: Customer billed on the invoice. Request `expands[]=customer` to include it.
   contracts:
     type: array
-    description: Present only with expands[]=contracts. Contracts are derived from
-      fee provenance.
+    description: Contracts whose fees appear on the invoice. Request `expands[]=contracts` to include them.
     items:
       $ref: ./ContractObject.yaml
   applied_invoice_custom_sections:
     type: array
-    description: Present only with expands[]=applied_invoice_custom_sections.
+    description: >-
+      Custom sections printed on the invoice, with their heading and text. Request
+      `expands[]=applied_invoice_custom_sections` to include them.
     items:
       $ref: ./AppliedInvoiceCustomSectionObject.yaml
   error_details:
     type: array
-    description: Present only with expands[]=error_details.
+    description: >-
+      Errors recorded while Lago processed the invoice, such as a tax provider error on a `failed`
+      invoice. Request `expands[]=error_details` to include them.
     items:
       $ref: ./ErrorDetailObject.yaml

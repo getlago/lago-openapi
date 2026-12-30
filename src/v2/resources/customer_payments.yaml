@@ -2,20 +2,19 @@ parameters:
   - name: customer_external_id
     in: path
     required: true
-    description: Customer external identifier.
+    description: The customer's `external_id`, its ID in your system.
     schema:
       type: string
-      description: Customer external identifier.
-      example: external_123
+      description: The customer's `external_id`, its ID in your system.
+      example: customer_123
 get:
   tags:
     - customers
   summary: List customer payments
-  description: >-
-    Returns a cursor-paginated list for the customer identified in the path. No
-    expansions are supported.
+  description: |-
+    Lists the payments of the customer, newest first by creation time. A manual payment is dated by its `paid_at`. Payments of invoices in the `generating`, `open`, `closed` or `deleted` status are left out. Use `after` or `before` to page through results. The endpoint rejects `page` and `per_page`. No expansions are supported.
 
-    Requires the product catalog to be enabled and payment read permission on the API key.
+    Requires the product catalog to be enabled and `payment` read permission on the API key.
   operationId: findAllCustomerPayments
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -26,7 +25,7 @@ get:
     - $ref: ../parameters/created_at_to.yaml
   responses:
     "200":
-      description: Successful response
+      description: Page of payments
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

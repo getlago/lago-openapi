@@ -1,5 +1,5 @@
 type: object
-description: Organization update.
+description: Request body to update the organization. Fields left out keep their value.
 required:
   - organization
 properties:
@@ -11,9 +11,16 @@ properties:
         type:
           - string
           - "null"
-        description: Organization email.
-        example: billing@acme.example
+        description: >-
+          Contact email address of the organization. Lago also sets it as the email of the default
+          billing entity. `null` clears both. An invalid address returns a 422 error.
+        example: billing@piedpiper.example
       slug:
         type: string
-        description: Organization slug.
-        example: acme
+        description: >-
+          Identifier of the organization in Lago URLs, such as the dashboard links of its invoices.
+          Lago trims it and stores it in lowercase. It has 3 to 40 lowercase letters, digits and
+          hyphens, starts and ends with a letter or a digit, and is unique across Lago. Some words,
+          such as `api` or `settings`, are reserved. An invalid, reserved or taken slug returns a
+          422 error.
+        example: pied-piper

@@ -75,6 +75,16 @@ get:
       schema:
         type: string
         example: '["engineering", "operations"]'
+    - name: skip_grouping
+      in: query
+      description: >
+        When `true`, the usage of a charge is not split by the pricing group keys of its billable metric,
+        so `grouped_usage` comes back empty and the units and amounts of the charge are returned as a single total.
+      required: false
+      schema:
+        type: boolean
+        default: false
+        example: true
   operationId: findCustomerProjectedUsage
   responses:
     '200':
@@ -91,3 +101,16 @@ get:
       $ref: '../responses/NotFound.yaml'
     '405':
       $ref: '../responses/NotAllowed.yaml'
+    '422':
+      description: >
+        Unprocessable entity error. The code is `third_party_error` when the tax provider of the customer is
+        temporarily unavailable, and `validation_errors` with a `tax_error` detail when the tax provider refuses
+        to compute the taxes of the usage.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '../schemas/ApiErrorThirdParty.yaml'
+              - $ref: '../schemas/ApiErrorUnprocessableEntity.yaml'
+    '429':
+      $ref: '../responses/TooManyProviderRequests.yaml'

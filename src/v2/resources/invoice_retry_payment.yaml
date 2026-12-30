@@ -2,31 +2,33 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the invoice to collect.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the invoice to collect.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 post:
   tags:
     - invoices
   summary: Retry invoice payment
-  description: >-
-    Retries collection using the selected or default payment method.
+  description: |-
+    Starts a new payment attempt for the invoice. Lago charges the payment method in the body, or else the payment method of the invoice's contract or the customer's default one. The charge runs in the background through the customer's payment provider, and Lago answers 200 with an empty body. Follow `payment_status` or the payment webhooks for the outcome. When the customer has no payment provider, Lago sends the `invoice.payment_failure` webhook with `customer_must_have_payment_provider`.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    Draft, voided and paid invoices return 422 `invalid_status`. An invoice whose payment is still being processed returns 422 `payment_processor_is_currently_handling_payment`. A payment method that Lago cannot use, such as one of another customer or a Stripe shared payment token, returns 422 `invalid_payment_method`.
+
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: retryPaymentInvoice
   requestBody:
     required: false
-    description: Request payload
+    description: Payment method to charge
     content:
       application/json:
         schema:
           $ref: ../schemas/RetryInvoicePaymentInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Payment retry accepted
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

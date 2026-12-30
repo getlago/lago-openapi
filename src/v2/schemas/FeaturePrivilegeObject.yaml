@@ -1,5 +1,5 @@
 type: object
-description: Privilege defined by a feature.
+description: Setting of a feature that plan and contract entitlements give a value, such as a seat limit or a support tier.
 required:
   - lago_id
   - feature_code
@@ -13,26 +13,28 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the privilege.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   feature_code:
     type: string
-    description: Code of the feature.
+    description: Code of the feature the privilege belongs to.
     example: analytics
   code:
     type: string
-    description: Privilege code.
+    description: Unique code of the privilege within its feature. Plan and contract entitlements set a value for the privilege by this code.
     example: seats
   name:
     type:
       - string
       - "null"
-    description: Privilege name.
+    description: Name of the privilege, shown in the Lago app. `null` when none is set.
     example: Seats
   value_type:
     type: string
-    description: Type of entitlement values.
+    description: >-
+      Type of the value that entitlements give the privilege: `integer`, `string`, `boolean`, or
+      `select` for one of `select_options`.
     example: integer
     enum:
       - integer
@@ -43,10 +45,10 @@ properties:
     type:
       - array
       - "null"
-    description: Allowed values for a select privilege, or null for other types.
+    description: Values that entitlements can choose from when `value_type` is `select`. `null` for the other types.
     items:
       type: string
-      description: Allowed value.
+      description: Value that an entitlement can choose.
       example: premium
   created_at:
     type: string
@@ -62,6 +64,6 @@ properties:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, or null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the privilege is deleted.
     example: null
     format: date-time

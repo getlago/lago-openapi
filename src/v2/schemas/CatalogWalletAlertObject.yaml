@@ -1,5 +1,7 @@
 type: object
-description: Wallet alert or plan wallet alert template.
+description: >-
+  Balance alert of a contract wallet, or alert template of a plan wallet. A template has a
+  `plan_code` and no contract fields, and contract wallets copied from its wallet get their own copy.
 required:
   - lago_id
   - lago_wallet_id
@@ -22,104 +24,115 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the wallet alert.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_wallet_id:
     type: string
-    description: Identifier of the wallet.
+    description: Lago ID of the wallet that the alert watches, a contract wallet or a plan wallet template.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   wallet_code:
     type: string
-    description: Wallet code.
+    description: Code of the wallet that the alert watches.
     example: prepaid
   currency:
     type: string
-    description: Currency as an ISO 4217 code.
+    description: Currency of the wallet, as a three-letter ISO 4217 code. Threshold values are in cents of this currency.
     example: USD
   plan_code:
     type:
       - string
       - "null"
-    description: Plan code for a plan wallet template, or null for a contract wallet alert.
+    description: Code of the catalog plan for an alert template, or `null` for a contract wallet alert.
     example: standard
   lago_contract_id:
     type:
       - string
       - "null"
-    description: Contract identifier, or null for a plan wallet template.
+    description: Lago ID of the contract that holds the wallet, or `null` for an alert template.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_contract_id:
     type:
       - string
       - "null"
-    description: External contract identifier, or null for a plan wallet template.
+    description: ID in your system of the contract that holds the wallet, or `null` for an alert template.
     example: contract_123
   contract_code:
     type:
       - string
       - "null"
-    description: Contract code, or null for a plan wallet template or a contract
-      without a code.
-    example: default
+    description: >-
+      Code of the contract that holds the wallet. `null` for an alert template or a contract without
+      a code.
+    example: initial
   external_customer_id:
     type:
       - string
       - "null"
-    description: External customer identifier, or null for a plan wallet template.
+    description: ID in your system of the customer who holds the contract, or `null` for an alert template.
     example: customer_123
   code:
     type: string
-    description: Alert code.
+    description: Code of the alert, unique within the wallet.
     example: low_balance
   name:
     type:
       - string
       - "null"
-    description: Alert name.
+    description: Name of the alert, or `null` when none is set.
     example: Low balance
   alert_type:
     type: string
-    description: Wallet balance to monitor.
+    description: >-
+      Balance that the alert watches. `balance` watches `balance_cents`, the credit the wallet can
+      spend. `ongoing_balance` watches `ongoing_balance_cents`, the balance after the usage not
+      invoiced yet.
     example: balance
     enum:
       - balance
       - ongoing_balance
   direction:
     type: string
-    description: Direction in which a wallet balance crosses thresholds.
+    description: >-
+      Direction in which the watched value crosses a threshold. Always `decreasing`: a threshold is
+      crossed when the balance falls to or below its value.
     example: decreasing
     enum:
       - decreasing
   thresholds:
     type: array
-    description: Thresholds, ordered by value with the recurring threshold last.
+    description: Thresholds of the alert, by increasing value, with the recurring threshold last.
     items:
       $ref: ./AlertThresholdObject.yaml
   previous_value:
     type:
       - string
       - "null"
-    description: Last monitored value in cents, sent as a decimal string. Null for a
-      template or an alert not yet evaluated.
-    example: "12.5"
+    description: >-
+      Value of the watched balance, in cents, when Lago last checked the alert, sent as a decimal
+      string. `null` for an alert template, and for an alert that Lago has not started watching yet.
+    example: "50000.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   last_processed_at:
     type:
       - string
       - "null"
-    description: Last evaluation timestamp, or null for a template or before evaluation.
-    example: null
+    description: >-
+      UTC time when Lago last checked the alert. `null` for an alert template, and for an alert that
+      Lago has not started watching yet.
+    example: 2025-03-15T12:00:00.000000Z
     format: date-time
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   updated_at:
     type: string
-    description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: >-
+      UTC timestamp of the last update, with microsecond precision. Replacing the thresholds also
+      sets it.
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time

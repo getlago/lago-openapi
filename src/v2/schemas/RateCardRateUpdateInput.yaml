@@ -1,7 +1,25 @@
 type: object
-description: Update rate.
+description: >-
+  Send the rate fields you want to change. You can edit pricing and dates on a pending rate. For an
+  active rate, only `code`, `rate_properties`, and `applied_pricing_unit_conversion_rate` are
+  editable, and only if no non-canceled contract uses the card directly or through its plan. A rate
+  code is fixed once its card is attached to any plan or contract. Terminated rates are read-only.
 required:
   - rate
 properties:
   rate:
-    $ref: ./RateCardRateBaseInput.yaml
+    allOf:
+      - $ref: ./RateCardRateBaseInput.yaml
+      - type: object
+        properties:
+          effective_from:
+            type: string
+            description: >-
+              New start of a `pending` rate, as a date or a time. It must be today or later in the
+              organization's timezone and after the rate in effect. Two rates of a card cannot
+              start at the same time. Lago moves the start of a rate on an `arrears` card to the
+              beginning of its day.
+            example: "2030-01-01"
+            anyOf:
+              - format: date
+              - format: date-time

@@ -2,13 +2,10 @@ get:
   tags:
     - payment_receipts
   summary: List payment receipts
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the payment receipts of the organization, newest first by creation time. When the organization issues payment receipts, Lago creates one for each succeeded payment, except payments of partner accounts. Use `after` or `before` to page through results. The endpoint rejects `page` and `per_page`.
 
-    Lists every receipt of the organization. Current receipt authorization uses invoice read permission.
-
-    Requires the product catalog to be enabled and invoice read permission on the API key.
+    Requires the product catalog to be enabled and `invoice` read permission on the API key.
   operationId: findAllPaymentReceipts
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -20,16 +17,21 @@ get:
     - name: invoice_id
       in: query
       required: false
-      description: Includes receipts for payments through a payment request covering
-        the invoice. An unknown invoice returns an empty list.
+      description: >-
+        Return the receipts of the payments of the invoice with this Lago ID, including payments of a
+        payment request that includes it. An unknown invoice returns an empty list. A value that is
+        not a UUID returns a 422 error.
       schema:
         type: string
-        description: Invoice identifier.
+        description: >-
+          Return the receipts of the payments of the invoice with this Lago ID, including payments of a
+          payment request that includes it. An unknown invoice returns an empty list. A value that is
+          not a UUID returns a 422 error.
         example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         format: uuid
   responses:
     "200":
-      description: Successful response
+      description: Page of payment receipts
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

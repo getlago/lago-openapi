@@ -2,13 +2,10 @@ get:
   tags:
     - billing_entities
   summary: List billing entities
-  description: >-
-    Returns a cursor-paginated list ordered by creation time, newest first. Use
-    after or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the active billing entities of the organization, newest first by creation time. Archived billing entities are left out, but you can still retrieve one by its code. Use `after` or `before` to page through results. The endpoint rejects `page` and `per_page`.
 
-    Lists active billing entities only.
-
-    Requires the product catalog to be enabled and billing_entity read permission on the API key.
+    Requires the product catalog to be enabled and `billing_entity` read permission on the API key.
   operationId: findAllBillingEntities
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -19,7 +16,7 @@ get:
     - $ref: ../parameters/created_at_to.yaml
   responses:
     "200":
-      description: Successful response
+      description: Page of billing entities
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -39,23 +36,23 @@ post:
   tags:
     - billing_entities
   summary: Create billing entity
-  description: >-
-    Creating additional billing entities requires the relevant entitlement.
-    Grace periods, timezones, email settings and periodic invoice settings may
-    require a premium license.
+  description: |-
+    Creates a billing entity, the company that issues invoices and other billing documents to the customers attached to it. Settings left out take their defaults. Lago generates `document_number_prefix` from the name when it is not sent.
 
-    Requires the product catalog to be enabled and billing_entity write permission on the API key.
+    The number of active billing entities depends on the organization's plan. Past that limit, the request returns a 403 error. A `code` already used by another active billing entity returns a 422 `value_already_exist` error. An unknown tax or invoice custom section code returns a 404 error. Without a premium license, Lago ignores `timezone`, `email_settings`, `invoice_grace_period`, `periodic_invoice_issuing_date_anchor` and `periodic_invoice_issuing_date_adjustment`.
+
+    Requires the product catalog to be enabled and `billing_entity` write permission on the API key.
   operationId: createBillingEntity
   requestBody:
     required: true
-    description: Request payload
+    description: Billing entity creation parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/BillingEntityCreateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Billing entity
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

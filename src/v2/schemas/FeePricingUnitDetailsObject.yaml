@@ -1,5 +1,7 @@
 type: object
-description: Fee Pricing Unit Details.
+description: >-
+  A fee expressed in the custom pricing unit of its rate card, such as credits or tokens, with the
+  rate that converts it to the fee currency.
 required:
   - lago_pricing_unit_id
   - pricing_unit_code
@@ -12,37 +14,44 @@ required:
 properties:
   lago_pricing_unit_id:
     type: string
-    description: Pricing unit identifier.
+    description: Lago ID of the pricing unit that the rate card prices in.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   pricing_unit_code:
     type: string
-    description: Pricing unit code.
+    description: Code of the pricing unit that the rate card prices in.
     example: tokens
   short_name:
     type: string
-    description: Short name.
-    example: example
+    description: Short name of the pricing unit, up to 3 characters, shown next to amounts on invoices.
+    example: TOK
   amount_cents:
     type: integer
-    description: Amount cents.
-    example: 100
+    description: >-
+      Amount of the fee in the pricing unit, rounded and expressed in its smallest subunit, before
+      conversion to the fee currency.
+    example: 1000
   precise_amount_cents:
     type: string
-    description: Precise amount cents. Sent as a decimal string.
-    example: "1.5"
+    description: >-
+      Amount of the fee in the pricing unit before rounding, in its smallest subunit, sent as a
+      decimal string.
+    example: "1000.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   unit_amount_cents:
     type: integer
-    description: Unit amount cents.
+    description: Price of one billed unit in the pricing unit, in its smallest subunit.
     example: 100
   precise_unit_amount:
     type: string
-    description: Precise unit amount. Sent as a decimal string.
-    example: "1.5"
+    description: >-
+      Price of one billed unit before rounding, in whole pricing units, sent as a decimal string.
+    example: "1.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   conversion_rate:
     type: string
-    description: Conversion rate. Sent as a decimal string.
-    example: "1.5"
+    description: >-
+      Value of one whole pricing unit in the fee currency, sent as a decimal string. Lago multiplies
+      the amounts in the pricing unit by this rate to get the fee amounts.
+    example: "0.5"
     pattern: ^-?[0-9]+(\.[0-9]+)?$

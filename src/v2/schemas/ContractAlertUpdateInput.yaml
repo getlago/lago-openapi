@@ -1,26 +1,25 @@
 type: object
-description: Request payload.
+description: Fields to update on the contract alert.
 required:
   - alert
 properties:
   alert:
     type: object
-    description: Resource attributes.
+    description: Fields to change. Omitted fields keep their value. Sending `code`, `alert_type` or `scope` returns 422 `value_cannot_be_changed`. An empty object returns a 400 error.
+    minProperties: 1
     properties:
       name:
         type:
           - string
           - "null"
-        description: Alert name.
-        example: Usage warning
+        description: Display name of the alert, sent as `alert_name` in its webhooks. `null` removes it.
+        example: Opus tokens (monthly)
       thresholds:
         type:
           - array
           - "null"
-        description: Complete threshold list. Omitted or null preserves existing
-          thresholds; an empty list is rejected.
-        items:
-          $ref: ./AlertThresholdInput.yaml
+        description: Thresholds of the alert, from 1 to 20, with at most one recurring threshold. The list replaces all the thresholds of the alert. Omitted or null keeps the current thresholds.
         minItems: 1
         maxItems: 20
-    minProperties: 1
+        items:
+          $ref: ./ContractAlertThresholdInput.yaml

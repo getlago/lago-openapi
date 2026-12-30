@@ -1,14 +1,13 @@
 get:
   tags:
     - api_logs
-  summary: List api logs
-  description: >-
-    Returns a cursor-paginated list ordered by log time, newest first. Use after
-    or before to navigate. The page and per_page parameters are rejected.
+  summary: List API logs
+  description: |-
+    Lists recorded API write requests for the organization, newest first by `logged_at`, then `request_id`. GET requests and usage event submissions (`POST /events` and `POST /events/batch`) are excluded. Use `after` or `before` to navigate. The organization’s log retention period defaults to 30 days.
 
-    Requires a premium license and available log storage. Results are ordered by logged_at and request_id, both descending, within the configured retention period.
+    Lago returns 403 `feature_unavailable` if the instance lacks a premium license or API logging is unavailable.
 
-    Requires the product catalog to be enabled and api_log read permission on the API key.
+    Requires the product catalog to be enabled and `api_log` read permission on the API key.
   operationId: findAllApiLogs
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -18,50 +17,58 @@ get:
     - name: from_date
       in: query
       required: false
-      description: Inclusive lower log-time bound as an ISO 8601 date or timestamp.
-        A date is interpreted as midnight UTC.
+      description: >-
+        Return requests logged at or after this ISO 8601 date or timestamp. A date alone means
+        midnight UTC.
       schema:
         type: string
-        description: Inclusive lower log-time bound as an ISO 8601 date or timestamp.
-          A date is interpreted as midnight UTC.
-        example: 2022-04-29T08:59:51.123456Z
+        description: >-
+          Return requests logged at or after this ISO 8601 date or timestamp. A date alone means
+          midnight UTC.
+        example: "2025-03-01T00:00:00Z"
     - name: to_date
       in: query
       required: false
-      description: Inclusive upper log-time bound as an ISO 8601 date or timestamp.
-        A date is interpreted as midnight UTC.
+      description: >-
+        Return requests logged at or before this ISO 8601 date or timestamp. A date alone means
+        midnight UTC at the start of that day, so later requests of that day are excluded.
       schema:
         type: string
-        description: Inclusive upper log-time bound as an ISO 8601 date or timestamp.
-          A date is interpreted as midnight UTC.
-        example: 2022-04-29T08:59:51.123456Z
+        description: >-
+          Return requests logged at or before this ISO 8601 date or timestamp. A date alone means
+          midnight UTC at the start of that day, so later requests of that day are excluded.
+        example: "2025-03-31T23:59:59Z"
     - name: http_methods[]
       in: query
       required: false
-      description: Http methods[].
+      description: Return requests made with any of these HTTP methods.
       schema:
         type: array
-        description: Http methods.
+        description: Return requests made with any of these HTTP methods.
         items:
           type: string
-          description: Http methods.
-          example: example
+          description: HTTP method in lowercase, such as `post` or `delete`.
+          example: post
     - name: http_statuses[]
       in: query
       required: false
-      description: HTTP status codes or status groups. succeeded selects codes up to
-        399; failed selects codes above 399. Groups take precedence over numeric
-        codes. Selecting both groups returns no matches.
+      description: >-
+        Return requests that ended with any of these HTTP status codes or status groups. `succeeded`
+        selects codes up to 399 and `failed` selects codes from 400. When the list holds a group,
+        numeric codes in it are ignored. Sending both groups returns no request.
       schema:
         type: array
-        description: Http statuses.
+        description: >-
+          Return requests that ended with any of these HTTP status codes or status groups. `succeeded`
+          selects codes up to 399 and `failed` selects codes from 400. When the list holds a group,
+          numeric codes in it are ignored. Sending both groups returns no request.
         items:
           anyOf:
             - type: integer
-              description: HTTP status code.
-              example: 200
+              description: Exact HTTP status code of the response.
+              example: 422
             - type: string
-              description: HTTP status group.
+              description: Group of status codes, `succeeded` or `failed`.
               example: succeeded
               enum:
                 - succeeded
@@ -69,36 +76,37 @@ get:
     - name: request_paths[]
       in: query
       required: false
-      description: Request paths[].
+      description: Match any of these API paths. A path is matched exactly unless it contains the wildcard `*`.
       schema:
         type: array
-        description: Request paths.
+        description: Match any of these API paths. A path is matched exactly unless it contains the wildcard `*`.
         items:
           type: string
-          description: Request paths.
-          example: example
+          description: >-
+            Request path, such as `/api/v2/customers`. Each `*` matches any sequence of characters.
+          example: /api/v2/customers/*
     - name: clients[]
       in: query
       required: false
-      description: Clients[].
+      description: Return requests whose `client` exactly matches any of these values.
       schema:
         type: array
-        description: Clients.
+        description: Return requests whose `client` exactly matches any of these values.
         items:
           type: string
-          description: Clients.
-          example: example
+          description: User agent of the client, as returned in `client`.
+          example: lago-ruby-client/1.20.0
     - name: api_version
       in: query
       required: false
-      description: Api version.
+      description: Return requests made to this API version, `v1` or `v2`.
       schema:
         type: string
-        description: Api version.
-        example: example
+        description: Return requests made to this API version, `v1` or `v2`.
+        example: v2
   responses:
     "200":
-      description: Successful response
+      description: Page of API logs
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -13,7 +13,9 @@ put:
     - payment_methods
   operationId: paymentMethodSetAsDefault
   summary: Set the payment method as default
-  description: This endpoint sets a payment method as the customer's default one. It is the payment method Lago uses when a payment is triggered without an explicit one. Any other default payment method of the customer is unset.
+  description: |-
+    This endpoint sets a payment method as the customer's default one. It is the payment method Lago uses when a payment is triggered without an explicit one. Any other default payment method of the customer is unset.
+    The payment methods of a customer are updated under a lock. When another request holds that lock, the endpoint returns a `422` error with the `lock_acquisition_failed` code and nothing is changed. The request can be retried.
   responses:
     '200':
       description: Payment method set as default
@@ -23,6 +25,8 @@ put:
             $ref: '../schemas/PaymentMethod.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/Forbidden.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'
     '422':

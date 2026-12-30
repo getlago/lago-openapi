@@ -5,19 +5,23 @@ properties:
     type:
       - string
       - "null"
-    description: Endpoint name.
+    description: Name that tells this endpoint apart from the organization's other endpoints. Send `null` to remove it.
     example: Billing webhooks
   webhook_url:
     type: string
-    description: Public URL receiving webhook requests. Private addresses are rejected.
+    description: >-
+      URL to which Lago sends a `POST` request for each subscribed event. It must be a valid URL
+      that is unique in the organization. URLs that point to private or local network addresses
+      are rejected.
     example: https://hooks.acme.example/lago
     format: uri
   signature_algo:
     type: string
-    description: Webhook signature algorithm. Only `standard_webhooks` is accepted, and it is the
-      default on create. Another value returns 422 with `value_is_invalid` on `signature_algo`
-      and the accepted algorithms in `allowed_values`. An existing endpoint keeps its algorithm
-      when the field is omitted or sent with its current value.
+    description: >-
+      Scheme Lago uses to sign deliveries. Only `standard_webhooks` is accepted, and it is the
+      default on create. Another value returns 422 `value_is_invalid` on `signature_algo`, with the
+      accepted values in `allowed_values`. An existing endpoint keeps its scheme when the field is
+      omitted or sent with its current value.
     example: standard_webhooks
     enum:
       - standard_webhooks
@@ -33,5 +37,7 @@ properties:
           enum:
             - "*"
           example: "*"
-    description: Event types to deliver. Null or ["*"] selects all events. Names are
-      trimmed, lowercased and deduplicated. An empty array selects none.
+    description: >-
+      Event types to deliver to the endpoint. Send `null` or `["*"]` for every event type, or an
+      empty array for none. Names are trimmed, lowercased and deduplicated. An unknown name returns
+      422.

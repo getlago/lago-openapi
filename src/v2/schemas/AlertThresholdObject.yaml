@@ -1,5 +1,5 @@
 type: object
-description: Alert threshold.
+description: Threshold of a wallet balance alert.
 required:
   - code
   - value
@@ -10,24 +10,33 @@ properties:
     type:
       - string
       - "null"
-    description: Threshold code. Required and unique when resolved notifications are
-      enabled.
+    description: >-
+      Code that names the threshold, or `null` when none is set. Always set on a threshold that
+      notifies on `resolved`, and then unique within the alert.
     example: warning
   value:
     type: string
-    description: Threshold value, sent as a decimal string.
-    example: "12.5"
+    description: >-
+      Balance at which the threshold is crossed, in cents of the wallet currency, sent as a decimal
+      string. For a recurring threshold, the step between two crossings.
+    example: "10000.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   recurring:
     type: boolean
-    description: Whether the threshold repeats.
+    description: >-
+      Whether the threshold repeats every `value` cents below the lowest one-time threshold, or below
+      0 when there is none.
     example: false
   notify_on:
     type: array
-    description: Events that cause a notification.
+    description: >-
+      Events that notify for this threshold. Always includes `triggered`. Only a threshold that is
+      not recurring and has a `code` can include `resolved`.
     items:
       type: string
-      description: Notification event.
+      description: >-
+        Notification event. `triggered` notifies when the balance falls to or below the value, and
+        `resolved` when it rises above it again.
       example: triggered
       enum:
         - triggered

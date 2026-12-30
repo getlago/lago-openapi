@@ -2,28 +2,28 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: External identifier of the contract.
+    description: ID of the contract in your system.
     schema:
       type: string
-      description: External identifier of the contract.
+      description: ID of the contract in your system.
       example: contract_123
   - $ref: ../parameters/contract_code.yaml
   - name: wallet_code
     in: path
     required: true
-    description: Wallet code.
+    description: Code of the wallet, unique within the contract.
     schema:
       type: string
-      description: Wallet code.
+      description: Code of the wallet, unique within the contract.
       example: prepaid
 get:
   tags:
     - contract_wallet_transactions
   summary: List all contract wallet transactions
-  description: Returns a cursor-paginated list, newest first. Requires the product
-    catalog to be enabled and wallet_transaction read or write permission on the
-    API key, according to the HTTP method. Catalog wallets must also be enabled
-    for the organization.
+  description: |-
+    Lists the transactions of a contract wallet, newest first. Pass `after` or `before` to move between pages. Offset parameters `page` and `per_page` are rejected. Filters combine, and an unknown filter value returns a 422 error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` read permission on the API key.
   operationId: findAllContractWalletTransactions
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -35,10 +35,10 @@ get:
     - name: direction
       in: query
       required: false
-      description: Filter by transaction direction.
+      description: Returns only the transactions that add credit (`inbound`) or take credit out (`outbound`).
       schema:
         type: string
-        description: Transaction direction.
+        description: Returns only the transactions that add credit (`inbound`) or take credit out (`outbound`).
         example: inbound
         enum:
           - inbound
@@ -46,10 +46,10 @@ get:
     - name: status
       in: query
       required: false
-      description: Filter by transaction status.
+      description: Returns only the transactions in this status.
       schema:
         type: string
-        description: Transaction status.
+        description: Returns only the transactions in this status.
         example: settled
         enum:
           - pending
@@ -58,10 +58,10 @@ get:
     - name: reason
       in: query
       required: false
-      description: Filter by transaction reason.
+      description: Returns only the transactions with this reason.
       schema:
         type: string
-        description: Reason for the transaction.
+        description: Returns only the transactions with this reason.
         example: top_up
         enum:
           - top_up
@@ -72,14 +72,18 @@ get:
     - name: credit_allocation_code
       in: query
       required: false
-      description: Filter by credit allocation code, including removed allocations.
+      description: >-
+        Returns only the transactions of the credit allocation with this exact code, including
+        allocations that were removed.
       schema:
         type: string
-        description: Credit allocation code.
-        example: monthly
+        description: >-
+          Returns only the transactions of the credit allocation with this exact code, including
+          allocations that were removed.
+        example: monthly_grant
   responses:
     "200":
-      description: Successful response
+      description: Page of contract wallet transactions
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -90,9 +94,15 @@ get:
           example:
             wallet_transactions:
               - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                external_id: null
                 lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
                 wallet_code: prepaid
-                lago_invoice_id: null
+                lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                external_contract_id: contract_123
+                contract_code: initial
+                external_customer_id: customer_123
+                lago_invoice_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+                purchase_order_number: null
                 lago_credit_allocation_id: null
                 credit_allocation_code: null
                 direction: outbound
@@ -101,16 +111,59 @@ get:
                 allocation_type: null
                 currency: USD
                 purchase_amount_cents: null
-                credit_amount_cents: 500
+                invoice_requires_successful_payment: null
+                credit_amount_cents: 5000
+                credit_amount: "50.00"
                 remaining_credit_amount_cents: null
+                remaining_credit_amount: null
                 priority: null
-                settled_at: 2022-04-29T08:59:51.123456Z
+                settled_at: 2025-03-31T00:00:00.000000Z
                 failed_at: null
-                created_at: 2022-04-29T08:59:51.123456Z
-                updated_at: 2022-04-29T08:59:51.123456Z
+                created_at: 2025-03-31T00:00:00.000000Z
+                updated_at: 2025-03-31T00:00:00.000000Z
             meta:
-              ? next_cursor
-              ? prev_cursor
+              next_cursor: null
+              prev_cursor: null
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml
+post:
+  tags:
+    - contract_wallet_transactions
+  summary: Create a top-up
+  description: |-
+    Adds credit to a contract wallet. With a `purchase_amount_cents` above 0, Lago invoices the purchase, and the transaction stays `pending` until the invoice is paid. Otherwise the credit is free and available at once. Lago sends the `contract_wallet_transaction.created` webhook. It also sends `contract_wallet.updated` when the credit reaches the balance: at once for free credit, or after payment for a purchase.
+
+    `external_id` makes the request safe to retry: the same request returns the first transaction, and another request with the same `external_id` returns a 422 `value_already_exists` error.
+
+    The contract must be active and not past its end, or the request returns a 403 `contract_not_active` error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `contract_wallet` write permission on the API key.
+  operationId: createContractWalletTransaction
+  requestBody:
+    required: true
+    description: Contract wallet top-up parameters
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/ContractWalletTransactionCreateInput.yaml
+  responses:
+    "200":
+      description: Contract wallet transaction
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/ContractWalletTransaction.yaml
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":

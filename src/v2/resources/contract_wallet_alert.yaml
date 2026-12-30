@@ -2,39 +2,40 @@ parameters:
   - name: contract_external_id
     in: path
     required: true
-    description: External identifier of the contract.
+    description: ID of the contract in your system.
     schema:
       type: string
-      description: External identifier of the contract.
+      description: ID of the contract in your system.
       example: contract_123
   - $ref: ../parameters/contract_code.yaml
   - name: wallet_code
     in: path
     required: true
-    description: Wallet code.
+    description: Code of the wallet, unique within the contract.
     schema:
       type: string
-      description: Wallet code.
+      description: Code of the wallet, unique within the contract.
       example: prepaid
   - name: code
     in: path
     required: true
-    description: Alert code.
+    description: Code of the alert, unique within the wallet.
     schema:
       type: string
-      description: Alert code.
+      description: Code of the alert, unique within the wallet.
       example: low_balance
 get:
   tags:
     - contract_wallet_alerts
   summary: Retrieve a wallet alert
-  description: Returns the alert. Requires the product catalog to be enabled and
-    alert read or write permission on the API key, according to the HTTP method.
-    Catalog wallets must also be enabled for the organization.
+  description: |-
+    Retrieves a balance alert of a contract wallet, with its thresholds and the last value it saw.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `alert` read permission on the API key.
   operationId: findContractWalletAlert
   responses:
     "200":
-      description: Successful response
+      description: Catalog wallet alert
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -56,23 +57,23 @@ put:
   tags:
     - contract_wallet_alerts
   summary: Update a wallet alert
-  description: PUT and PATCH accept partial updates to the name and thresholds.
-    Sending code or alert_type is rejected. A supplied threshold list replaces
-    the existing list. The contract must be live and the wallet must not be
-    terminated. Requires the product catalog to be enabled and alert read or
-    write permission on the API key, according to the HTTP method. Catalog
-    wallets must also be enabled for the organization.
+  description: |-
+    Updates the name or the thresholds of a contract wallet alert. Send only the fields to change. `thresholds` replaces the whole list. Sending `code` or `alert_type` returns a 422 `value_cannot_be_changed` error.
+
+    The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error. A terminated wallet returns a 403 `wallet_alerts_read_only` error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `alert` write permission on the API key.
   operationId: updateContractWalletAlert
   requestBody:
     required: true
-    description: Request payload
+    description: Catalog wallet alert update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/CatalogWalletAlertUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Catalog wallet alert
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -94,23 +95,23 @@ patch:
   tags:
     - contract_wallet_alerts
   summary: Update a wallet alert
-  description: PUT and PATCH accept partial updates to the name and thresholds.
-    Sending code or alert_type is rejected. A supplied threshold list replaces
-    the existing list. The contract must be live and the wallet must not be
-    terminated. Requires the product catalog to be enabled and alert read or
-    write permission on the API key, according to the HTTP method. Catalog
-    wallets must also be enabled for the organization.
+  description: |-
+    Updates the name or the thresholds of a contract wallet alert. Send only the fields to change. `thresholds` replaces the whole list. Sending `code` or `alert_type` returns a 422 `value_cannot_be_changed` error.
+
+    The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error. A terminated wallet returns a 403 `wallet_alerts_read_only` error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `alert` write permission on the API key.
   operationId: patchContractWalletAlert
   requestBody:
     required: true
-    description: Request payload
+    description: Catalog wallet alert update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/CatalogWalletAlertUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Catalog wallet alert
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -132,15 +133,17 @@ delete:
   tags:
     - contract_wallet_alerts
   summary: Delete a wallet alert
-  description: Deletes the alert and its thresholds. The contract must be live and
-    the wallet must not be terminated. Requires the product catalog to be
-    enabled and alert read or write permission on the API key, according to the
-    HTTP method. Catalog wallets must also be enabled for the organization.
+  description: |-
+    Deletes a contract wallet alert and its thresholds for good. Returns the deleted alert.
+
+    The contract must be in `draft`, `pending` or `active` status, or the request returns a 403 `contract_not_live` error. A terminated wallet returns a 403 `wallet_alerts_read_only` error.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `alert` write permission on the API key.
   operationId: destroyContractWalletAlert
   x-lago-cli-action: delete
   responses:
     "200":
-      description: Successful response
+      description: Catalog wallet alert
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

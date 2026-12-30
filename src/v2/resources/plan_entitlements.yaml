@@ -2,23 +2,30 @@ parameters:
   - name: plan_code
     in: path
     required: true
-    description: Catalog plan code.
+    description: Code of the catalog plan.
     schema:
       type: string
-      description: Catalog plan code.
+      description: Code of the catalog plan.
       example: standard
 get:
   tags:
     - plan_entitlements
   summary: List all entitlements
-  description: Returns all plan entitlements without pagination metadata.
-    Pagination parameters are rejected on every entitlement action. Requires the
-    product catalog to be enabled and plan read or write permission on the API
-    key, according to the HTTP method.
+  description: |-
+    Lists the entitlements of a catalog plan, newest first, with the values of each entitlement ordered by privilege, newest privilege first. Entitlements of a deleted feature are left out. The list is paginated: a request without parameters returns the first page of 20 entitlements. Use `after` for the next page or `before` for the previous page. The `page` and `per_page` parameters return a 400 error, and `expands[]` parameters are rejected.
+
+    Entitlements are listed newest first, by creation time. Ties are broken by Lago ID, in descending order.
+
+    Requires the product catalog to be enabled and `plan` read permission on the API key.
   operationId: findAllPlanEntitlements
+  parameters:
+    - $ref: ../parameters/limit.yaml
+    - $ref: ../parameters/after.yaml
+    - $ref: ../parameters/before.yaml
+    - $ref: ../parameters/include_total_count.yaml
   responses:
     "200":
-      description: Successful response
+      description: Plan entitlements
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -34,9 +41,12 @@ get:
                 values:
                   - privilege_code: seats
                     value: 10
-                created_at: 2022-04-29T08:59:51.123456Z
-                updated_at: 2022-04-29T08:59:51.123456Z
+                created_at: 2025-03-01T00:00:00.000000Z
+                updated_at: 2025-03-01T00:00:00.000000Z
                 deleted_at: null
+            meta:
+              next_cursor: null
+              prev_cursor: null
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":
@@ -48,67 +58,37 @@ get:
 post:
   tags:
     - plan_entitlements
-  summary: Replace plan entitlements
-  description: Replaces the feature set. Omitted features are removed; an empty
-    entitlements object removes every entitlement. A nonempty privilege map
-    replaces the values for that feature; an empty feature map preserves its
-    existing values. Pagination and expansions are rejected. Requires the
-    product catalog to be enabled and plan read or write permission on the API
-    key, according to the HTTP method.
-  operationId: replacePlanEntitlements
+  summary: Create a plan entitlement
+  description: |-
+    Grants one feature to a catalog plan, with the values of its privileges, and returns the new entitlement. The other entitlements of the plan stay as they are. Each call grants one feature: to grant several features, send one call per feature.
+
+    A feature already granted to the plan returns a 422 `value_already_exist` error on `feature_code`. A missing or empty `feature_code` returns a 422 `value_is_mandatory` error on `feature_code`, and a `values` that is not a list of objects a 422 `value_is_invalid` error on `values`. A repeated `privilege_code` returns a 422 `value_already_exist` error on `values[n].privilege_code`. An item without `privilege_code` or `value` returns a 422 `value_is_mandatory` error on that field, and a value of the wrong type a 422 `value_is_invalid` error on `values[n].value`. A value outside the options of a `select` privilege returns a 422 `value_not_in_select_options` error on `values[n].value`, with the allowed options in `meta.allowed_values`. An unknown feature or privilege code returns a 404 error. A plan holds at most 200 entitlements, and an entitlement at most 50 values: more entitlements return a 422 `too_many_entitlements` error on `base`, and more values a 422 `too_many_values` error on `values`. Pagination and `expands[]` parameters are rejected. Lago sends `plan_entitlement.created` to the webhook endpoints of the organization.
+
+    Requires the product catalog to be enabled and `plan` write permission on the API key.
+  operationId: createPlanEntitlement
   requestBody:
     required: true
-    description: Request payload
+    description: Plan entitlement create parameters
     content:
       application/json:
         schema:
-          $ref: ../schemas/EntitlementsUpdateInput.yaml
+          $ref: ../schemas/EntitlementCreateInput.yaml
+        example:
+          entitlement:
+            feature_code: sso
+            values:
+              - privilege_code: provider
+                value: okta
   responses:
     "200":
-      description: Successful response
+      description: Plan entitlement
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
       content:
         application/json:
           schema:
-            $ref: ../schemas/PlanEntitlementsCollection.yaml
-    "400":
-      $ref: ../responses/BadRequest.yaml
-    "401":
-      $ref: ../responses/Unauthorized.yaml
-    "403":
-      $ref: ../responses/Forbidden.yaml
-    "404":
-      $ref: ../responses/NotFound.yaml
-    "422":
-      $ref: ../responses/UnprocessableEntity.yaml
-patch:
-  tags:
-    - plan_entitlements
-  summary: Update entitlements
-  description: Merges the supplied feature and privilege values, preserving
-    omitted entries. An empty entitlements object changes nothing. Pagination
-    and expansions are rejected. Requires the product catalog to be enabled and
-    plan read or write permission on the API key, according to the HTTP method.
-  operationId: updatePlanEntitlements
-  requestBody:
-    required: true
-    description: Request payload
-    content:
-      application/json:
-        schema:
-          $ref: ../schemas/EntitlementsUpdateInput.yaml
-  responses:
-    "200":
-      description: Successful response
-      headers:
-        X-Lago-Endpoint-Status:
-          $ref: ../headers/EndpointStatus.yaml
-      content:
-        application/json:
-          schema:
-            $ref: ../schemas/PlanEntitlementsCollection.yaml
+            $ref: ../schemas/PlanEntitlement.yaml
     "400":
       $ref: ../responses/BadRequest.yaml
     "401":

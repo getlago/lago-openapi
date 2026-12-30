@@ -1,5 +1,5 @@
 type: object
-description: Webhook Endpoint.
+description: A destination for webhook deliveries, with its event subscriptions and signature algorithm.
 required:
   - lago_id
   - name
@@ -11,23 +11,26 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the webhook endpoint.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   name:
     type:
       - string
       - "null"
-    description: Name.
-    example: example
+    description: Name that tells this endpoint apart from the organization's other endpoints. Returns `null` when no name was set.
+    example: Billing webhooks
   webhook_url:
     type: string
-    description: Public URL receiving webhook requests.
+    description: URL to which Lago sends a `POST` request for each subscribed event.
     example: https://hooks.acme.example/lago
     format: uri
   signature_algo:
     type: string
-    description: Webhook signature algorithm.
+    description: >-
+      Scheme Lago uses to sign deliveries to this endpoint, which decides how you verify them.
+      Endpoints created through API v2 use `standard_webhooks`. Endpoints created earlier can still
+      use `jwt` or `hmac`.
     example: standard_webhooks
     enum:
       - jwt
@@ -39,22 +42,24 @@ properties:
       - "null"
     items:
       $ref: ./WebhookEventTypeEnum.yaml
-    description: Event types delivered to this endpoint. Null means all events; an
-      empty array selects none.
+    description: >-
+      Event types delivered to this endpoint. `null` means every event type. An empty array means
+      none.
   created_at:
     type: string
-    description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When the endpoint was created, in UTC.
+    example: 2025-03-01T10:15:30.123456Z
     format: date-time
   updated_at:
     type: string
-    description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When the endpoint was last updated, in UTC.
+    example: 2025-03-01T10:15:30.123456Z
     format: date-time
   signing_keys:
     type: array
-    description: Signing keys of the endpoint, oldest first, used to verify the
-      webhook-signature header of `standard_webhooks` deliveries. Included only
-      with expands[]=signing_keys.
+    description: >-
+      Keys that verify the `webhook-signature` header of the endpoint's deliveries, oldest first.
+      Empty when `signature_algo` is not `standard_webhooks`. Request `expands[]=signing_keys` to
+      include them.
     items:
       $ref: ./WebhookEndpointSigningKeyObject.yaml

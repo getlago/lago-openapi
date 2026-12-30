@@ -2,38 +2,42 @@ parameters:
   - name: code
     in: path
     required: true
-    description: Code.
+    description: Code of the catalog plan, unique within the organization.
     schema:
       type: string
-      description: Code.
-      example: example_code
+      description: Code of the catalog plan, unique within the organization.
+      example: standard
 get:
   tags:
     - catalog_plans
   summary: Retrieve plan
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves a catalog plan by its code. Request `expands[]=taxes` to include its taxes and `expands[]=metadata` to include its metadata.
 
-    Requires the product catalog to be enabled and plan read permission on the API key.
+    Requires the product catalog to be enabled and `plan` read permission on the API key.
   operationId: findCatalogPlan
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the response, one level deep. Repeat `expands[]` to request
+        several. Any other name returns a 400 error.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the response, one level deep. Repeat `expands[]` to request
+          several. Any other name returns a 400 error.
         items:
           type: string
+          description: Name of a relationship to include. `taxes` adds the plan taxes and `metadata` adds its metadata.
           enum:
             - taxes
+            - metadata
           example: taxes
   responses:
     "200":
-      description: Successful response
+      description: Catalog plan
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -53,23 +57,23 @@ put:
   tags:
     - catalog_plans
   summary: Update plan
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates a catalog plan. Send only the fields to change. Lago sends a `plan.updated` webhook.
 
-    Tax codes can be changed after a plan is in use. Other fields are subject to plan locking rules.
+    The name, description, invoice display name, taxes and metadata can change at any time. The code and currency cannot change while the plan has a contract that is not canceled. The currency also cannot change while the plan has rate cards or wallets attached.
 
-    Requires the product catalog to be enabled and plan write permission on the API key.
+    Requires the product catalog to be enabled and `plan` write permission on the API key.
   operationId: updateCatalogPlan
   requestBody:
     required: true
-    description: Request payload
+    description: Catalog plan update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/CatalogPlanUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Catalog plan
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -91,23 +95,23 @@ patch:
   tags:
     - catalog_plans
   summary: Update plan
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Updates a catalog plan. Send only the fields to change. Lago sends a `plan.updated` webhook.
 
-    Tax codes can be changed after a plan is in use. Other fields are subject to plan locking rules.
+    The name, description, invoice display name, taxes and metadata can change at any time. The code and currency cannot change while the plan has a contract that is not canceled. The currency also cannot change while the plan has rate cards or wallets attached.
 
-    Requires the product catalog to be enabled and plan write permission on the API key.
+    Requires the product catalog to be enabled and `plan` write permission on the API key.
   operationId: patchCatalogPlan
   requestBody:
     required: true
-    description: Request payload
+    description: Catalog plan update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/CatalogPlanUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Catalog plan
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

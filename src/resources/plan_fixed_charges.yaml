@@ -4,7 +4,7 @@ post:
   tags:
     - plans
   summary: Create a fixed charge
-  description: This endpoint creates a new fixed charge for a specific plan.
+  description: This endpoint creates a new fixed charge for a specific plan. A successful call sends a `plan.updated` webhook.
   operationId: createPlanFixedCharge
   requestBody:
     description: Fixed charge payload
@@ -24,6 +24,8 @@ post:
       $ref: '../responses/BadRequest.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/Forbidden.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'
     '422':
@@ -32,7 +34,7 @@ get:
   tags:
     - plans
   summary: List all fixed charges for a plan
-  description: This endpoint retrieves all fixed charges for a specific plan.
+  description: This endpoint retrieves all fixed charges for a specific plan. Fixed charges are ordered by creation date, from the most recent to the oldest.
   operationId: findAllPlanFixedCharges
   parameters:
     - $ref: "../parameters/page.yaml"
@@ -46,5 +48,7 @@ get:
             $ref: '../schemas/FixedChargesPaginated.yaml'
     '401':
       $ref: '../responses/Unauthorized.yaml'
+    '403':
+      $ref: '../responses/Forbidden.yaml'
     '404':
       $ref: '../responses/NotFound.yaml'

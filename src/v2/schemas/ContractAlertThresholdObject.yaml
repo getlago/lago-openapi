@@ -1,0 +1,35 @@
+type: object
+description: Threshold of a contract alert, a usage value that triggers the alert when crossed.
+required:
+  - code
+  - value
+  - recurring
+  - notify_on
+properties:
+  code:
+    type:
+      - string
+      - "null"
+    description: Code identifying the threshold inside the alert. `null` when the threshold has no code.
+    example: warn
+  value:
+    type: string
+    pattern: "^-?[0-9]+(\\.[0-9]+)?$"
+    description: Value that triggers the alert, sent as a decimal string. It is in cents of the contract currency for `usage_amount` alerts, and in units for `usage_units` alerts. For the recurring threshold, it is the step repeated after the highest one-time threshold.
+    example: "1000000.0"
+  recurring:
+    type: boolean
+    description: When `true`, the threshold is recurring and triggers again each time the usage grows by `value` past the highest one-time threshold. An alert has at most one recurring threshold.
+    example: false
+  notify_on:
+    type: array
+    description: Events sent for this threshold. `triggered` is always present. `resolved` means the threshold also sends `alert.resolved` when it is no longer crossed.
+    items:
+      type: string
+      description: "Event sent: `triggered` when the threshold is crossed, `resolved` when it is no longer crossed."
+      enum:
+        - triggered
+        - resolved
+      example: triggered
+    example:
+      - triggered

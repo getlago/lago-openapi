@@ -3,24 +3,33 @@ minProperties: 1
 properties:
   invoice_id:
     type: string
-    description: Identifier of the invoice being paid.
+    description: >-
+      Lago ID of the invoice that the payment settles. An unknown invoice returns a 404 error.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   amount_cents:
     type: integer
-    description: Amount paid, in cents.
-    example: 1000
+    description: >-
+      Amount received, in the smallest unit of the invoice currency, such as cents. A positive
+      integer, at most the amount still due on the invoice. For an invoice of type `credit`, exactly
+      its total.
+    example: 12000
     minimum: 1
   reference:
     type: string
-    description: Manual payment reference.
-    example: wire_transfer_123
+    description: >-
+      Reference of the payment in your records, such as a bank transfer reference. 1 to 40
+      characters.
+    example: wire_2025_03_001
     minLength: 1
     maxLength: 40
   paid_at:
     type:
       - string
       - "null"
-    description: Payment timestamp. Defaults to now.
-    example: null
+    description: >-
+      When the customer paid, as an ISO 8601 date and time. Lago uses it as the payment's
+      `created_at`. Defaults to the time of the request. An invalid value returns a 422
+      `invalid_date` error.
+    example: "2025-03-01T10:00:00Z"
     format: date-time

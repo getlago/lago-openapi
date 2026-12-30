@@ -2,13 +2,12 @@ get:
   tags:
     - activity_logs
   summary: List activity logs
-  description: >-
-    Returns a cursor-paginated list ordered by log time, newest first. Use after
-    or before to navigate. The page and per_page parameters are rejected.
+  description: |-
+    Lists the actions recorded on your billing resources, newest first by `logged_at`, then by `activity_id`. Use `after` or `before` to navigate. The `page` and `per_page` parameters are rejected. Only entries within the organization's activity log retention period, 30 days by default, are returned.
 
-    Requires a premium license and available log storage. Results are ordered by logged_at and activity_id, both descending, within the configured retention period.
+    Lago returns 403 `feature_unavailable` if the instance lacks a premium license or activity logging is unavailable.
 
-    Requires the product catalog to be enabled and activity_log read permission on the API key.
+    Requires the product catalog to be enabled and `activity_log` read permission on the API key.
   operationId: findAllActivityLogs
   parameters:
     - $ref: ../parameters/limit.yaml
@@ -18,97 +17,103 @@ get:
     - name: from_date
       in: query
       required: false
-      description: Inclusive lower bound as an ISO 8601 date or timestamp. A date is
-        interpreted as midnight UTC.
+      description: >-
+        Return entries logged at or after this ISO 8601 date or timestamp. A date alone means
+        midnight UTC.
       schema:
         type: string
-        description: Inclusive lower bound as an ISO 8601 date or timestamp. A date is
-          interpreted as midnight UTC.
-        example: 2022-04-29T08:59:51.123456Z
+        description: >-
+          Return entries logged at or after this ISO 8601 date or timestamp. A date alone means
+          midnight UTC.
+        example: "2025-03-01T00:00:00Z"
     - name: to_date
       in: query
       required: false
-      description: Inclusive upper bound as an ISO 8601 date or timestamp. A date is
-        interpreted as midnight UTC.
+      description: >-
+        Return entries logged at or before this ISO 8601 date or timestamp. A date alone means
+        midnight UTC at the start of that day, so later entries of that day are excluded.
       schema:
         type: string
-        description: Inclusive upper bound as an ISO 8601 date or timestamp. A date is
-          interpreted as midnight UTC.
-        example: 2022-04-29T08:59:51.123456Z
+        description: >-
+          Return entries logged at or before this ISO 8601 date or timestamp. A date alone means
+          midnight UTC at the start of that day, so later entries of that day are excluded.
+        example: "2025-03-31T23:59:59Z"
     - name: activity_types[]
       in: query
       required: false
-      description: Activity types[].
+      description: Return entries whose `activity_type` matches any of these values.
       schema:
         type: array
-        description: Activity types.
+        description: Return entries whose `activity_type` matches any of these values.
         items:
           type: string
-          description: Activity types.
-          example: example
+          description: Activity type, written `<resource>.<action>`, such as `invoice.created`.
+          example: invoice.created
     - name: activity_sources[]
       in: query
       required: false
-      description: Activity sources[].
+      description: Return entries whose `activity_source` matches any of these values.
       schema:
         type: array
-        description: Activity sources.
+        description: Return entries whose `activity_source` matches any of these values.
         items:
           type: string
-          description: Activity sources.
-          example: example
+          description: >-
+            Origin of the action: `api` for API calls, `front` for the Lago dashboard, `system` for
+            actions Lago runs itself.
+          example: api
     - name: user_emails[]
       in: query
       required: false
-      description: User emails[].
+      description: Return actions performed by organization members with any of these email addresses.
       schema:
         type: array
-        description: User emails.
+        description: Return actions performed by organization members with any of these email addresses.
         items:
           type: string
-          description: User emails.
-          example: example
+          description: Email address of a member of the organization.
+          example: user@acme.example
     - name: resource_ids[]
       in: query
       required: false
-      description: Resource ids[].
+      description: Return entries whose `resource_id` matches any of these values.
       schema:
         type: array
-        description: Resource ids.
+        description: Return entries whose `resource_id` matches any of these values.
         items:
           type: string
-          description: Resource ids.
-          example: example
+          description: Lago ID of a resource.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     - name: resource_types[]
       in: query
       required: false
-      description: Resource types[].
+      description: Return entries whose `resource_type` matches any of these values.
       schema:
         type: array
-        description: Resource types.
+        description: Return entries whose `resource_type` matches any of these values.
         items:
           type: string
-          description: Resource types.
-          example: example
+          description: Resource type, as returned in `resource_type`, such as `Invoice` or `Customer`.
+          example: Invoice
     - name: external_customer_id
       in: query
       required: false
-      description: External customer id.
+      description: Return entries about the customer with this external ID.
       schema:
         type: string
-        description: External customer id.
-        example: example
+        description: Return entries about the customer with this external ID.
+        example: customer_123
     - name: external_subscription_id
       in: query
       required: false
-      description: External subscription id.
+      description: Return entries about the subscription with this external ID.
       schema:
         type: string
-        description: External subscription id.
-        example: example
+        description: Return entries about the subscription with this external ID.
+        example: subscription_123
   responses:
     "200":
-      description: Successful response
+      description: Page of activity logs
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -1,0 +1,43 @@
+type: object
+description: Request body that grants one feature, with the values of its privileges.
+required:
+  - entitlement
+properties:
+  entitlement:
+    type: object
+    description: Feature to grant and the values of its privileges.
+    required:
+      - feature_code
+    properties:
+      feature_code:
+        type: string
+        description: Code of the feature to grant.
+        example: sso
+      values:
+        type:
+          - array
+          - "null"
+        description: >-
+          Values to set for the privileges of the feature, one item per privilege. Absent, `null` or
+          an empty list grants the feature without any value.
+        items:
+          type: object
+          description: Value of one privilege of the feature.
+          required:
+            - privilege_code
+            - value
+          properties:
+            privilege_code:
+              type: string
+              description: Code of the privilege, unique within the list.
+              example: provider
+            value:
+              type:
+                - string
+                - integer
+                - boolean
+              description: >-
+                Value of the privilege. It must match the type of the privilege: an integer, a string,
+                a boolean, or one of the options of a `select` privilege. An integer privilege also
+                accepts a string of digits, such as `"10"`.
+              example: okta

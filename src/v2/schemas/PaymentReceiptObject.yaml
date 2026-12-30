@@ -1,5 +1,5 @@
 type: object
-description: Payment Receipt.
+description: A receipt Lago issues for a succeeded payment, with links to its PDF and XML files.
 required:
   - lago_id
   - number
@@ -13,44 +13,56 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the payment receipt.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   number:
     type: string
-    description: Number.
-    example: example
+    description: >-
+      Number of the receipt: the customer's `slug`, then `RCPT`, then the count of the customer's
+      receipts on at least six digits.
+    example: PIE-1A90-001-RCPT-000001
   lago_payment_id:
     type: string
-    description: Payment identifier.
+    description: Lago ID of the payment that the receipt acknowledges.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   pdf_url:
     type:
       - string
       - "null"
-    description: Document download URL, or null while the document is unavailable.
-    example: https://documents.example/invoice.pdf
+    description: >-
+      Download URL of the receipt PDF. `null` until Lago generates the file, in a background job
+      after it creates the receipt. The link stops working at `pdf_url_expires_at`.
+    example: https://api.lago.example/documents/receipt.pdf
     format: uri
   xml_url:
     type:
       - string
       - "null"
-    description: Document download URL, or null while the document is unavailable.
-    example: https://documents.example/invoice.pdf
+    description: >-
+      Download URL of the electronic receipt in XML. `null` when no XML file exists, such as when
+      the billing entity does not issue electronic invoices. The link stops working at
+      `xml_url_expires_at`.
+    example: https://api.lago.example/documents/receipt.xml
     format: uri
   pdf_url_expires_at:
     type:
       - string
       - "null"
-    description: Expiry of the PDF URL. Null when no PDF URL is available.
-    example: null
+    description: >-
+      UTC timestamp when `pdf_url` stops working, with microsecond precision. The organization
+      settings set how many days a link lasts after the receipt creation, and a link always lasts at
+      least 10 days after the request. `null` when `pdf_url` is `null`.
+    example: "2025-03-31T23:59:59.999999Z"
     format: date-time
   xml_url_expires_at:
     type:
       - string
       - "null"
-    description: Expiry of the XML URL. Null when no XML URL is available.
+    description: >-
+      UTC timestamp when `xml_url` stops working, with microsecond precision. `null` when `xml_url`
+      is `null`.
     example: null
     format: date-time
   created_at:
@@ -65,4 +77,4 @@ properties:
     format: date-time
   payment:
     $ref: ./PaymentObject.yaml
-    description: Present only with expands[]=payment on retrieval.
+    description: Payment that the receipt acknowledges. Request `expands[]=payment` to include it.

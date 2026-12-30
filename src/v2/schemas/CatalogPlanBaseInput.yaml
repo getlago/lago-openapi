@@ -3,34 +3,47 @@ minProperties: 1
 properties:
   name:
     type: string
-    description: Name shown in the catalog.
-    example: Compute
+    description: Name of the plan. Invoices show it when neither the contract name nor `invoice_display_name` is set.
+    example: Standard
   code:
     type: string
-    description: Unique code within the organization.
-    example: example_code
+    description: >-
+      Code of the plan, unique among the plans of the organization. It identifies the plan in API
+      paths. Letters, digits, `_`, `-` and `.` are allowed, and a code made only of dots is refused.
+      It cannot change while the plan has a contract that is not canceled.
+    example: standard
     pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
   description:
     type:
       - string
       - "null"
-    description: Internal description.
-    example: Compute charges.
+    description: Free-text description of the plan.
+    example: Monthly plan for small teams.
   invoice_display_name:
     type:
       - string
       - "null"
-    description: Name used on invoices. Defaults to the name when blank.
-    example: Compute
+    description: Name of the plan on invoices of contracts that have no name of their own. When empty, invoices show `name`.
+    example: Standard plan
   currency:
     type: string
-    description: ISO 4217 billing currency.
+    description: >-
+      Currency of the plan, as a three-letter ISO 4217 code. The rate cards and wallets attached to
+      the plan must use this currency. It cannot change while the plan has rate cards, wallets or a
+      contract that is not canceled.
     example: USD
     pattern: ^[A-Z]{3}$
   tax_codes:
     type: array
-    description: Tax codes to assign. An empty array clears the assignments.
+    description: >-
+      Codes of the taxes that apply to the plan. The list replaces the current taxes, and an empty
+      list removes them all. Omit it to keep the current taxes. An unknown code returns a 404 error.
     items:
       type: string
-      description: Tax code.
-      example: standard_vat
+      description: Code of an existing tax.
+      example: french_standard_vat
+  metadata:
+    $ref: ./CatalogPlanMetadata.yaml
+    description: >-
+      Metadata of the plan. An object replaces all current keys, and an empty object keeps an empty
+      set of keys. `null` removes the metadata. Omit it on update to keep the current keys.

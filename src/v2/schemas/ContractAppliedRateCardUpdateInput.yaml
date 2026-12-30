@@ -1,5 +1,5 @@
 type: object
-description: Update an applied rate card.
+description: Fields to update on the rate card applied to the contract.
 required:
   - applied_rate_card
 properties:
@@ -11,21 +11,27 @@ properties:
         type:
           - string
           - "null"
-        description: Quantity for fixed pricing. Null uses the default quantity. Sent as
-          a decimal string.
-        example: "1.5"
+        description: >-
+          Quantity to bill for a fixed product, sent as a decimal string, 0 or more. `null` removes the
+          quantity, so the rate card bills 0 units. Metered products bill their usage instead.
+        example: "10.0"
         pattern: ^[0-9]+(\.[0-9]+)?$
       billing_anchor_date:
         type: string
-        description: Billing anchor for this applied card. Null is rejected. Omit the
-          field to keep the current anchor.
-        example: 2022-04-29
+        description: >-
+          Date that the billing cycles of the rate card align to. A new date recomputes the billing
+          schedule of the rate card. `null` returns 422 `value_is_invalid`: omit the field to keep the
+          current anchor.
+        example: "2025-03-15"
         format: date
       billing_scope:
         type: string
-        description: Groups priced segments within a billing cycle or bills each segment
-          separately. Omit the field to keep the current scope.
-        example: cycle
+        description: >-
+          How Lago bills a billing cycle during which the rate of the rate card changes: `cycle` bills
+          the whole cycle at once, `segment` bills each part between two rate changes on its own date.
+          A new scope recomputes the billing schedule of the rate card. Omit the field to keep the
+          current scope.
+        example: segment
         enum:
           - cycle
           - segment

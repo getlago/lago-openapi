@@ -1,12 +1,12 @@
 type: object
-description: A fee to credit.
+description: One fee of the invoice to credit, with the amount to credit on it.
 required:
   - fee_id
   - amount_cents
 properties:
   fee_id:
     type: string
-    description: Identifier of a fee belonging to the invoice.
+    description: Lago ID of a fee of the credited invoice. A fee of another invoice returns 404 `fee`.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   amount_cents:
@@ -14,5 +14,8 @@ properties:
       - number
       - string
     pattern: ^-?[0-9]+(\.[0-9]+)?$
-    description: Amount in cents, accepted as a number or a decimal string.
-    example: 100
+    description: >-
+      Amount to credit on the fee, in cents, before taxes. Accepts a number or a decimal string, so
+      it can include fractions of a cent. It cannot be negative or exceed what remains creditable on
+      the fee.
+    example: 1000

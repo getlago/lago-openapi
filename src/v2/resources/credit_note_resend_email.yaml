@@ -2,32 +2,33 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the finalized credit note to email. A draft credit note returns 404.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the finalized credit note to email. A draft credit note returns 404.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 post:
   tags:
     - credit_notes
   summary: Resend a credit note email
-  description: >-
-    Queues an email for a finalized credit note. Requires a premium license and
-    valid billing entity email settings.
+  description: |-
+    Sends the credit note email again, to the customer or to the recipients in the body. Lago sends it in the background and answers 200 with an empty body.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    Requires a premium license, otherwise Lago returns 403 `premium_license_required`. Lago returns 422 when the billing entity of the credited invoice has no email or sender address, when no recipient is left, or when an address is not valid.
+
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: resendEmailCreditNote
   requestBody:
     required: false
-    description: Request payload
+    description: Email recipients
     content:
       application/json:
         schema:
           $ref: ../schemas/ResendEmailInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Email queued for delivery
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

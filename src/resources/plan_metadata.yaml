@@ -5,6 +5,7 @@ post:
   description: |-
     This endpoint replaces all existing metadata on a plan with the provided key-value pairs.
     Any existing metadata keys not included in the request will be removed.
+    Leaving `metadata` out of the body changes nothing, use the delete endpoint to remove every key.
   parameters:
     - name: code
       in: path
@@ -19,7 +20,7 @@ post:
     content:
       application/json:
         schema:
-          $ref: "../schemas/PlanMetadataResponse.yaml"
+          $ref: "../schemas/PlanMetadataRequest.yaml"
   responses:
     '200':
       description: Plan metadata replaced
@@ -29,6 +30,8 @@ post:
             $ref: "../schemas/PlanMetadataResponse.yaml"
     '401':
       $ref: "../responses/Unauthorized.yaml"
+    '403':
+      $ref: "../responses/Forbidden.yaml"
     '404':
       $ref: "../responses/NotFound.yaml"
     '422':
@@ -55,7 +58,7 @@ patch:
     content:
       application/json:
         schema:
-          $ref: "../schemas/PlanMetadataResponse.yaml"
+          $ref: "../schemas/PlanMetadataRequest.yaml"
   responses:
     '200':
       description: Plan metadata merged
@@ -65,6 +68,8 @@ patch:
             $ref: "../schemas/PlanMetadataResponse.yaml"
     '401':
       $ref: "../responses/Unauthorized.yaml"
+    '403':
+      $ref: "../responses/Forbidden.yaml"
     '404':
       $ref: "../responses/NotFound.yaml"
     '422':
@@ -93,5 +98,7 @@ delete:
             $ref: "../schemas/PlanMetadataResponse.yaml"
     '401':
       $ref: "../responses/Unauthorized.yaml"
+    '403':
+      $ref: "../responses/Forbidden.yaml"
     '404':
       $ref: "../responses/NotFound.yaml"

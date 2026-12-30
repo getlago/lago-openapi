@@ -2,32 +2,33 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the finalized invoice to email.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the finalized invoice to email.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 post:
   tags:
     - invoices
   summary: Resend an invoice email
-  description: >-
-    Queues an email for a finalized invoice. Requires a premium license, valid
-    recipients and billing entity email configuration.
+  description: |-
+    Sends the invoice email again, to the customer or to the recipients in the body. Lago sends it in the background and answers 200 with an empty body.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    Requires a premium license, otherwise Lago returns 403 `premium_license_required`. The invoice must be finalized, otherwise Lago returns 422 `invoice_not_finalized`. Lago also returns 422 when the billing entity has no email or sender address, when the invoice has a zero fees amount, when no recipient is left, or when an address is not valid.
+
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: resendEmailInvoice
   requestBody:
     required: false
-    description: Request payload
+    description: Email recipients
     content:
       application/json:
         schema:
           $ref: ../schemas/ResendEmailInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Email queued for delivery
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

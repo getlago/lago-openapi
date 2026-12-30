@@ -1,5 +1,5 @@
 type: object
-description: Billable Metric.
+description: Rule that selects usage events by code and aggregates them into billable units.
 required:
   - lago_id
   - name
@@ -18,27 +18,33 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the billable metric.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   name:
     type: string
-    description: Name.
-    example: example
+    description: Name of the billable metric, shown in the Lago app.
+    example: API requests
   code:
     type: string
-    description: Code.
-    example: example
+    description: >-
+      Unique code of the billable metric in the organization. Usage events send this code in their
+      `code` field to be measured by the metric.
+    example: api_requests
   description:
     type:
       - string
       - "null"
-    description: Description.
-    example: example
+    description: Free-text description of the billable metric. `null` when none is set.
+    example: Requests made to the public API, counted per 64 KB of payload.
   aggregation_type:
     type: string
-    description: How event values are aggregated.
-    example: count_agg
+    description: >-
+      How Lago turns the matching events into billable units. `count_agg` counts events, `sum_agg`
+      adds the values of `field_name`, `max_agg` keeps the highest value, `unique_count_agg` counts
+      distinct values, `weighted_sum_agg` weights each value by how long it applies, and
+      `latest_agg` uses the value from the matching event with the latest timestamp.
+    example: sum_agg
     enum:
       - count_agg
       - sum_agg
@@ -50,20 +56,27 @@ properties:
     type:
       - string
       - "null"
-    description: Weighting interval for weighted_sum_agg.
+    description: >-
+      Time unit used to weight values when `aggregation_type` is `weighted_sum_agg`. `null` when
+      none is set. Other aggregations ignore it.
     example: seconds
     enum:
       - seconds
       - null
   recurring:
     type: boolean
-    description: Recurring.
+    description: >-
+      Whether the aggregated units carry over to the next billing period instead of restarting
+      from 0. Always `false` for `count_agg`, `max_agg` and `latest_agg`.
     example: false
   rounding_function:
     type:
       - string
       - "null"
-    description: Rounding applied to the aggregated quantity.
+    description: >-
+      Rounding applied to the aggregated units: `ceil` rounds up, `floor` rounds down and `round`
+      rounds to the nearest value, to `rounding_precision` decimal places. `null` when the units
+      are not rounded.
     example: round
     enum:
       - round
@@ -74,20 +87,26 @@ properties:
     type:
       - integer
       - "null"
-    description: Rounding precision.
-    example: 1
+    description: >-
+      Number of decimal places kept when `rounding_function` is set. A negative value rounds to
+      tens, hundreds and so on. `null` counts as 0.
+    example: 2
   field_name:
     type:
       - string
       - "null"
-    description: Field name.
-    example: example
+    description: >-
+      Key in the event `properties` whose value the metric aggregates. `null` for `count_agg`,
+      which counts events without reading a property.
+    example: requests
   expression:
     type:
       - string
       - "null"
-    description: Expression.
-    example: example
+    description: >-
+      Formula Lago evaluates on each event it receives, to compute the value stored in the property
+      named by `field_name`. `null` or an empty string when the metric reads the property as sent.
+    example: ceil(event.properties.payload_kb / 64)
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
@@ -102,6 +121,6 @@ properties:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the billable metric is deleted.
     example: null
     format: date-time

@@ -2,33 +2,33 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the payment receipt, as returned in its `lago_id`.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the payment receipt, as returned in its `lago_id`.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 post:
   tags:
     - payment_receipts
   summary: Resend a payment receipt email
-  description: >-
-    Queues an email for a receipt. Requires a premium license, valid recipients
-    and billing entity email configuration. Returns an empty success body.
-    Authorization uses invoice write permission.
+  description: |-
+    Sends the payment receipt by email again, in a background job, and returns an empty body. Without `to`, Lago sends it to the customer's `email`. Lago sends it even when the billing entity's `email_settings` leave out `payment_receipt.created`.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    The organization needs a premium license: otherwise the request returns a 403 `premium_license_required` error. A billing entity without an email address or sender address, a request without any recipient, or an invalid address returns a 422 error. A receipt whose invoice or payment request no longer exists returns a 422 `payable_not_found` error.
+
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: resendPaymentReceiptEmail
   requestBody:
     required: false
-    description: Request payload
+    description: Resend email parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/ResendEmailInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Email queued for delivery
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

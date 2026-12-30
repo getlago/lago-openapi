@@ -2,22 +2,23 @@ post:
   tags:
     - credit_notes
   summary: Estimate a credit note
-  description: >-
-    Computes the amounts and taxes without creating a credit note. Items and
-    applied taxes are always included; no expands[] parameter is needed.
+  description: |-
+    Computes the amounts and taxes that a credit note would have for the given fees, and the most you can credit or refund, without creating anything. Use the result to fill the amounts of the create request. The response always includes the items and applied taxes, and does not accept `expands[]`.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    Requires a premium license, otherwise Lago returns 403. An unknown invoice or fee returns 404. An invoice that cannot be credited returns 422 `invalid_type_or_status`, and an amount above what a fee allows returns 422.
+
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: estimateCreditNote
   requestBody:
     required: true
-    description: Request payload
+    description: Invoice and fees to estimate
     content:
       application/json:
         schema:
           $ref: ../schemas/CreditNoteEstimateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Estimated credit note
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

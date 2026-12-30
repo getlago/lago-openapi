@@ -1,0 +1,51 @@
+type: object
+description: >-
+  Fees that the wallet can pay. An entry holds `product_code` with either `with_product_filters` or
+  `product_filter_codes`, or it holds `fee_types`.
+required:
+  - type
+properties:
+  type:
+    type: string
+    description: Source of the fees. Always `contract`, the fees that Lago bills on the contract.
+    example: contract
+    enum:
+      - contract
+  product_code:
+    type: string
+    description: Code of the product whose fees the wallet can pay. Absent from an entry with `fee_types`.
+    example: api_requests
+  product_filter_codes:
+    type: array
+    description: >-
+      Codes of the filters of `product_code` whose fees the wallet can pay. Present only when the entry
+      covers filters of the product.
+    items:
+      type: string
+      description: Code of a product filter of `product_code`.
+      example: eu
+  with_product_filters:
+    type: boolean
+    description: >-
+      Whether the entry also covers the filters of the product. Present only when the entry covers the
+      product.
+    example: true
+  fee_types:
+    type: array
+    description: Types of the fees that the wallet can pay. Present only when the entry covers fee types.
+    items:
+      type: string
+      description: Type of the fees that the wallet can pay.
+      example: metered
+      enum:
+        - fixed
+        - metered
+oneOf:
+  - required:
+      - product_code
+      - with_product_filters
+  - required:
+      - product_code
+      - product_filter_codes
+  - required:
+      - fee_types

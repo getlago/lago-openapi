@@ -1,5 +1,7 @@
 type: object
-description: Payment.
+description: >-
+  A payment of an invoice or of a payment request, collected by a payment provider, recorded
+  manually or settled with x402.
 required:
   - lago_id
   - lago_customer_id
@@ -23,58 +25,68 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the payment.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_customer_id:
     type: string
-    description: Customer identifier.
+    description: Lago ID of the customer who made the payment.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_customer_id:
     type: string
-    description: External customer identifier.
+    description: ID in your system of the customer who made the payment, its `external_id`.
     example: customer_123
   lago_payable_id:
     type:
       - string
       - "null"
-    description: Identifier of the invoice or payment request being paid.
+    description: >-
+      Lago ID of the invoice or payment request that the payment settles. `payable_type` tells
+      which.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   payable_type:
     type: string
-    description: Type of payable record.
+    description: >-
+      Whether `lago_payable_id` is an invoice (`Invoice`) or a payment request (`PaymentRequest`).
     example: Invoice
     enum:
       - Invoice
       - PaymentRequest
   lago_invoice_ids:
     type: array
-    description: Invoices covered by the payment.
+    description: >-
+      Lago IDs of the invoices that the payment settles: the invoice itself, or every invoice of the
+      payment request.
     items:
       type: string
-      description: Invoice identifier.
+      description: Lago ID of an invoice that the payment settles.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
   amount_cents:
     type: integer
-    description: Amount cents.
-    example: 100
+    description: Amount of the payment, in the smallest unit of `currency`, such as cents.
+    example: 12000
   currency:
     type: string
-    description: Currency as an ISO 4217 code.
-    example: USD
+    description: Currency of the payment, as a three-letter ISO 4217 code.
+    example: EUR
   status:
     type: string
-    description: Status.
-    example: example
+    description: >-
+      Status of the payment as the payment provider reports it, such as `pending`, `succeeded` or
+      `requires_action` for Stripe. A manual or x402 payment is `succeeded`. Use `payment_status`
+      for a status shared by every provider.
+    example: succeeded
   payment_status:
     type:
       - string
       - "null"
-    description: Normalized payment status.
-    example: pending
+    description: >-
+      Status of the payment in Lago, the same for every provider: `pending`, `processing`,
+      `succeeded` or `failed`.
+    example: succeeded
     enum:
       - pending
       - processing
@@ -83,7 +95,9 @@ properties:
       - null
   payment_type:
     type: string
-    description: How the payment was collected.
+    description: >-
+      How the payment was made: `provider` for a payment collected by a payment provider, `manual`
+      for a payment you recorded, or `x402` for an x402 payment.
     example: provider
     enum:
       - provider
@@ -93,41 +107,55 @@ properties:
     type:
       - string
       - "null"
-    description: Reference.
-    example: example
+    description: >-
+      Reference of a manual payment, such as a bank transfer reference. `null` for the other payment
+      types.
+    example: wire_2025_03_001
   payment_provider_code:
     type:
       - string
       - "null"
-    description: Payment provider code.
-    example: stripe_main
+    description: >-
+      Code of the payment provider connection that collected the payment. `null` for manual and x402
+      payments.
+    example: stripe_eu
   payment_provider_type:
     type:
       - string
       - "null"
-    description: Payment provider type.
+    description: >-
+      Payment provider that collected the payment, such as `stripe` or `adyen`. `null` for manual
+      and x402 payments.
     example: stripe
   provider_payment_id:
     type:
       - string
       - "null"
-    description: Provider payment id.
-    example: example
+    description: >-
+      ID of the payment at the payment provider, such as a Stripe payment intent ID. `null` for
+      manual and x402 payments, and until the provider creates the payment.
+    example: pi_3N1a2b3c4d5e6f7g
   provider_customer_id:
     type:
       - string
       - "null"
-    description: Customer identifier within the payment provider.
-    example: cus_example
+    description: >-
+      ID of the customer at the payment provider, such as a Stripe customer ID. `null` for manual
+      and x402 payments.
+    example: cus_Q1a2b3c4d5e6f7
   next_action:
     type:
       - object
       - "null"
-    description: Provider instructions needed to complete the payment.
+    description: >-
+      Action the customer must take to complete the payment, as Stripe returns it when `status` is
+      `requires_action`, such as a redirect for 3D Secure authentication. `null` otherwise.
     additionalProperties: true
   created_at:
     type: string
-    description: UTC creation timestamp, with microsecond precision.
+    description: >-
+      UTC creation timestamp, with microsecond precision. For a manual payment, the `paid_at` sent
+      when it was recorded, if any.
     example: 2022-04-29T08:59:51.123456Z
     format: date-time
   updated_at:

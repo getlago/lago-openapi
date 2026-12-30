@@ -1,4 +1,5 @@
 type: object
+description: Cursors to the pages around this one and, when requested, the number of matching records.
 required:
   - next_cursor
   - prev_cursor
@@ -8,19 +9,21 @@ dependentRequired:
 properties:
   next_cursor:
     type: [string, 'null']
-    description: Opaque cursor to pass as after for the next page. It is null when there is no next page.
+    description: Cursor to send as `after` to get the next page. Returns `null` on the last page.
     example: null
   prev_cursor:
     type: [string, 'null']
-    description: Opaque cursor to pass as before for the previous page. It is null when there is no previous page.
+    description: Cursor to send as `before` to get the previous page. Returns `null` on the first page.
     example: null
   total_count:
     type: integer
     minimum: 0
-    description: Number of matching records, returned only when include_total_count is true on the first page. The count can be estimated.
+    description: >-
+      Number of records matching the filters. Request it with `include_total_count=true` on the
+      first page. The count is exact when `total_count_estimated` is absent.
     example: 42
   total_count_estimated:
     type: boolean
     enum: [true]
-    description: Present and true only when total_count is an estimate. Omitted for an exact count.
+    description: Present and `true` when Lago estimates or caps `total_count`. Omitted when the count is exact.
     example: true

@@ -1,6 +1,7 @@
 type: object
-description: Pricing tier. Its lower bound is the preceding upper bound;
-  from_value is not returned.
+description: >-
+  Price tier. The first tier starts at 0 and each later tier starts at the upper bound of the
+  previous one, so only the upper bound is returned.
 required:
   - to_value
 properties:
@@ -8,27 +9,28 @@ properties:
     type:
       - string
       - "null"
-    description: Upper bound of this tier, sent as a decimal string. Null marks the
-      final, open-ended tier.
-    example: null
+    description: Upper bound of the tier, sent as a decimal string. `null` for the last tier, which is open-ended.
+    example: "1000"
   flat_amount:
     type:
       - number
       - string
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: >-
+      Flat amount billed for the tier once usage reaches it. With `volume`, only the tier that the
+      total selects bills it.
+    example: "0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   per_unit_amount:
     type:
       - number
       - string
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: Price of each unit in the tier, for `graduated` and `volume`.
+    example: "0.05"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   rate:
     type:
       - number
       - string
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: Percentage applied to the part of the amount in the tier, for `graduated_percentage`.
+    example: "2.5"
     pattern: ^-?[0-9]+(\.[0-9]+)?$

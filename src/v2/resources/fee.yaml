@@ -2,33 +2,36 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the product fee. A deleted fee, a credit purchase fee or a fee not priced from the product catalog returns 404.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the product fee. A deleted fee, a credit purchase fee or a fee not priced from the product catalog returns 404.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 get:
   tags:
     - fees
   summary: Retrieve fee
-  description: >-
-    Legacy fees return 404. Related products, filters and rates can identify
-    deleted catalog records for historical fees.
+  description: |-
+    Retrieves a product fee by its Lago ID. Use `expands[]` to include its taxes, invoice, customer, contract, or the catalog records that priced it. A fee keeps naming the product, rate card and rate that priced it after they are deleted.
 
-    Requires the product catalog to be enabled and fee read permission on the API key.
+    Requires the product catalog to be enabled and `fee` read permission on the API key.
   operationId: findFee
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in the fee, one level deep. Repeat the parameter for each one,
+        as in `expands[]=invoice&expands[]=product`. Another name returns 400 `invalid_expand`.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in the fee, one level deep. Repeat the parameter for each one,
+          as in `expands[]=invoice&expands[]=product`. Another name returns 400 `invalid_expand`.
         items:
           type: string
+          description: Name of one related record to include.
           enum:
             - applied_taxes
             - invoice
@@ -41,7 +44,7 @@ get:
           example: applied_taxes
   responses:
     "200":
-      description: Successful response
+      description: Fee
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -61,23 +64,23 @@ put:
   tags:
     - fees
   summary: Update fee
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Records the payment status of a fee not on an invoice, such as a fee billed in advance that its rate card keeps off invoices. Lago sets `succeeded_at`, `failed_at` or `refunded_at` to match. PUT and PATCH take the same body.
 
-    Updates only payment_status. An invoiced fee cannot be updated and returns 422 with invoiced_fee.
+    A fee on an invoice follows the payment status of its invoice and returns 422 `invoiced_fee`. An unknown status returns 422 `value_is_invalid`.
 
-    Requires the product catalog to be enabled and fee write permission on the API key.
+    Requires the product catalog to be enabled and `fee` write permission on the API key.
   operationId: updateFee
   requestBody:
     required: true
-    description: Request payload
+    description: Fee update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/FeeUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Fee
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -99,23 +102,23 @@ patch:
   tags:
     - fees
   summary: Update fee
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
+  description: |-
+    Records the payment status of a fee not on an invoice, such as a fee billed in advance that its rate card keeps off invoices. Lago sets `succeeded_at`, `failed_at` or `refunded_at` to match. PUT and PATCH take the same body.
 
-    Updates only payment_status. An invoiced fee cannot be updated and returns 422 with invoiced_fee.
+    A fee on an invoice follows the payment status of its invoice and returns 422 `invoiced_fee`. An unknown status returns 422 `value_is_invalid`.
 
-    Requires the product catalog to be enabled and fee write permission on the API key.
+    Requires the product catalog to be enabled and `fee` write permission on the API key.
   operationId: patchFee
   requestBody:
     required: true
-    description: Request payload
+    description: Fee update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/FeeUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Fee
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -137,15 +140,16 @@ delete:
   tags:
     - fees
   summary: Delete fee
-  description: >-
-    Only uninvoiced fees can be deleted. A fee already attached to an invoice
-    returns 422 invoiced_fee.
+  description: |-
+    Deletes a fee not on an invoice and returns it with `deleted_at` set. The fee is then no longer listed or retrievable.
 
-    Requires the product catalog to be enabled and fee write permission on the API key.
+    A fee on an invoice returns 422 `invoiced_fee`.
+
+    Requires the product catalog to be enabled and `fee` write permission on the API key.
   operationId: destroyFee
   responses:
     "200":
-      description: Successful response
+      description: Fee
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

@@ -1,8 +1,8 @@
 type: object
-description: Pricing configuration for the selected rate model. Standard
-  requires amount; package also requires package_size. Graduated, volume and
-  graduated_percentage models use their matching ranges array. Custom properties
-  remain model-specific.
+description: >-
+  Price settings of the rate, read according to `rate_model`. `standard` uses `amount`. `package`
+  uses `amount`, `package_size` and `free_units`. `percentage` uses `rate` and the other percentage
+  fields. `graduated`, `volume` and `graduated_percentage` use their matching list of tiers.
 not:
   required:
     - pricing_group_keys
@@ -13,74 +13,92 @@ properties:
     type:
       - number
       - string
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: >-
+      Price of one unit for `standard`, or of one package for `package`, in the currency or pricing
+      unit of the card.
+    example: "0.05"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   free_units:
     type: integer
-    description: Free units per billing period.
+    description: >-
+      Number of units billed at no cost in each billing period before packages apply, for `package`.
     example: 0
   package_size:
     type: integer
-    description: Units in one package.
+    description: >-
+      Number of units in one package, for `package`. Lago bills `amount` for each started package.
     example: 100
   rate:
     type:
       - number
       - string
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: >-
+      Percentage of the aggregated amount that Lago bills, for `percentage`. `"2.5"` means 2.5%.
+    example: "2.5"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   fixed_amount:
     type:
       - number
       - string
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: >-
+      Amount added for each billed event, on top of the percentage, for `percentage`.
+    example: "0.3"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   free_units_per_events:
     type:
       - integer
       - "null"
-    description: Number of free transactions.
-    example: 0
+    description: >-
+      Number of events in each billing period that the percentage does not apply to, for
+      `percentage`. `null` for none.
+    example: 3
   free_units_per_total_aggregation:
     type:
       - number
       - string
       - "null"
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: >-
+      Part of the aggregated amount in each billing period that the percentage does not apply to,
+      for `percentage`. `null` for none.
+    example: "1000"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   per_transaction_min_amount:
     type:
       - number
       - string
       - "null"
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: >-
+      Minimum amount billed for one event, for `percentage`. `null` for no minimum.
+    example: "0.5"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   per_transaction_max_amount:
     type:
       - number
       - string
       - "null"
-    description: Amount, as a number or decimal string.
-    example: "1.5"
+    description: >-
+      Maximum amount billed for one event, for `percentage`. `null` for no maximum.
+    example: "50"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   graduated_ranges:
     type: array
-    description: Ordered pricing tiers. The final tier is open-ended.
+    description: >-
+      Tiers for `graduated`. Lago prices the units of each tier at the price of that tier and adds
+      the results. The last tier is open-ended.
     items:
       $ref: ./RateTierObject.yaml
   volume_ranges:
     type: array
-    description: Ordered pricing tiers. The final tier is open-ended.
+    description: >-
+      Tiers for `volume`. The total quantity selects one tier, whose prices apply to all the units.
+      The last tier is open-ended.
     items:
       $ref: ./RateTierObject.yaml
   graduated_percentage_ranges:
     type: array
-    description: Ordered pricing tiers. The final tier is open-ended.
+    description: >-
+      Tiers for `graduated_percentage`. Lago applies the percentage of each tier to the part of the
+      amount in that tier and adds the results. The last tier is open-ended.
     items:
       $ref: ./RateTierObject.yaml
 additionalProperties: true

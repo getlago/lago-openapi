@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Lago API documentation
   description: Lago API allows your application to push customer information and metrics (events) from your application to the billing application.
-  version: 1.57.0
+  version: 1.59.0
   license:
     name: AGPLv3
     url: https://github.com/getlago/lago-openapi/blob/main/LICENSE
@@ -179,7 +179,10 @@ paths:
       tags:
         - billing_entities
       summary: Create a billing entity
-      description: This endpoint is used to create a new billing entity
+      description: |-
+        This endpoint is used to create a new billing entity.
+
+        The number of active billing entities an organization may hold is capped. Without the multi-entity add-on the cap is one, so an organization that already has a billing entity gets a `403` answer here. The add-on raises the cap to two, and its enterprise version removes it.
       operationId: createBillingEntity
       requestBody:
         description: The billing entity payload
@@ -281,7 +284,7 @@ paths:
       tags:
         - activity_logs
       summary: List all activity logs
-      description: This endpoint retrieves all existing activity logs that represent actions performed on application resources. Logs are returned from the most recent to the oldest.
+      description: This endpoint retrieves all existing activity logs that represent actions performed on application resources. Logs are returned from the most recent to the oldest. Logs older than the retention period of your organization are left out. The retention period is 30 days unless another one was set for your organization. This is a premium feature.
       operationId: findAllActivityLogs
       parameters:
         - $ref: '#/components/parameters/page'
@@ -395,7 +398,7 @@ paths:
       tags:
         - activity_logs
       summary: Retrieve an activity log
-      description: This endpoint retrieves an existing activity log that represents an action performed on some resource. The activity log is identified by its unique activity_id.
+      description: This endpoint retrieves an existing activity log that represents an action performed on some resource. The activity log is identified by its unique activity_id. This is a premium feature.
       operationId: findActivityLog
       responses:
         '200':
@@ -965,7 +968,13 @@ paths:
       tags:
         - coupons
       summary: Apply a coupon to a customer
-      description: This endpoint is used to apply a specific coupon to a customer, before or during a subscription.
+      description: |-
+        This endpoint is used to apply a specific coupon to a customer, before or during a subscription.
+
+        A customer's active coupons cannot mix limitation kinds. Applying a coupon returns a `405` error with the code `plan_overlapping` when:
+        - it is limited to fee types and the customer has an active coupon limited to plans or billable metrics, or the reverse;
+        - it shares a fee type with an active coupon of the customer limited to fee types;
+        - its plans or billable metrics overlap those of an active coupon of the customer.
       operationId: applyCoupon
       requestBody:
         description: Apply coupon payload
@@ -1134,7 +1143,7 @@ paths:
       description: |-
         This endpoint updates an existing billable metric representing a pricing component of your application.
 
-        Once the billable metric is used by a plan charge, only `name`, `description` and `filters` are applied. The other fields are ignored.
+        Once the billable metric is used by a plan charge or a product, only `name`, `description` and `filters` are applied. The other fields are ignored.
       operationId: updateBillableMetric
       requestBody:
         description: Billable metric payload
@@ -1231,7 +1240,7 @@ paths:
       tags:
         - features
       summary: List all features
-      description: This endpoint retrieves all existing features that represent entitlement components of your application.
+      description: This endpoint retrieves all existing features that represent entitlement components of your application. Features are ordered by creation date, from the most recent to the oldest.
       operationId: findAllFeatures
       parameters:
         - $ref: '#/components/parameters/page'
@@ -1532,7 +1541,9 @@ paths:
       tags:
         - credit_notes
       summary: List all credit notes
-      description: This endpoint lists all existing credit notes.
+      description: |-
+        This endpoint lists all existing credit notes.
+        Credit notes are returned from the most recent to the oldest. The endpoint takes no sort parameter.
       operationId: findAllCreditNotes
       parameters:
         - $ref: '#/components/parameters/page'
@@ -2314,7 +2325,9 @@ paths:
         - customers
         - credit_notes
       summary: List all customer's credit notes
-      description: This endpoint lists all existing credit notes for a customer.
+      description: |-
+        This endpoint lists all existing credit notes for a customer.
+        Credit notes are returned from the most recent to the oldest. The endpoint takes no sort parameter.
       operationId: findAllCustomerCreditNotes
       parameters:
         - $ref: '#/components/parameters/external_customer_id_path'
@@ -2470,7 +2483,7 @@ paths:
         - customers
         - invoices
       summary: List all customer's invoices
-      description: This endpoint is used for retrieving all invoices of a customer.
+      description: This endpoint is used for retrieving all invoices of a customer. Invoices are ordered by issuing date, from the most recent to the oldest.
       operationId: findAllCustomerInvoices
       parameters:
         - $ref: '#/components/parameters/external_customer_id_path'
@@ -2641,7 +2654,7 @@ paths:
               - credit_note
         - name: billing_entity_codes[]
           in: query
-          description: Filter invoices by billing entity codes. Possible values are the billing entity codes you have created.
+          description: Filter invoices by billing entity codes. Possible values are the billing entity codes you have created. A code that does not match a billing entity of the organization returns a `404` error.
           required: false
           explode: true
           schema:
@@ -2689,7 +2702,7 @@ paths:
         - $ref: '#/components/parameters/per_page'
         - name: invoice_id
           in: query
-          description: Unique identifier assigned to the invoice within the Lago application. This ID is exclusively created by Lago and serves as a unique identifier for the invoice's record within the Lago system.
+          description: Unique identifier of an invoice, created by Lago. Returns the payments recorded on this invoice, and the payments of the payment requests that cover it.
           required: false
           schema:
             type: string
@@ -2704,6 +2717,8 @@ paths:
                 $ref: '#/components/schemas/PaymentsPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -2798,7 +2813,7 @@ paths:
         - customers
         - subscriptions
       summary: List all customer's subscriptions
-      description: This endpoint retrieves all active subscriptions for a customer.
+      description: This endpoint retrieves all active subscriptions for a customer. Subscriptions are ordered by subscription date, from the most recent to the oldest.
       operationId: findAllCustomerSubscriptions
       parameters:
         - $ref: '#/components/parameters/external_customer_id_path'
@@ -3130,7 +3145,7 @@ paths:
       tags:
         - wallets
       summary: List wallet alerts
-      description: This endpoint enables the retrieval of all alerts for a wallet.
+      description: This endpoint enables the retrieval of all alerts for a wallet. Alerts are returned from the most recent to the oldest. The endpoint takes no sort parameter.
       operationId: getCustomerWalletAlerts
       parameters:
         - $ref: '#/components/parameters/page'
@@ -3152,7 +3167,7 @@ paths:
       tags:
         - wallets
       summary: Create wallet alert(s)
-      description: This endpoint allows you to create new alerts for a wallet. Send a single alert object wrapped in `alert` key to create one alert, or an array of alert objects wrapped in `alerts` key to create multiple alerts atomically.
+      description: This endpoint allows you to create new alerts for a wallet. Send a single alert object wrapped in `alert` key to create one alert, or an array of alert objects wrapped in `alerts` key to create multiple alerts atomically. A wallet accepts one alert per alert type, and a second one returns a `422` error with `alert_already_exists` on `base`. The code of the alert must be unique among the alerts of the wallet, and a code already taken returns a `422` error with `value_already_exist` on `code`.
       operationId: createCustomerWalletAlert
       requestBody:
         description: Create a new alert for a wallet
@@ -3390,6 +3405,15 @@ paths:
           schema:
             type: string
             example: '["engineering", "operations"]'
+        - name: skip_grouping
+          in: query
+          description: |
+            When `true`, the usage of a charge is not split by the pricing group keys of its billable metric, so `grouped_usage` comes back empty and the units and amounts of the charge are returned as a single total.
+          required: false
+          schema:
+            type: boolean
+            default: false
+            example: true
       operationId: findCustomerCurrentUsage
       responses:
         '200':
@@ -3400,10 +3424,23 @@ paths:
                 $ref: '#/components/schemas/CustomerUsage'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '405':
           $ref: '#/components/responses/NotAllowed'
+        '422':
+          description: |
+            Unprocessable entity error. The code is `third_party_error` when the tax provider of the customer is temporarily unavailable, and `validation_errors` with a `tax_error` detail when the tax provider refuses to compute the taxes of the usage.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ApiErrorThirdParty'
+                  - $ref: '#/components/schemas/ApiErrorUnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyProviderRequests'
   /customers/{external_customer_id}/projected_usage:
     get:
       tags:
@@ -3478,6 +3515,15 @@ paths:
           schema:
             type: string
             example: '["engineering", "operations"]'
+        - name: skip_grouping
+          in: query
+          description: |
+            When `true`, the usage of a charge is not split by the pricing group keys of its billable metric, so `grouped_usage` comes back empty and the units and amounts of the charge are returned as a single total.
+          required: false
+          schema:
+            type: boolean
+            default: false
+            example: true
       operationId: findCustomerProjectedUsage
       responses:
         '200':
@@ -3494,12 +3540,23 @@ paths:
           $ref: '#/components/responses/NotFound'
         '405':
           $ref: '#/components/responses/NotAllowed'
+        '422':
+          description: |
+            Unprocessable entity error. The code is `third_party_error` when the tax provider of the customer is temporarily unavailable, and `validation_errors` with a `tax_error` detail when the tax provider refuses to compute the taxes of the usage.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ApiErrorThirdParty'
+                  - $ref: '#/components/schemas/ApiErrorUnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyProviderRequests'
   /customers/{external_customer_id}/past_usage:
     get:
       tags:
         - customers
       summary: Retrieve customer past usage
-      description: This endpoint enables the retrieval of the usage-based billing data for a customer within past periods.
+      description: This endpoint enables the retrieval of the usage-based billing data for a customer within past periods. Periods are returned from the most recent to the oldest.
       parameters:
         - $ref: '#/components/parameters/page'
         - $ref: '#/components/parameters/per_page'
@@ -3528,7 +3585,7 @@ paths:
             example: cpu
         - name: periods_count
           in: query
-          description: Number of past billing periods to return in the result.
+          description: Number of past billing periods to return in the result. When it is sent, it replaces `per_page` as the size of the page returned.
           required: false
           explode: true
           schema:
@@ -3544,6 +3601,8 @@ paths:
                 $ref: '#/components/schemas/CustomerPastUsage'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -3731,7 +3790,9 @@ paths:
       tags:
         - payment_methods
       summary: List all customer payment methods
-      description: This endpoint retrieves all payment methods of a customer.
+      description: |-
+        This endpoint retrieves all payment methods of a customer.
+        Payment methods are returned from the most recent to the oldest. The endpoint takes no sort parameter.
       operationId: findAllCustomersPaymentMethods
       parameters:
         - $ref: '#/components/parameters/external_customer_id_path'
@@ -3746,6 +3807,8 @@ paths:
                 $ref: '#/components/schemas/PaymentMethodsPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /customers/{external_customer_id}/payment_methods/{lago_id}/set_as_default:
@@ -3764,7 +3827,9 @@ paths:
         - payment_methods
       operationId: paymentMethodSetAsDefault
       summary: Set the payment method as default
-      description: This endpoint sets a payment method as the customer's default one. It is the payment method Lago uses when a payment is triggered without an explicit one. Any other default payment method of the customer is unset.
+      description: |-
+        This endpoint sets a payment method as the customer's default one. It is the payment method Lago uses when a payment is triggered without an explicit one. Any other default payment method of the customer is unset.
+        The payment methods of a customer are updated under a lock. When another request holds that lock, the endpoint returns a `422` error with the `lock_acquisition_failed` code and nothing is changed. The request can be retried.
       responses:
         '200':
           description: Payment method set as default
@@ -3774,6 +3839,8 @@ paths:
                 $ref: '#/components/schemas/PaymentMethod'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -3804,6 +3871,8 @@ paths:
                 $ref: '#/components/schemas/PaymentMethod'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /events:
@@ -4314,7 +4383,7 @@ paths:
       tags:
         - invoices
       summary: List all invoices
-      description: This endpoint is used for retrieving all invoices.
+      description: This endpoint is used for retrieving all invoices. Invoices are ordered by issuing date, from the most recent to the oldest.
       operationId: findAllInvoices
       parameters:
         - $ref: '#/components/parameters/page'
@@ -4485,7 +4554,7 @@ paths:
             example: true
         - name: billing_entity_codes[]
           in: query
-          description: Filter invoices by billing entity codes. Possible values are the billing entity codes you have created.
+          description: Filter invoices by billing entity codes. Possible values are the billing entity codes you have created. A code that does not match a billing entity of the organization returns a `404` error.
           required: false
           explode: true
           schema:
@@ -4577,7 +4646,10 @@ paths:
       tags:
         - invoices
       summary: Delete a draft invoice
-      description: 'This endpoint is used for permanently deleting a `draft` invoice. Deleting a draft invoice removes it entirely: it never becomes accounts receivable, consumes no invoice number, and disappears from every list, export, and analytics surface. Only invoices in the `draft` status can be deleted; for a `finalized` invoice, void it instead.'
+      description: |-
+        This endpoint is used for permanently deleting a `draft` invoice. Deleting a draft invoice removes it entirely: it never becomes accounts receivable, consumes no invoice number, and disappears from every list, export, and analytics surface. Only invoices in the `draft` status can be deleted; for a `finalized` invoice, void it instead.
+
+        A `405` error is returned with the code `not_deletable` when the invoice is not a draft, `invoice_synced_to_external_system` when the invoice has already been synced to an external system, and `credit_note_not_deletable` when one of the credit notes of the invoice cannot be deleted. The invoice and its credit notes are left untouched in all three cases.
       operationId: deleteInvoice
       responses:
         '200':
@@ -4693,7 +4765,10 @@ paths:
       tags:
         - invoices
       summary: Refresh a draft invoice
-      description: This endpoint is used for refreshing a draft invoice.
+      description: |-
+        This endpoint is used for refreshing a draft invoice. It recomputes the fees, the taxes and the credits of the invoice from the usage recorded so far.
+
+        Only an invoice of type `subscription` can be refreshed; any other type returns a `403` error. An invoice that is no longer a draft is returned unchanged.
       parameters:
         - $ref: '#/components/parameters/lago_invoice_id'
       operationId: refreshInvoice
@@ -5500,7 +5575,7 @@ paths:
       tags:
         - payments
       summary: Create a payment
-      description: This endpoint is used to create a manual payment
+      description: This endpoint is used to create a manual payment. This is a premium feature.
       operationId: createPayment
       requestBody:
         description: Payment payload
@@ -5538,7 +5613,7 @@ paths:
         - $ref: '#/components/parameters/external_customer_id'
         - name: invoice_id
           in: query
-          description: Unique identifier assigned to the invoice within the Lago application. This ID is exclusively created by Lago and serves as a unique identifier for the invoice's record within the Lago system.
+          description: Unique identifier of an invoice, created by Lago. Returns the payments recorded on this invoice, and the payments of the payment requests that cover it.
           required: false
           schema:
             type: string
@@ -5553,6 +5628,8 @@ paths:
                 $ref: '#/components/schemas/PaymentsPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
   /payments/{lago_id}:
@@ -5580,6 +5657,8 @@ paths:
                 $ref: '#/components/schemas/Payment'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans:
@@ -5607,6 +5686,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5615,7 +5696,7 @@ paths:
       tags:
         - plans
       summary: List all plans
-      description: This endpoint retrieves all existing plans.
+      description: This endpoint retrieves all existing plans. Plans are ordered by name, in ascending alphabetical order. Deleted plans are not listed.
       operationId: findAllPlans
       parameters:
         - $ref: '#/components/parameters/page'
@@ -5629,6 +5710,8 @@ paths:
                 $ref: '#/components/schemas/PlansPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /plans/{code}:
     parameters:
       - name: code
@@ -5662,6 +5745,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5681,6 +5766,8 @@ paths:
                 $ref: '#/components/schemas/Plan'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
@@ -5698,6 +5785,8 @@ paths:
                 $ref: '#/components/schemas/Plan'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/entitlements:
@@ -5733,6 +5822,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5752,6 +5843,8 @@ paths:
                 $ref: '#/components/schemas/PlanEntitlements'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     patch:
@@ -5778,6 +5871,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5813,6 +5908,8 @@ paths:
                 $ref: '#/components/schemas/PlanEntitlement'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
@@ -5830,6 +5927,8 @@ paths:
                 $ref: '#/components/schemas/PlanEntitlement'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/entitlements/{feature_code}/privileges/{privilege_code}:
@@ -5870,6 +5969,8 @@ paths:
                 $ref: '#/components/schemas/PlanEntitlement'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/metadata:
@@ -5880,6 +5981,7 @@ paths:
       description: |-
         This endpoint replaces all existing metadata on a plan with the provided key-value pairs.
         Any existing metadata keys not included in the request will be removed.
+        Leaving `metadata` out of the body changes nothing, use the delete endpoint to remove every key.
       parameters:
         - name: code
           in: path
@@ -5894,7 +5996,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PlanMetadataResponse'
+              $ref: '#/components/schemas/PlanMetadataRequest'
       responses:
         '200':
           description: Plan metadata replaced
@@ -5904,6 +6006,8 @@ paths:
                 $ref: '#/components/schemas/PlanMetadataResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5929,7 +6033,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PlanMetadataResponse'
+              $ref: '#/components/schemas/PlanMetadataRequest'
       responses:
         '200':
           description: Plan metadata merged
@@ -5939,6 +6043,8 @@ paths:
                 $ref: '#/components/schemas/PlanMetadataResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -5966,6 +6072,8 @@ paths:
                 $ref: '#/components/schemas/PlanMetadataResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/metadata/{key}:
@@ -5999,6 +6107,8 @@ paths:
                 $ref: '#/components/schemas/PlanMetadataResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/charges:
@@ -6008,7 +6118,7 @@ paths:
       tags:
         - plans
       summary: Create a charge
-      description: This endpoint creates a new charge for a specific plan.
+      description: This endpoint creates a new charge for a specific plan. A successful call sends a `plan.updated` webhook.
       operationId: createPlanCharge
       requestBody:
         description: Charge payload
@@ -6028,6 +6138,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6036,7 +6148,7 @@ paths:
       tags:
         - plans
       summary: List all charges for a plan
-      description: This endpoint retrieves all charges for a specific plan.
+      description: This endpoint retrieves all charges for a specific plan. Charges are ordered by creation date, from the most recent to the oldest.
       operationId: findAllPlanCharges
       parameters:
         - $ref: '#/components/parameters/page'
@@ -6050,6 +6162,8 @@ paths:
                 $ref: '#/components/schemas/ChargesPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/charges/{charge_code}:
@@ -6071,6 +6185,8 @@ paths:
                 $ref: '#/components/schemas/Charge'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
@@ -6083,6 +6199,8 @@ paths:
         The payload replaces the charge configuration: `charge_model` must be sent on every update, and `invoice_display_name` is cleared when it is left out.
 
         Once the plan is attached to a subscription, only `invoice_display_name`, `properties`, `filters`, `tax_codes`, `applied_pricing_unit` and `accepts_target_wallet` are applied. The other fields are ignored.
+
+        A successful call sends a `plan.updated` webhook.
       operationId: updatePlanCharge
       requestBody:
         description: Charge payload
@@ -6102,6 +6220,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6110,7 +6230,7 @@ paths:
       tags:
         - plans
       summary: Delete a charge
-      description: This endpoint deletes a specific charge from a plan.
+      description: This endpoint deletes a specific charge from a plan. A successful call sends a `plan.updated` webhook.
       operationId: destroyPlanCharge
       requestBody:
         description: Charge delete payload
@@ -6127,6 +6247,8 @@ paths:
                 $ref: '#/components/schemas/Charge'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/charges/{charge_code}/filters:
@@ -6137,7 +6259,7 @@ paths:
       tags:
         - plans
       summary: Create a charge filter
-      description: This endpoint creates a new filter for a specific charge.
+      description: This endpoint creates a new filter for a specific charge. A successful call sends a `plan.updated` webhook.
       operationId: createPlanChargeFilter
       requestBody:
         description: Charge filter payload
@@ -6157,6 +6279,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6179,6 +6303,8 @@ paths:
                 $ref: '#/components/schemas/ChargeFiltersPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/charges/{charge_code}/filters/{filter_id}:
@@ -6201,13 +6327,15 @@ paths:
                 $ref: '#/components/schemas/ChargeFilterResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
       tags:
         - plans
       summary: Update a charge filter
-      description: This endpoint updates a specific filter for a charge.
+      description: This endpoint updates a specific filter for a charge. A successful call sends a `plan.updated` webhook.
       operationId: updatePlanChargeFilter
       requestBody:
         description: Charge filter payload
@@ -6227,6 +6355,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6235,7 +6365,7 @@ paths:
       tags:
         - plans
       summary: Delete a charge filter
-      description: This endpoint deletes a specific filter from a charge.
+      description: This endpoint deletes a specific filter from a charge. A successful call sends a `plan.updated` webhook.
       operationId: destroyPlanChargeFilter
       requestBody:
         description: Charge filter delete payload
@@ -6252,6 +6382,8 @@ paths:
                 $ref: '#/components/schemas/ChargeFilterResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/fixed_charges:
@@ -6261,7 +6393,7 @@ paths:
       tags:
         - plans
       summary: Create a fixed charge
-      description: This endpoint creates a new fixed charge for a specific plan.
+      description: This endpoint creates a new fixed charge for a specific plan. A successful call sends a `plan.updated` webhook.
       operationId: createPlanFixedCharge
       requestBody:
         description: Fixed charge payload
@@ -6281,6 +6413,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6289,7 +6423,7 @@ paths:
       tags:
         - plans
       summary: List all fixed charges for a plan
-      description: This endpoint retrieves all fixed charges for a specific plan.
+      description: This endpoint retrieves all fixed charges for a specific plan. Fixed charges are ordered by creation date, from the most recent to the oldest.
       operationId: findAllPlanFixedCharges
       parameters:
         - $ref: '#/components/parameters/page'
@@ -6303,6 +6437,8 @@ paths:
                 $ref: '#/components/schemas/FixedChargesPaginated'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /plans/{code}/fixed_charges/{fixed_charge_code}:
@@ -6324,6 +6460,8 @@ paths:
                 $ref: '#/components/schemas/FixedCharge'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
@@ -6336,6 +6474,8 @@ paths:
         The payload replaces the fixed charge configuration: `units` and `charge_model` must be sent on every update, and `invoice_display_name` is cleared when it is left out.
 
         Once the plan is attached to a subscription, `code` and `charge_model` are ignored.
+
+        A successful call sends a `plan.updated` webhook.
       operationId: updatePlanFixedCharge
       requestBody:
         description: Fixed charge payload
@@ -6355,6 +6495,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -6363,7 +6505,7 @@ paths:
       tags:
         - plans
       summary: Delete a fixed charge
-      description: This endpoint deletes a specific fixed charge from a plan.
+      description: This endpoint deletes a specific fixed charge from a plan. A successful call sends a `plan.updated` webhook.
       operationId: destroyPlanFixedCharge
       requestBody:
         description: Fixed charge delete payload
@@ -6380,6 +6522,8 @@ paths:
                 $ref: '#/components/schemas/FixedCharge'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /quotes:
@@ -6691,7 +6835,7 @@ paths:
       tags:
         - subscriptions
       summary: List all subscriptions
-      description: This endpoint retrieves all active subscriptions.
+      description: This endpoint retrieves all active subscriptions. Subscriptions are ordered by subscription date, from the most recent to the oldest.
       operationId: findAllSubscriptions
       parameters:
         - $ref: '#/components/parameters/page'
@@ -6999,7 +7143,7 @@ paths:
       tags:
         - subscriptions
       summary: List subscription alerts
-      description: This endpoint enables the retrieval of all alerts for a subscription.
+      description: This endpoint enables the retrieval of all alerts for a subscription. Alerts are returned from the most recent to the oldest. The endpoint takes no sort parameter.
       operationId: getSubscriptionAlerts
       parameters:
         - $ref: '#/components/parameters/subscription_status'
@@ -7024,7 +7168,7 @@ paths:
       summary: Create subscription alert(s)
       parameters:
         - $ref: '#/components/parameters/subscription_status'
-      description: This endpoint allows you to create alerts for a subscription. Send a single alert object wrapped in `alert` key to create one alert, or an array of alert objects wrapped in `alerts` key to create multiple alerts atomically.
+      description: This endpoint allows you to create alerts for a subscription. Send a single alert object wrapped in `alert` key to create one alert, or an array of alert objects wrapped in `alerts` key to create multiple alerts atomically. A subscription accepts one alert per alert type, and one alert per pair of alert type and billable metric for the types based on a billable metric. A second one returns a `422` error with `alert_already_exists` on `base`. The code of the alert must be unique among the alerts of the subscription, and a code already taken returns a `422` error with `value_already_exist` on `code`.
       operationId: createSubscriptionAlert
       requestBody:
         description: Create one or more alerts for a subscription
@@ -7187,6 +7331,8 @@ paths:
                 $ref: '#/components/schemas/SubscriptionEntitlements'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
     patch:
@@ -7215,6 +7361,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -7252,6 +7400,8 @@ paths:
                 $ref: '#/components/schemas/SubscriptionEntitlements'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
   /subscriptions/{external_id}/entitlements/{feature_code}/privileges/{privilege_code}:
@@ -7296,6 +7446,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenLegacyBilling'
         '404':
           $ref: '#/components/responses/NotFound'
   /subscriptions/{external_id}/fixed_charges:
@@ -8482,7 +8634,7 @@ paths:
       tags:
         - webhook_endpoints
       summary: List all webhook endpoints
-      description: This endpoint is used to list all webhook endpoints. The listed endpoints do not include their `signing_keys`.
+      description: This endpoint is used to list all webhook endpoints. Webhook endpoints are ordered by URL, in ascending alphabetical order. The listed endpoints do not include their `signing_keys`.
       operationId: findAllWebhookEndpoints
       parameters:
         - $ref: '#/components/parameters/page'
@@ -12222,7 +12374,7 @@ components:
     plan_code:
       name: code
       in: path
-      description: Code of the existing plan.
+      description: Code of the existing plan. The code always resolves to the parent plan. A plan overridden for one subscription keeps the code of its parent and is reached through the subscription endpoints instead.
       required: true
       schema:
         type: string
@@ -12376,6 +12528,7 @@ components:
         - BBD
         - BDT
         - BGN
+        - BHD
         - BIF
         - BMD
         - BND
@@ -12420,14 +12573,17 @@ components:
         - IDR
         - ILS
         - INR
+        - IRR
         - ISK
         - JMD
+        - JOD
         - JPY
         - KES
         - KGS
         - KHR
         - KMF
         - KRW
+        - KWD
         - KYD
         - KZT
         - LAK
@@ -12820,6 +12976,7 @@ components:
         - Africa/Monrovia
         - Africa/Nairobi
         - America/Argentina/Buenos_Aires
+        - America/Asuncion
         - America/Bogota
         - America/Caracas
         - America/Chicago
@@ -12890,11 +13047,13 @@ components:
         - Atlantic/South_Georgia
         - Australia/Adelaide
         - Australia/Brisbane
+        - Australia/Canberra
         - Australia/Darwin
         - Australia/Hobart
         - Australia/Melbourne
         - Australia/Perth
         - Australia/Sydney
+        - Etc/GMT+12
         - Europe/Amsterdam
         - Europe/Athens
         - Europe/Belgrade
@@ -12931,7 +13090,6 @@ components:
         - Europe/Warsaw
         - Europe/Zagreb
         - Europe/Zurich
-        - GMT+12
         - Pacific/Apia
         - Pacific/Auckland
         - Pacific/Chatham
@@ -13521,12 +13679,17 @@ components:
       allOf:
         - $ref: '#/components/schemas/BillingEntityObject'
         - type: object
+          required:
+            - taxes
+            - selected_invoice_custom_sections
           properties:
             taxes:
+              description: The taxes applied to the billing entity. They are the default taxes of the customers and the invoices attached to it.
               type: array
               items:
                 $ref: '#/components/schemas/TaxObject'
             selected_invoice_custom_sections:
+              description: The invoice custom sections applied to the billing entity. They are added to the invoices it issues.
               type: array
               items:
                 $ref: '#/components/schemas/InvoiceCustomSectionObject'
@@ -13733,7 +13896,7 @@ components:
                 - 'null'
               format: uri
               example: data:image/png;base64,...
-              description: The base64 encoded logo image for the billing entity. Accepted formats are PNG, JPG and JPEG, up to 800 kB. Sending "null" removes the current logo.
+              description: The base64 encoded logo image for the billing entity. Accepted formats are PNG, JPG and JPEG, up to 800 kB. Sending `null` removes the current logo.
             invoice_custom_section_codes:
               type: array
               items:
@@ -13741,7 +13904,7 @@ components:
               example:
                 - custom_section_1
                 - custom_section_2
-              description: The codes of the invoice custom section that should be associated with this billing entity
+              description: The codes of the invoice custom sections to apply to this billing entity. The list replaces the current selection, so a section missing from it is removed and an empty array removes them all. A code that matches no invoice custom section of the organization is ignored, without an error.
     ActivityLogObject:
       type: object
       required:
@@ -13849,12 +14012,17 @@ components:
           example: 1
         total_pages:
           type: integer
-          description: Total number of pages.
+          description: Total number of pages. On the invoice and fee lists, it can be cached for up to 30 minutes, and on the event lists for up to 5 minutes, so follow `next_page` to read every record.
           example: 4
         total_count:
           type: integer
-          description: Total number of records.
+          description: Total number of records. On the invoice and fee lists, it can be cached for up to 30 minutes per set of filters, and on the event lists for up to 5 minutes; events filtered on `external_subscription_id` are always counted exactly.
           example: 70
+        total_count_cached_at:
+          type: string
+          format: date-time
+          description: Time at which `total_count` and `total_pages` were computed, in UTC. Returned only on the lists that cache their count (invoices, fees and events); absent when the count is always exact, as on events filtered on `external_subscription_id`.
+          example: '2026-12-15T10:00:00Z'
     ActivityLogsPaginated:
       type: object
       required:
@@ -14544,7 +14712,6 @@ components:
     UsageObject:
       type: object
       required:
-        - organization_id
         - start_of_period_dt
         - end_of_period_dt
         - amount_cents
@@ -14553,11 +14720,6 @@ components:
         - units
         - is_billable_metric_deleted
       properties:
-        organization_id:
-          type: string
-          format: uuid
-          description: The unique identifier of the organization for which the usage analytics is calculated.
-          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         start_of_period_dt:
           type: string
           format: date
@@ -14618,6 +14780,7 @@ components:
         - BBD
         - BDT
         - BGN
+        - BHD
         - BIF
         - BMD
         - BND
@@ -14648,6 +14811,7 @@ components:
         - FKP
         - GBP
         - GEL
+        - GHS
         - GIP
         - GMD
         - GNF
@@ -14661,14 +14825,17 @@ components:
         - IDR
         - ILS
         - INR
+        - IRR
         - ISK
         - JMD
+        - JOD
         - JPY
         - KES
         - KGS
         - KHR
         - KMF
         - KRW
+        - KWD
         - KYD
         - KZT
         - LAK
@@ -15215,7 +15382,7 @@ components:
           items:
             type: string
             example: us-east-1
-          description: List of possible filter values. It must hold at least one value.
+          description: List of possible filter values. It must hold at least one value, and a value that is new on this filter cannot start or end with a space.
     BillableMetricBaseInput:
       type: object
       properties:
@@ -15298,7 +15465,7 @@ components:
           description: Parameter exclusively utilized in conjunction with the `weighted_sum_agg` aggregation type. It serves to adjust the aggregation result by assigning weights and proration to the result based on time intervals. It is required when `aggregation_type` is `weighted_sum_agg`, and `seconds` is the only accepted value.
         filters:
           type: array
-          description: 'List of filters of the billable metric. On update, this list replaces the existing filters: a filter that is not sent is deleted.'
+          description: 'List of filters of the billable metric. Each `key` can be sent only once. On update, this list replaces the existing filters: a filter that is not sent is deleted.'
           items:
             $ref: '#/components/schemas/BillableMetricFilterInput'
     BillableMetricCreateInput:
@@ -15323,7 +15490,6 @@ components:
       type: object
       required:
         - expression
-        - event
       properties:
         expression:
           type: string
@@ -15335,6 +15501,7 @@ components:
             `ceil`, `floor` and `round` accept an optional second parameter to specify the number of decimals.
         event:
           type: object
+          description: Test event the expression is evaluated against. When it is omitted, the expression is evaluated against an event with no code, no properties and the current timestamp.
           properties:
             code:
               type: string
@@ -15604,6 +15771,7 @@ components:
         - reusable
         - limited_plans
         - limited_billable_metrics
+        - limited_fee_types
       properties:
         lago_id:
           type: string
@@ -15669,6 +15837,20 @@ components:
           description: An array of billable metric codes to which the coupon is applicable. By specifying the billable metric codes in this field, you can restrict the coupon's usage to specific metrics only.
           items:
             type: string
+          example: []
+        limited_fee_types:
+          type: boolean
+          description: The coupon is limited to specific fee types. The possible values can be `true` or `false`.
+          example: false
+        fee_types:
+          type: array
+          description: An array of fee types to which the coupon is applicable. When empty, the coupon applies to all fee types.
+          items:
+            type: string
+            enum:
+              - subscription
+              - charge
+              - fixed_charge
           example: []
         percentage_rate:
           type:
@@ -15829,7 +16011,7 @@ components:
           type:
             - object
             - 'null'
-          description: Set coupon limitations to plans or specific metrics.
+          description: 'Limits the coupon to plans, billable metrics or fee types. A coupon takes one kind of limitation only: sending more than one of `plan_codes`, `billable_metric_codes` and `fee_types` returns a `405` error with the code `only_one_limitation_type_per_coupon_allowed`.'
           properties:
             plan_codes:
               type:
@@ -15848,6 +16030,18 @@ components:
                 type: string
               description: An array of billable metric codes to which the coupon is applicable. By specifying the billable metric codes in this field, you can restrict the coupon's usage to specific metrics only.
               example: []
+            fee_types:
+              type: array
+              uniqueItems: true
+              items:
+                type: string
+                enum:
+                  - subscription
+                  - charge
+                  - fixed_charge
+              description: An array of fee types to which the coupon is applicable. When set, the coupon only discounts the invoice fees of these types. It cannot be combined with `plan_codes` or `billable_metric_codes`. When omitted, the existing limitation is kept; an empty array removes the limitation. Unlike the other limitation fields, it cannot be `null`. On update, a non-empty `fee_types` removes a plan or billable metric limitation, and a non-empty `plan_codes` or `billable_metric_codes` removes the fee types. An invoice with no fee of these types is skipped and does not consume a coupon period.
+              example:
+                - charge
     CouponCreateInput:
       type: object
       required:
@@ -16249,26 +16443,26 @@ components:
             - string
             - 'null'
           format: uuid
-          description: Unique identifier assigned to the subscription, created by Lago. This field is specifically displayed when the fee type is charge or subscription.
+          description: Unique identifier assigned to the subscription, created by Lago. It is returned for the fee types attached to a subscription, which are `charge`, `subscription`, `fixed_charge` and `commitment`. It is `null` for `add_on` and `credit` fees.
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         lago_customer_id:
           type:
             - string
             - 'null'
           format: uuid
-          description: Unique identifier assigned to the customer, created by Lago. This field is specifically displayed when the fee type is charge or subscription.
+          description: Unique identifier assigned to the customer, created by Lago. It is returned for the fee types attached to a subscription, which are `charge`, `subscription`, `fixed_charge` and `commitment`. It is `null` for `add_on` and `credit` fees.
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         external_customer_id:
           type:
             - string
             - 'null'
-          description: Unique identifier assigned to the customer in your application. This field is specifically displayed when the fee type is charge or subscription.
+          description: Unique identifier assigned to the customer in your application. It is returned for the fee types attached to a subscription, which are `charge`, `subscription`, `fixed_charge` and `commitment`. It is `null` for `add_on` and `credit` fees.
           example: external_id
         external_subscription_id:
           type:
             - string
             - 'null'
-          description: Unique identifier assigned to the subscription in your application. This field is specifically displayed when the fee type is charge or subscription.
+          description: Unique identifier assigned to the subscription in your application. It is returned for the fee types attached to a subscription, which are `charge`, `subscription`, `fixed_charge` and `commitment`. It is `null` for `add_on` and `credit` fees.
           example: external_id
         amount_cents:
           type: integer
@@ -16328,7 +16522,7 @@ components:
           example: 23
         pay_in_advance:
           type: boolean
-          description: Flag that indicates whether the fee was paid in advance. It serves as a boolean value, where `true` represents that the fee was paid in advance (straightaway), and `false` indicates that the fee was not paid in arrears (at the end of the period).
+          description: Flag that indicates whether the fee was paid in advance. It serves as a boolean value, where `true` represents that the fee was paid in advance (straightaway), and `false` indicates that the fee was paid in arrears (at the end of the period).
           example: true
         invoiceable:
           type: boolean
@@ -16578,6 +16772,9 @@ components:
       allOf:
         - $ref: '#/components/schemas/BaseAppliedTax'
       type: object
+      required:
+        - lago_credit_note_id
+        - base_amount_cents
       properties:
         lago_credit_note_id:
           type: string
@@ -16586,6 +16783,7 @@ components:
           example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         base_amount_cents:
           type: integer
+          description: The amount the tax was computed on, expressed in cents.
           example: 100
     TimezoneOrNull:
       type:
@@ -16603,12 +16801,12 @@ components:
         - Africa/Monrovia
         - Africa/Nairobi
         - America/Argentina/Buenos_Aires
+        - America/Asuncion
         - America/Bogota
         - America/Caracas
         - America/Chicago
         - America/Chihuahua
         - America/Denver
-        - America/Godthab
         - America/Guatemala
         - America/Guyana
         - America/Halifax
@@ -16622,6 +16820,7 @@ components:
         - America/Monterrey
         - America/Montevideo
         - America/New_York
+        - America/Nuuk
         - America/Phoenix
         - America/Puerto_Rico
         - America/Regina
@@ -16651,7 +16850,6 @@ components:
         - Asia/Magadan
         - Asia/Muscat
         - Asia/Novosibirsk
-        - Asia/Rangoon
         - Asia/Riyadh
         - Asia/Seoul
         - Asia/Shanghai
@@ -16666,6 +16864,7 @@ components:
         - Asia/Urumqi
         - Asia/Vladivostok
         - Asia/Yakutsk
+        - Asia/Yangon
         - Asia/Yekaterinburg
         - Asia/Yerevan
         - Atlantic/Azores
@@ -16673,11 +16872,13 @@ components:
         - Atlantic/South_Georgia
         - Australia/Adelaide
         - Australia/Brisbane
+        - Australia/Canberra
         - Australia/Darwin
         - Australia/Hobart
         - Australia/Melbourne
         - Australia/Perth
         - Australia/Sydney
+        - Etc/GMT+12
         - Europe/Amsterdam
         - Europe/Athens
         - Europe/Belgrade
@@ -16691,7 +16892,7 @@ components:
         - Europe/Helsinki
         - Europe/Istanbul
         - Europe/Kaliningrad
-        - Europe/Kiev
+        - Europe/Kyiv
         - Europe/Lisbon
         - Europe/Ljubljana
         - Europe/London
@@ -16714,7 +16915,6 @@ components:
         - Europe/Warsaw
         - Europe/Zagreb
         - Europe/Zurich
-        - GMT+12
         - Pacific/Apia
         - Pacific/Auckland
         - Pacific/Chatham
@@ -17145,7 +17345,7 @@ components:
         - code
         - is_default
         - category
-      description: Configuration specific to the accounting and tax integrations. This object contains settings and parameters necessary for syncing documents and payments.
+      description: The link between the customer and one accounting, tax or CRM integration. It holds the identifier of the customer in the integration's system and the settings used to sync documents and payments.
       properties:
         lago_id:
           type: string
@@ -17157,12 +17357,13 @@ components:
           example: netsuite
           description: |-
             The integration type used for accounting, tax and CRM syncs.
-            Accepted values: `netsuite`, `anrok`, `avalara`, `xero`, `hubspot`, `salesforce`.
+            Accepted values: `netsuite`, `anrok`, `avalara`, `xero`, `quickbooks`, `hubspot`, `salesforce`.
           enum:
             - netsuite
             - anrok
             - avalara
             - xero
+            - quickbooks
             - hubspot
             - salesforce
         integration_code:
@@ -17467,6 +17668,7 @@ components:
           description: Array of credit note's items.
         applied_taxes:
           type: array
+          description: The taxes applied to the credit note.
           items:
             $ref: '#/components/schemas/CreditNoteAppliedTaxObject'
         self_billed:
@@ -17535,6 +17737,7 @@ components:
               description: |-
                 The reason of the credit note creation.
                 Possible values are `duplicated_charge`, `product_unsatisfactory`, `order_change`, `order_cancellation`, `fraudulent_charge` or `other`.
+                When the field is omitted or set to `null`, the credit note is created with the reason `other`.
               example: duplicated_charge
             description:
               type: string
@@ -18117,12 +18320,13 @@ components:
                     example: netsuite
                     description: |-
                       The integration type used for accounting, tax and CRM syncs.
-                      Accepted values: `netsuite`, `anrok`, `avalara`, `xero`, `hubspot`, `salesforce`.
+                      Accepted values: `netsuite`, `anrok`, `avalara`, `xero`, `quickbooks`, `hubspot`, `salesforce`.
                     enum:
                       - netsuite
                       - anrok
                       - avalara
                       - xero
+                      - quickbooks
                       - hubspot
                       - salesforce
                   integration_code:
@@ -18497,6 +18701,9 @@ components:
       allOf:
         - $ref: '#/components/schemas/BaseAppliedTax'
       type: object
+      required:
+        - lago_invoice_id
+        - fees_amount_cents
       properties:
         lago_invoice_id:
           type: string
@@ -18507,43 +18714,6 @@ components:
           type: integer
           description: Fees total amount on which the tax is applied
           example: 20000
-    InvoiceAppliedInvoiceCustomSectionObject:
-      type: object
-      required:
-        - lago_id
-        - lago_invoice_id
-        - code
-        - details
-        - display_name
-        - created_at
-      properties:
-        lago_id:
-          type: string
-          format: uuid
-          description: Unique identifier of the applied invoice custom section in the Lago application.
-          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
-        lago_invoice_id:
-          type: string
-          format: uuid
-          description: Unique identifier of the invoice this custom section is applied to.
-          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
-        code:
-          type: string
-          description: Unique code identifying the invoice custom section.
-          example: eu_bank_details
-        details:
-          type: string
-          description: The value shown on the invoice PDF.
-          example: 'Bank Name: Lago Bank, IBAN: FR7630004000031234567890143'
-        display_name:
-          type: string
-          description: The name of the invoice custom section displayed on the invoice.
-          example: 'Bank Details:'
-        created_at:
-          type: string
-          format: date-time
-          description: The date of the applied invoice custom section creation, represented in ISO 8601 datetime format and expressed in Coordinated Universal Time (UTC).
-          example: '2023-07-06T14:35:58Z'
     UsageThresholdObject:
       type: object
       required:
@@ -18617,11 +18787,6 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/InvoiceAppliedTaxObject'
-            applied_invoice_custom_sections:
-              description: The invoice custom sections applied to this invoice for PDF generation.
-              type: array
-              items:
-                $ref: '#/components/schemas/InvoiceAppliedInvoiceCustomSectionObject'
             applied_usage_thresholds:
               type: array
               items:
@@ -18930,31 +19095,6 @@ components:
             $ref: '#/components/schemas/PaymentRequestObject'
         meta:
           $ref: '#/components/schemas/PaginationMeta'
-    AppliedInvoiceCustomSectionObject:
-      type: object
-      required:
-        - lago_id
-        - created_at
-        - invoice_custom_section
-      properties:
-        lago_id:
-          type: string
-          format: uuid
-          description: Unique identifier of the applied invoice custom section in the Lago application.
-          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
-        created_at:
-          type: string
-          format: date-time
-          description: The date of the applied invoice custom section creation, represented in ISO 8601 datetime format and expressed in Coordinated Universal Time (UTC).
-          example: '2023-07-06T14:35:58Z'
-        invoice_custom_section_id:
-          deprecated: true
-          type: string
-          format: uuid
-          description: '**Deprecated.** Unique identifier of the invoice custom section that was applied.'
-          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
-        invoice_custom_section:
-          $ref: '#/components/schemas/InvoiceCustomSectionObject'
     PaymentMethodReference:
       type: object
       description: Reference to a specific payment method for processing the payment.
@@ -19039,6 +19179,7 @@ components:
       required:
         - activated_at
         - activation_rules
+        - billing_entity_code
         - billing_time
         - canceled_at
         - cancellation_reason
@@ -19245,11 +19386,6 @@ components:
 
             - `generate`: An invoice is generated for the unbilled usage.
             - `skip`: No invoice is generated for the unbilled usage.
-        applied_invoice_custom_sections:
-          description: The invoice custom sections applied to invoices generated by this subscription. Only returned when creating, retrieving, updating or terminating a subscription, not when listing subscriptions and not in subscription webhooks.
-          type: array
-          items:
-            $ref: '#/components/schemas/AppliedInvoiceCustomSectionObject'
         payment_method:
           $ref: '#/components/schemas/PaymentMethodReference'
           description: The payment method assigned to this subscription for processing payments.
@@ -19337,6 +19473,31 @@ components:
         - commitment
         - fixed_charge
         - credit
+    AppliedInvoiceCustomSectionObject:
+      type: object
+      required:
+        - lago_id
+        - created_at
+        - invoice_custom_section
+      properties:
+        lago_id:
+          type: string
+          format: uuid
+          description: Unique identifier of the applied invoice custom section in the Lago application.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        created_at:
+          type: string
+          format: date-time
+          description: The date of the applied invoice custom section creation, represented in ISO 8601 datetime format and expressed in Coordinated Universal Time (UTC).
+          example: '2023-07-06T14:35:58Z'
+        invoice_custom_section_id:
+          deprecated: true
+          type: string
+          format: uuid
+          description: '**Deprecated.** Unique identifier of the invoice custom section that was applied.'
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        invoice_custom_section:
+          $ref: '#/components/schemas/InvoiceCustomSectionObject'
     WalletRecurringTransactionRule:
       type: object
       description: Object that represents rule for wallet recurring transactions.
@@ -20826,6 +20987,74 @@ components:
       properties:
         customer_usage:
           $ref: '#/components/schemas/CustomerUsageObject'
+    ApiErrorThirdParty:
+      type: object
+      required:
+        - status
+        - error
+        - code
+        - error_details
+      properties:
+        status:
+          type: integer
+          format: int32
+          example: 422
+        error:
+          type: string
+          example: Unprocessable Entity
+        code:
+          type: string
+          enum:
+            - third_party_error
+          example: third_party_error
+        error_details:
+          type: object
+          required:
+            - third_party
+            - thirdparty_error
+          properties:
+            third_party:
+              type: string
+              description: Name of the third party that could not be reached, for example the tax provider of the customer.
+              example: anrok
+            thirdparty_error:
+              type: string
+              description: Message describing the failure. The message of the third party itself is never sent back.
+              example: The tax provider is temporarily unavailable. Try again later.
+    ApiErrorTooManyProviderRequests:
+      type: object
+      required:
+        - status
+        - error
+        - code
+        - error_details
+      properties:
+        status:
+          type: integer
+          format: int32
+          example: 429
+        error:
+          type: string
+          example: Too Many Provider Requests
+        code:
+          type: string
+          enum:
+            - too_many_provider_requests
+          example: too_many_provider_requests
+        error_details:
+          type: object
+          required:
+            - provider_name
+            - message
+          properties:
+            provider_name:
+              type: string
+              description: Name of the provider that refused the request.
+              example: anrok
+            message:
+              type: string
+              description: Message describing the refusal.
+              example: Service anrok is not available. Try again later.
     ProjectedUsagePricingUnitDetailsObject:
       type:
         - object
@@ -22111,6 +22340,43 @@ components:
             payment_method:
               $ref: '#/components/schemas/PaymentMethodReference'
               description: Optional payment method to use for processing the invoice payment.
+    InvoiceAppliedInvoiceCustomSectionObject:
+      type: object
+      required:
+        - lago_id
+        - lago_invoice_id
+        - code
+        - details
+        - display_name
+        - created_at
+      properties:
+        lago_id:
+          type: string
+          format: uuid
+          description: Unique identifier of the applied invoice custom section in the Lago application.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        lago_invoice_id:
+          type: string
+          format: uuid
+          description: Unique identifier of the invoice this custom section is applied to.
+          example: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        code:
+          type: string
+          description: Unique code identifying the invoice custom section.
+          example: eu_bank_details
+        details:
+          type: string
+          description: The value shown on the invoice PDF.
+          example: 'Bank Name: Lago Bank, IBAN: FR7630004000031234567890143'
+        display_name:
+          type: string
+          description: The name of the invoice custom section displayed on the invoice.
+          example: 'Bank Details:'
+        created_at:
+          type: string
+          format: date-time
+          description: The date of the applied invoice custom section creation, represented in ISO 8601 datetime format and expressed in Coordinated Universal Time (UTC).
+          example: '2023-07-06T14:35:58Z'
     BillingPeriodObject:
       type: object
       required:
@@ -22187,6 +22453,11 @@ components:
         - $ref: '#/components/schemas/InvoiceObject'
         - type: object
           properties:
+            applied_invoice_custom_sections:
+              description: The invoice custom sections applied to this invoice for PDF generation. It is not returned when listing invoices.
+              type: array
+              items:
+                $ref: '#/components/schemas/InvoiceAppliedInvoiceCustomSectionObject'
             billing_periods:
               type: array
               items:
@@ -22319,11 +22590,12 @@ components:
                     example: anrok
                     description: |-
                       The integration type used for accounting, tax and CRM syncs.
-                      Accepted values: `anrok`, `avalara`, `xero`, `hubspot`, `salesforce`.
+                      Accepted values: `anrok`, `avalara`, `xero`, `quickbooks`, `hubspot`, `salesforce`.
                     enum:
                       - anrok
                       - avalara
                       - xero
+                      - quickbooks
                       - hubspot
                       - salesforce
                   integration_code:
@@ -23596,22 +23868,33 @@ components:
               description: How the order is carried out. It is only persisted when it differs from the mode already stored on the order, so restating the current mode never fails. Changing the mode of an order that has already been executed is rejected.
     OrganizationBillingConfiguration:
       type: object
-      description: The custom billing settings for your organization.
+      description: The billing settings shared by the organization update payload and the organization object. The same values are applied to the default billing entity of your organization.
       properties:
         invoice_footer:
           type:
             - string
             - 'null'
+          maxLength: 600
           example: This is my customer footer
           description: The customer invoice message that appears at the bottom of each billing documents. It accepts up to 600 characters.
         invoice_grace_period:
           type: integer
+          minimum: 0
           example: 3
-          description: The grace period, expressed in days, for finalizing the invoice. This period refers to the additional time granted to your customers beyond the invoice due date to adjust usage and line items. Can be overwritten by the customer's grace period. This is a premium feature, the value is ignored without a premium license.
+          description: The grace period, expressed in days, for finalizing the invoice. This period refers to the additional time granted to your customers beyond the invoice due date to adjust usage and line items. It cannot be negative. Can be overwritten by the customer's grace period. This is a premium feature, the value is ignored without a premium license.
         document_locale:
           type: string
           example: en
           description: The locale of the billing documents, expressed in the ISO 639-1 format. This field indicates the language or regional variant used for the documents content issued or the embeddable customer portal.
+    OrganizationBillingConfigurationObject:
+      allOf:
+        - $ref: '#/components/schemas/OrganizationBillingConfiguration'
+        - type: object
+          description: The custom billing settings of your organization. The three fields are always returned.
+          required:
+            - invoice_footer
+            - invoice_grace_period
+            - document_locale
     OrganizationObject:
       type: object
       required:
@@ -23809,7 +24092,7 @@ components:
               - zipcode
               - shipping_address
         billing_configuration:
-          $ref: '#/components/schemas/OrganizationBillingConfiguration'
+          $ref: '#/components/schemas/OrganizationBillingConfigurationObject'
         taxes:
           type: array
           description: List of default organization taxes
@@ -23840,6 +24123,11 @@ components:
       properties:
         organization:
           $ref: '#/components/schemas/OrganizationObject'
+    OrganizationBillingConfigurationInput:
+      allOf:
+        - $ref: '#/components/schemas/OrganizationBillingConfiguration'
+        - type: object
+          description: The custom billing settings to apply to your organization. Every field is optional, and a field left out keeps its current value.
     OrganizationUpdateInput:
       type: object
       required:
@@ -23981,7 +24269,7 @@ components:
                   - zipcode
                   - shipping_address
             billing_configuration:
-              $ref: '#/components/schemas/OrganizationBillingConfiguration'
+              $ref: '#/components/schemas/OrganizationBillingConfigurationInput'
             finalize_zero_amount_invoice:
               type: boolean
               example: false
@@ -24426,7 +24714,9 @@ components:
       required:
         - lago_id
         - lago_billable_metric_id
+        - code
         - billable_metric_code
+        - invoice_display_name
         - created_at
         - charge_model
         - invoiceable
@@ -24434,8 +24724,11 @@ components:
         - pay_in_advance
         - prorated
         - min_amount_cents
+        - accepts_target_wallet
         - properties
+        - applied_pricing_unit
         - filters
+        - lago_parent_id
       properties:
         lago_id:
           type: string
@@ -24639,6 +24932,7 @@ components:
         - prorated
         - properties
         - units
+        - lago_parent_id
       properties:
         lago_id:
           type: string
@@ -24815,11 +25109,19 @@ components:
       required:
         - lago_id
         - name
+        - invoice_display_name
         - created_at
         - code
         - interval
+        - description
         - amount_cents
         - amount_currency
+        - trial_period
+        - pay_in_advance
+        - bill_charges_monthly
+        - bill_fixed_charges_monthly
+        - parent_id
+        - pending_deletion
       properties:
         lago_id:
           type: string
@@ -24913,6 +25215,7 @@ components:
             - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a91
               lago_billable_metric_id: 1a901a90-1a90-1a90-1a90-1a901a901a91
               billable_metric_code: requests
+              code: requests_package
               created_at: '2023-06-27T19:43:42Z'
               charge_model: package
               invoiceable: true
@@ -24921,6 +25224,9 @@ components:
               regroup_paid_fees: null
               prorated: false
               min_amount_cents: 3000
+              accepts_target_wallet: false
+              applied_pricing_unit: null
+              lago_parent_id: null
               properties:
                 amount: '30'
                 free_units: 100
@@ -24929,6 +25235,7 @@ components:
             - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
               lago_billable_metric_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
               billable_metric_code: cpu
+              code: cpu_graduated
               created_at: '2023-06-27T19:43:42Z'
               charge_model: graduated
               invoiceable: true
@@ -24937,6 +25244,9 @@ components:
               regroup_paid_fees: null
               prorated: false
               min_amount_cents: 0
+              accepts_target_wallet: false
+              applied_pricing_unit: null
+              lago_parent_id: null
               properties:
                 graduated_ranges:
                   - from_value: 0
@@ -24951,6 +25261,7 @@ components:
             - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
               lago_billable_metric_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
               billable_metric_code: seats
+              code: seats_standard
               created_at: '2023-06-27T19:43:42Z'
               charge_model: standard
               invoiceable: true
@@ -24959,6 +25270,9 @@ components:
               regroup_paid_fees: null
               prorated: false
               min_amount_cents: 0
+              accepts_target_wallet: false
+              applied_pricing_unit: null
+              lago_parent_id: null
               properties: {}
               filters:
                 - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a95
@@ -24988,6 +25302,7 @@ components:
             - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a94
               lago_billable_metric_id: 1a901a90-1a90-1a90-1a90-1a901a901a94
               billable_metric_code: storage
+              code: storage_volume
               created_at: '2023-06-27T19:43:42Z'
               charge_model: volume
               invoiceable: true
@@ -24996,6 +25311,9 @@ components:
               regroup_paid_fees: null
               prorated: false
               min_amount_cents: 0
+              accepts_target_wallet: false
+              applied_pricing_unit: null
+              lago_parent_id: null
               properties:
                 volume_ranges:
                   - from_value: 0
@@ -25010,6 +25328,7 @@ components:
             - lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a95
               lago_billable_metric_id: 1a901a90-1a90-1a90-1a90-1a901a901a95
               billable_metric_code: payments
+              code: payments_percentage
               created_at: '2023-06-27T19:43:42Z'
               charge_model: percentage
               invoiceable: false
@@ -25018,6 +25337,9 @@ components:
               regroup_paid_fees: invoice
               prorated: false
               min_amount_cents: 0
+              accepts_target_wallet: false
+              applied_pricing_unit: null
+              lago_parent_id: null
               properties:
                 rate: '1'
                 fixed_amount: '0.5'
@@ -25936,6 +26258,11 @@ components:
             sso:
               provider: okta
           description: Feature entitlements with their privilege values. Each key is a feature code, and the value is an object containing privilege codes with their associated values. The key is optional and defaults to an empty object. On the replacing endpoints (POST) an omitted or empty object removes every entitlement. On the partial update endpoints (PATCH) it changes nothing.
+    PlanMetadataRequest:
+      type: object
+      properties:
+        metadata:
+          $ref: '#/components/schemas/MetadataInput'
     PlanMetadataResponse:
       type: object
       required:
@@ -26990,9 +27317,17 @@ components:
       allOf:
         - $ref: '#/components/schemas/SubscriptionObject'
         - type: object
+          required:
+            - applied_invoice_custom_sections
+            - plan
           properties:
             plan:
               $ref: '#/components/schemas/PlanObject'
+            applied_invoice_custom_sections:
+              type: array
+              items:
+                $ref: '#/components/schemas/AppliedInvoiceCustomSectionObject'
+              description: The invoice custom sections applied to invoices generated by this subscription.
             applicable_usage_thresholds:
               type: array
               items:
@@ -27371,7 +27706,9 @@ components:
               properties:
                 alert_type:
                   type: string
-                  description: The type of alert.
+                  description: |-
+                    The type of alert.
+                    `lifetime_usage_amount` needs lifetime usage or progressive billing on the organization, and `billable_metric_lifetime_usage_units` needs granular lifetime usage. Without them the endpoint returns a `422` error with `feature_not_available` on `alert_type`.
                   enum:
                     - current_usage_amount
                     - billable_metric_current_usage_amount
@@ -27408,7 +27745,9 @@ components:
                 properties:
                   alert_type:
                     type: string
-                    description: The type of alert.
+                    description: |-
+                      The type of alert.
+                      `lifetime_usage_amount` needs lifetime usage or progressive billing on the organization, and `billable_metric_lifetime_usage_units` needs granular lifetime usage. Without them the endpoint returns a `422` error with `feature_not_available` on `alert_type`.
                     enum:
                       - current_usage_amount
                       - billable_metric_current_usage_amount
@@ -28286,7 +28625,7 @@ components:
           properties:
             webhook_url:
               type: string
-              description: The URL of the webhook endpoint. It must be an HTTP or HTTPS URL with a host, and it must be unique within the organization.
+              description: The URL of the webhook endpoint. It must be an HTTP or HTTPS URL with a host, and it must be unique within the organization. A URL whose host resolves to a private network address is refused.
               example: https://foo.bar
             signature_algo:
               type:
@@ -28336,7 +28675,7 @@ components:
           properties:
             webhook_url:
               type: string
-              description: The URL of the webhook endpoint. It must be an HTTP or HTTPS URL with a host, and it must be unique within the organization.
+              description: The URL of the webhook endpoint. It must be an HTTP or HTTPS URL with a host, and it must be unique within the organization. A URL whose host resolves to a private network address is refused.
               example: https://foo.bar
             signature_algo:
               type: string
@@ -28653,6 +28992,7 @@ components:
             - anrok
             - hubspot
             - netsuite
+            - quickbooks
             - xero
           description: The type of provider that failed. The CRM error webhook sends `hubspot` under this same key.
           example: netsuite
@@ -29303,6 +29643,22 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiErrorNotAllowed'
+    TooManyProviderRequests:
+      description: Too many provider requests error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorTooManyProviderRequests'
+    ForbiddenLegacyBilling:
+      description: Legacy billing writes disabled or insufficient API key permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorForbidden'
+          example:
+            status: 403
+            error: Forbidden
+            code: legacy_billing_disabled
   securitySchemes:
     bearerAuth:
       type: http

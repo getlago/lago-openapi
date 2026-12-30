@@ -3,21 +3,23 @@ minProperties: 1
 properties:
   code:
     type: string
-    description: Code unique within the rate card.
-    example: standard_2030
+    description: >-
+      Unique code of the rate within its rate card. The rate endpoints refer to the rate by this
+      code. Letters, digits, `_`, `-` and `.` are allowed. Required on creation. On update, it
+      cannot change once the card is applied to a plan or a contract.
+    example: standard_2025
     pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
-  effective_from:
-    type: string
-    description: Effective timestamp. It cannot be before today in the organization
-      timezone, must be unique on the card, and must be after the active rate.
-      Arrears rates start at the beginning of the day.
-    example: 2030-01-01T00:00:00Z
-    format: date-time
   rate_model:
     type: string
-    description: Pricing model. Fixed products support standard, graduated and
-      volume. Volume cannot be billed in advance; dynamic requires a sum metric.
-      Proration and aggregation can impose further restrictions.
+    description: >-
+      Pricing model of the rate, configured by `rate_properties`. `standard` prices each unit,
+      `package` prices groups of units, `graduated` prices each tier of units at its own price,
+      `volume` prices all units at the price of the tier the total falls in, `percentage` and
+      `graduated_percentage` bill a percentage of the amount, `custom` bills the result of a custom
+      aggregation, and `dynamic` bills the amount sent on each event. A `fixed` product accepts
+      `standard`, `graduated` and `volume` only. `volume` is refused with `advance` billing, and
+      `dynamic` needs a `sum_agg` metric. With proration, only `standard` is allowed in `advance`,
+      and `standard`, `graduated` or `volume` in `arrears`.
     example: standard
     enum:
       - standard
@@ -32,19 +34,23 @@ properties:
     $ref: ./RatePropertiesInput.yaml
   min_amount_cents:
     type: integer
-    description: Minimum charge in cents. Allowed only for arrears billing. Defaults
-      to 0 on creation.
+    description: >-
+      Minimum amount, in cents, that the rate bills per billing period. When the fees fall short,
+      Lago bills the difference. A positive value requires `arrears` billing. Defaults to 0 on
+      creation.
     example: 0
     minimum: 0
   billing_interval_count:
     type: integer
-    description: Number of billing interval units. Defaults to 1 on creation.
+    description: >-
+      Number of `billing_interval_unit` units in one billing period of the rate, at least 1. For
+      example, 3 with `month` bills every quarter. Defaults to 1 on creation.
     example: 1
     minimum: 1
   billing_interval_unit:
     type: string
-    description: Unit of the billing interval.
-    example: day
+    description: Unit of the billing period of the rate. Combine it with `billing_interval_count`. Required on creation.
+    example: month
     enum:
       - day
       - week
@@ -54,7 +60,8 @@ properties:
     type:
       - string
       - "null"
-    description: Conversion rate for the applied pricing unit. Required when the
-      card uses a pricing unit. Sent as a decimal string.
-    example: "1.5"
+    description: >-
+      Value in the card currency of one pricing unit, sent as a decimal string. Required when the
+      card has an `applied_pricing_unit_code`.
+    example: "0.01"
     pattern: ^-?[0-9]+(\.[0-9]+)?$

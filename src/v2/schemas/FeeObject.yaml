@@ -1,5 +1,8 @@
 type: object
-description: Fee.
+description: >-
+  A line of an invoice: the amount billed for one product and period, with its quantity, price,
+  taxes and the catalog records that priced it. A credit purchase fee bills a purchase of contract
+  wallet credits.
 required:
   - lago_id
   - lago_invoice_id
@@ -56,21 +59,24 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the fee.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_invoice_id:
     type:
       - string
       - "null"
-    description: Identifier of the related invoice.
+    description: >-
+      Lago ID of the invoice that bills the fee. `null` while the fee is not on an invoice, such as a
+      fee billed in advance that its rate card keeps off invoices.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   fee_type:
     type: string
-    description: Product fee or wallet credit purchase fee. The fees endpoints
-      return product fees; invoice fee expansions can also include credit
-      purchases.
+    description: >-
+      What the fee bills. `product` is priced from a rate card. `credit_purchase` bills a purchase of
+      contract wallet credits. The fees endpoints only return `product` fees. Credit purchase fees
+      appear in the `fees` of their invoice.
     example: product
     enum:
       - product
@@ -79,229 +85,284 @@ properties:
     type:
       - string
       - "null"
-    description: Identifier of the related customer.
+    description: Lago ID of the customer billed for the fee.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_customer_id:
     type:
       - string
       - "null"
-    description: External customer id.
-    example: example
+    description: ID of the billed customer in your system, as set in the customer's `external_id`.
+    example: customer_123
   lago_contract_id:
     type:
       - string
       - "null"
-    description: Identifier of the related contract.
+    description: >-
+      Lago ID of the contract that billed the fee. For a credit purchase, the contract that owns the
+      wallet. `null` for a fee billed without a contract.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   external_contract_id:
     type:
       - string
       - "null"
-    description: External contract id.
-    example: example
+    description: ID of that contract in your system, as set in the contract's `external_id`. `null` without a contract.
+    example: contract_123
   lago_product_id:
     type:
       - string
       - "null"
-    description: Identifier of the related product.
+    description: >-
+      Lago ID of the product billed by the fee. It stays set after the product is deleted. `null` for
+      a credit purchase fee.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   product_code:
     type:
       - string
       - "null"
-    description: Product code.
-    example: example
+    description: Code of the product billed by the fee. `null` for a credit purchase fee.
+    example: api_requests
   lago_product_category_id:
     type:
       - string
       - "null"
-    description: Identifier of the related product category.
+    description: >-
+      Lago ID of the category of the billed product. `null` when the product has no category.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   product_category_code:
     type:
       - string
       - "null"
-    description: Product category code.
-    example: example
+    description: >-
+      Code of the category of the billed product. `null` when the product has no category.
+    example: compute
   lago_product_filter_id:
     type:
       - string
       - "null"
-    description: Identifier of the related product filter.
+    description: >-
+      Lago ID of the product filter that selects the usage billed by the fee, when the rate card
+      prices only part of the product. `null` otherwise.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   product_filter_code:
     type:
       - string
       - "null"
-    description: Product filter code.
-    example: example
+    description: Code of that product filter. `null` when the rate card prices the whole product.
+    example: eu
   lago_rate_card_id:
     type:
       - string
       - "null"
-    description: Identifier of the related rate card.
+    description: >-
+      Lago ID of the rate card that priced the fee, through its contract. `null` when the fee was
+      not billed through a contract rate card, such as a credit purchase fee.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   rate_card_code:
     type:
       - string
       - "null"
-    description: Rate card code.
-    example: example
+    description: >-
+      Code of the rate card that priced the fee, through its contract. `null` when the fee was not
+      billed through a contract rate card, such as a credit purchase fee.
+    example: compute_usd
   lago_rate_id:
     type:
       - string
       - "null"
-    description: Identifier of the related rate.
+    description: >-
+      Lago ID of the rate of the rate card that priced the fee. `null` for a credit purchase fee.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   rate_code:
     type:
       - string
       - "null"
-    description: Rate code.
-    example: example
+    description: Code of the rate that priced the fee. `null` for a credit purchase fee.
+    example: standard
   lago_rate_override_id:
     type:
       - string
       - "null"
-    description: Identifier of the related rate override.
+    description: >-
+      Lago ID of the pricing override of the rate phase that priced the fee. `null` when the rate's
+      own pricing applied.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_true_up_parent_fee_id:
     type:
       - string
       - "null"
-    description: Identifier of the related true up parent fee.
+    description: >-
+      For a true-up fee, Lago ID of the fee it completes up to the minimum amount of the rate. `null`
+      for other fees.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   lago_true_up_fee_id:
     type:
       - string
       - "null"
-    description: Identifier of the related true up fee.
+    description: >-
+      Lago ID of the true-up fee that bills the difference between this fee and the minimum amount of
+      the rate. `null` when the fee reaches the minimum or the rate has none.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   event_transaction_id:
     type:
       - string
       - "null"
-    description: Transaction identifier of the advance-billing event.
-    example: event_123
+    description: >-
+      `transaction_id` of the event that created the fee, for a metered fee billed in advance on each
+      event. `null` for other fees.
+    example: txn_20250301_0001
   display_on_invoice:
     type:
       - boolean
       - "null"
-    description: Whether the rate card displays this fee on invoices.
+    description: >-
+      Whether the rate card puts its fees on invoices. `false` keeps fees billed in advance off
+      invoices: you record their payment with the update endpoint, and Lago can later group the paid
+      ones on an `advance_fees` invoice. `null` when `rate_card_code` is `null`.
     example: true
   product_invoice_display_name:
     type:
       - string
       - "null"
-    description: Product invoice display name.
-    example: example
+    description: >-
+      Name of the product printed on the invoice: its invoice display name, or else its name. `null`
+      for a credit purchase fee.
+    example: API requests
   product_category_invoice_display_name:
     type:
       - string
       - "null"
-    description: Product category invoice display name.
-    example: example
+    description: >-
+      Name of the product category printed on the invoice: its invoice display name, or else its name.
+      `null` when the product has no category.
+    example: Compute
   product_filter_invoice_display_name:
     type:
       - string
       - "null"
-    description: Product filter invoice display name.
-    example: example
+    description: >-
+      Name of the product filter printed on the invoice: its invoice display name, or else its name.
+      `null` when the fee has no product filter.
+    example: Europe
   filters:
     type:
       - object
       - "null"
-    description: Product filter matches saved with the fee. Older fees can fall back
-      to current filter values.
+    description: >-
+      Each event property key maps to the list of values matched by the fee's product filter.
+      For older fees, these lists can reflect changes made to the filter after billing.
+      `null` when the fee has no product filter.
     additionalProperties:
       type: array
-      description: Values selected for this key.
+      description: Values of this event property that the filter matched.
       items:
         type:
           - string
           - "null"
-        description: Selected filter value.
+        description: One property value that the filter matched.
         example: eu
   billing_timing:
     type: string
-    description: When the fee is billed.
+    description: >-
+      When the fee is billed. `advance` bills at the start of the period, or on each event for metered
+      usage. `arrears` bills at the end of the period.
     example: advance
     enum:
       - advance
       - arrears
   grouped_by:
     type: object
-    description: Grouped by.
+    description: >-
+      Event property values that identify the usage group billed by the fee, when the rate prices
+      usage by group. Empty when usage is not grouped.
     additionalProperties: true
   currency:
     type: string
-    description: Currency as an ISO 4217 code.
+    description: Three-letter ISO 4217 code of the currency of the fee amounts.
     example: USD
   units:
     type: string
-    description: Quantity. Sent as a decimal string.
-    example: "1.5"
+    description: >-
+      Quantity billed, sent as a decimal string. For a fixed product, the number of units of the
+      contract. For a metered product, the usage aggregated over the period.
+    example: "10.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   total_aggregated_units:
     type:
       - string
       - "null"
-    description: Total aggregated units. Sent as a decimal string.
-    example: "1.5"
+    description: >-
+      Total usage aggregated from events, sent as a decimal string. For a weighted sum metric, it is
+      the quantity active at the end of the period, while `units` is weighted by time. For other
+      metrics, it equals `units`. `null` for a fee not based on events, such as a fixed product fee.
+    example: "10.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   events_count:
     type:
       - integer
       - "null"
-    description: Events count.
-    example: 1
+    description: >-
+      Number of events aggregated into the fee. `null` for a fee not based on events, such as a fixed
+      product fee.
+    example: 42
   unit_amount_cents:
     type: integer
-    description: Unit amount cents.
+    description: >-
+      Price of one unit, rounded to the cent, in cents. Use `precise_unit_amount_cents` for the exact
+      value.
     example: 100
   precise_unit_amount_cents:
     type: string
-    description: Precise unit amount in cents. Sent as a decimal string.
-    example: "1.5"
+    description: >-
+      Price of one unit before rounding, in cents, sent as a decimal string. A blended price, such as
+      a volume price with a flat fee, can include fractions of a cent.
+    example: "100.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   amount_cents:
     type: integer
-    description: Amount cents.
-    example: 100
+    description: Amount of the fee before discounts and taxes, in cents.
+    example: 1000
   sub_total_excluding_taxes_amount_cents:
     type: integer
-    description: Fee amount after discounts and before tax, in cents.
+    description: Amount of the fee after discounts and before taxes, in cents.
     example: 1000
   taxes_amount_cents:
     type: integer
-    description: Taxes amount cents.
-    example: 100
+    description: >-
+      Total tax charged on the fee, in cents. Request `expands[]=applied_taxes` for the amount of each
+      tax.
+    example: 200
   total_amount_cents:
     type: integer
-    description: Fee amount including tax, in cents.
+    description: "`amount_cents` plus `taxes_amount_cents`, in cents."
     example: 1200
   amount_details:
     type: object
-    description: Amount details.
+    description: >-
+      Breakdown of the price calculation. Its fields depend on the pricing model, for example the
+      tiers used by graduated pricing.
     additionalProperties: true
   pricing_unit_details:
     anyOf:
       - $ref: ./FeePricingUnitDetailsObject.yaml
       - type: "null"
-    description: Pricing unit amounts, or null when no pricing unit is used.
+    description: >-
+      Amounts of the fee in the custom pricing unit of the rate card, before conversion to the fee
+      currency, with the conversion rate. `null` when the rate card prices in currency.
   payment_status:
     type: string
-    description: Payment status of the fee.
+    description: >-
+      Payment status of the fee. A fee on an invoice follows the payment status of its invoice. For a
+      fee not on an invoice, set it with the update endpoint.
     example: pending
     enum:
       - pending
@@ -312,113 +373,137 @@ properties:
     type:
       - string
       - "null"
-    description: Start of the billed period, when available.
-    example: null
+    description: >-
+      Start of the period billed by the fee, in UTC with microsecond precision. `null` when the fee
+      has no period, such as a credit purchase fee.
+    example: "2025-03-01T00:00:00.000000Z"
     format: date-time
   to_datetime:
     type:
       - string
       - "null"
-    description: End of the billed period, when available.
-    example: null
+    description: >-
+      End of the period billed by the fee, in UTC with microsecond precision. `null` when the fee has
+      no period, such as a credit purchase fee.
+    example: "2025-03-31T23:59:59.999999Z"
     format: date-time
   succeeded_at:
     type:
       - string
       - "null"
-    description: Succeeded at.
+    description: >-
+      When `payment_status` was set to `succeeded` with the update endpoint, in UTC with microsecond
+      precision. `null` otherwise, including on fees whose status follows their invoice.
     example: null
     format: date-time
   failed_at:
     type:
       - string
       - "null"
-    description: Failed at.
+    description: >-
+      When `payment_status` was set to `failed` with the update endpoint, in UTC with microsecond
+      precision. `null` otherwise, including on fees whose status follows their invoice.
     example: null
     format: date-time
   refunded_at:
     type:
       - string
       - "null"
-    description: Refunded at.
+    description: >-
+      When `payment_status` was set to `refunded` with the update endpoint, in UTC with microsecond
+      precision. `null` otherwise, including on fees whose status follows their invoice.
     example: null
     format: date-time
   created_at:
     type: string
-    description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When Lago created the fee, in UTC with microsecond precision.
+    example: "2025-03-01T00:00:00.123456Z"
     format: date-time
   updated_at:
     type: string
-    description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When the fee was last updated, in UTC with microsecond precision.
+    example: "2025-03-01T00:00:00.123456Z"
     format: date-time
   deleted_at:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: >-
+      When the fee was deleted, in UTC with microsecond precision. `null` until it is deleted.
     example: null
     format: date-time
   applied_taxes:
     type: array
-    description: Present only with expands[]=applied_taxes.
+    description: >-
+      Taxes charged on the fee, with the amount of each tax. Request `expands[]=applied_taxes` to
+      include them.
     items:
       $ref: ./FeeAppliedTaxObject.yaml
   invoice:
     anyOf:
       - $ref: ./InvoiceObject.yaml
       - type: "null"
-    description: Present only with expands[]=invoice.
+    description: >-
+      Invoice that bills the fee. Request `expands[]=invoice` to include it. `null` while the fee is
+      not on an invoice.
   product:
     anyOf:
       - $ref: ./ProductObject.yaml
       - type: "null"
-    description: Present only with expands[]=product.
+    description: >-
+      Product billed by the fee, even when it was deleted since. Request `expands[]=product` to
+      include it.
   product_filter:
     anyOf:
       - $ref: ./ProductFilterObject.yaml
       - type: "null"
-    description: Present only with expands[]=product_filter.
+    description: >-
+      Product filter that selects the usage billed by the fee. Request `expands[]=product_filter` to
+      include it. `null` when the fee has no product filter.
   rate_card:
     anyOf:
       - $ref: ./RateCardObject.yaml
       - type: "null"
-    description: Present only with expands[]=rate_card.
+    description: >-
+      Rate card that priced the fee, even when it was deleted since. Request `expands[]=rate_card` to
+      include it.
   rate:
     anyOf:
       - $ref: ./RateCardRateObject.yaml
       - type: "null"
-    description: Present only with expands[]=rate.
+    description: >-
+      Rate that priced the fee, even when it was deleted since. Request `expands[]=rate` to include
+      it.
   contract:
     anyOf:
       - $ref: ./ContractObject.yaml
       - type: "null"
-    description: Present only with expands[]=contract.
+    description: Contract that billed the fee. Request `expands[]=contract` to include it.
   customer:
     anyOf:
       - $ref: ./CustomerObject.yaml
       - type: "null"
-    description: Present only with expands[]=customer.
+    description: Customer billed for the fee. Request `expands[]=customer` to include it.
   lago_wallet_id:
     type:
       - string
       - "null"
-    description: Identifier of the wallet funded by a credit purchase, or null for a
-      product fee.
+    description: >-
+      Lago ID of the contract wallet that a credit purchase fee tops up. `null` for a product fee.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   wallet_code:
     type:
       - string
       - "null"
-    description: Code of the wallet funded by a credit purchase, or null for a product fee.
+    description: >-
+      Code of the contract wallet that a credit purchase fee tops up. `null` for a product fee.
     example: prepaid
   lago_wallet_transaction_id:
     type:
       - string
       - "null"
-    description: Identifier of the credit purchase wallet transaction, or null for a
-      product fee.
+    description: >-
+      Lago ID of the wallet transaction that a credit purchase fee bills. `null` for a product fee.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid

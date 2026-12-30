@@ -1,5 +1,5 @@
 type: object
-description: Update a credit note.
+description: Request body to update a credit note. Send only the fields to change.
 required:
   - credit_note
 properties:
@@ -11,8 +11,10 @@ properties:
         type:
           - string
           - "null"
-        description: Refund status.
-        example: pending
+        description: >-
+          Status to record for the refund part, for example after a refund made outside Lago.
+          `succeeded` also records the refund time. Another value returns 422 `value_is_invalid`.
+        example: succeeded
         enum:
           - pending
           - succeeded
@@ -22,15 +24,16 @@ properties:
         type:
           - object
           - "null"
-        description: Metadata as an object of key-value pairs. At most 50 keys are
-          allowed. Keys are limited to 100 characters and values to 255
-          characters. Values must be strings or null.
+        description: >-
+          Metadata keys to add or change. Lago merges them into the existing metadata and keeps the
+          other keys. At most 50 keys in total. Keys are strings of up to 100 characters. Values are
+          strings of up to 255 characters, or `null`.
         additionalProperties:
           type:
             - string
             - "null"
-          description: Metadata value. Null represents an empty value.
-          example: example
+          description: Value of one metadata key. `null` keeps the key without a value.
+          example: case_4821
           maxLength: 255
         maxProperties: 50
         propertyNames:

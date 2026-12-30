@@ -3,29 +3,32 @@ minProperties: 1
 properties:
   name:
     type: string
-    description: Name shown in the catalog.
-    example: Compute
+    description: Name of the product, shown in the Lago app. Invoices use it when `invoice_display_name` is blank.
+    example: API requests
   code:
     type: string
-    description: Unique code within the organization.
-    example: example_code
+    description: >-
+      Unique code of the product in the organization. Rate cards and the product endpoints refer
+      to the product by this code. Letters, digits, `_`, `-` and `.` are allowed.
+    example: api_requests
     pattern: ^(?!\.+$)[a-zA-Z0-9_\-.]+$
   description:
     type:
       - string
       - "null"
-    description: Internal description.
-    example: Compute charges.
+    description: Free-text description of the product.
+    example: Requests made to the public API.
   invoice_display_name:
     type:
       - string
       - "null"
-    description: Name used on invoices. Defaults to the name when blank.
-    example: Compute
+    description: Name of the product on invoices. Lago uses `name` when it is blank or `null`.
+    example: API requests
   product_type:
     type: string
-    description: Type of product. Metered products require a billable metric; fixed
-      products must not reference one.
+    description: >-
+      How the product is billed. A `metered` product prices the usage that its billable metric
+      measures. A `fixed` product has no billable metric and bills one fee per billing period. It cannot change after creation.
     example: metered
     enum:
       - metered
@@ -34,10 +37,14 @@ properties:
     type:
       - string
       - "null"
-    description: Category code. Omit or clear it to leave the product uncategorized.
+    description: >-
+      Code of the category the product belongs to. Omit it, or send `null` or an empty string, to
+      leave the product uncategorized. An unknown code returns 404.
     example: compute
   billable_metric_code:
     type: string
-    description: Billable metric code. Required for metered products and not allowed
-      for fixed products.
+    description: >-
+      Code of the billable metric that measures the usage of the product. Required when
+      `product_type` is `metered` and rejected when it is `fixed`. An unknown code returns 404. It
+      cannot change after creation.
     example: api_requests

@@ -1,5 +1,5 @@
 type: object
-description: Recorded log entry.
+description: An action taken on a billing resource, with the actor and the changes recorded.
 required:
   - activity_id
   - activity_type
@@ -16,59 +16,71 @@ required:
 properties:
   activity_id:
     type: string
-    description: Activity identifier.
-    example: activity_123
+    description: Unique ID of the activity log entry. Use it to retrieve the entry.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
   activity_type:
     type: string
-    description: Activity type.
+    description: Action recorded on the resource, written `<resource>.<action>`, such as `customer.created` or `invoice.voided`.
     example: customer.created
   activity_source:
     type: string
-    description: Activity source.
+    description: >-
+      Origin of the action: `api` for API calls, `front` for the Lago dashboard, `system` for
+      actions Lago runs itself, such as billing.
     example: api
   activity_object:
     type: object
-    description: Recorded object. JSON-encoded object and array values are parsed
-      one level deep.
+    description: >-
+      State of the resource after the action, keyed by attribute name. Top-level values that hold
+      objects or arrays are decoded. Values nested deeper stay JSON-encoded strings.
     additionalProperties: true
+    example:
+      lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+      external_id: customer_123
+      name: Acme Corp
   activity_object_changes:
     type: object
-    description: Recorded changes. JSON-encoded object and array values are parsed
-      one level deep.
+    description: >-
+      Attributes changed by an update, each as a pair of the previous and the new value. Empty for
+      other actions. Values nested inside objects or arrays stay JSON-encoded strings.
     additionalProperties: true
+    example:
+      name:
+        - Acme
+        - Acme Corp
   user_email:
     type:
       - string
       - "null"
-    description: Email of the user, if known.
+    description: Email of the organization member who performed the action. Returns `null` for API and system actions.
     example: user@acme.example
   resource_id:
     type: string
-    description: Affected resource identifier.
-    example: resource_123
+    description: Lago ID of the affected resource. `resource_type` tells which kind of resource it is.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
   resource_type:
     type: string
-    description: Affected resource type.
+    description: Kind of resource the action was performed on, such as `Customer`, `Invoice` or `Contract`.
     example: Customer
   external_customer_id:
     type:
       - string
       - "null"
-    description: Customer external identifier.
+    description: External ID of the customer the action relates to. Returns `null` when it relates to no customer.
     example: customer_123
   external_subscription_id:
     type:
       - string
       - "null"
-    description: Subscription external identifier.
+    description: External ID of the subscription the action relates to. Returns `null` when it relates to no subscription.
     example: subscription_123
   logged_at:
     type: string
-    description: Time the event was logged.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When the action happened, in UTC.
+    example: 2025-03-01T10:15:30.123456Z
     format: date-time
   created_at:
     type: string
-    description: Time the log record was created.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When Lago stored the log entry, in UTC. It can be slightly later than `logged_at`.
+    example: 2025-03-01T10:15:31.654321Z
     format: date-time

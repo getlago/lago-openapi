@@ -1,5 +1,5 @@
 type: object
-description: Recorded log entry.
+description: An API request and its response, identified by the request ID.
 required:
   - request_id
   - client
@@ -15,16 +15,18 @@ required:
 properties:
   request_id:
     type: string
-    description: Request identifier.
-    example: request_123
+    description: >-
+      Unique ID of the request. Lago uses the `X-Request-Id` header of the request when present,
+      otherwise a generated UUID. Use it to retrieve the entry.
+    example: 1a901a90-1a90-1a90-1a90-1a901a901a90
   client:
     type: string
-    description: API client.
-    example: curl
+    description: User agent of the client that sent the request, such as an SDK or a command-line tool.
+    example: lago-ruby-client/1.20.0
   http_method:
     type: string
-    description: HTTP method.
-    example: get
+    description: HTTP method of the request, in lowercase. `GET` requests are not logged.
+    example: post
     enum:
       - get
       - post
@@ -33,37 +35,50 @@ properties:
       - patch
   http_status:
     type: integer
-    description: HTTP response status.
+    description: HTTP status code of the response Lago returned.
     example: 200
   request_origin:
     type: string
-    description: Request origin.
-    example: https://app.acme.example
+    description: Scheme and host the request was sent to.
+    example: https://api.getlago.com
   request_path:
     type: string
-    description: Request path.
+    description: Path of the request, without the query string.
     example: /api/v2/customers
   request_body:
     type: object
-    description: Request body. JSON-encoded object and array values are parsed one
-      level deep.
+    description: >-
+      Recorded request parameters. Masked fields contain `[FILTERED]`. Lago first removes the
+      response body if the log entry exceeds 1,000,000 bytes. If the entry is still too large, it
+      also replaces this field with the same `truncated` and `original_bytesize` marker.
     additionalProperties: true
+    example:
+      customer:
+        external_id: customer_123
+        name: Acme Corp
   request_response:
     type: object
-    description: Response body. JSON-encoded object and array values are parsed one
-      level deep.
+    description: >-
+      Recorded response body. Masked fields contain `[FILTERED]`. If the complete log entry exceeds
+      1,000,000 bytes, Lago replaces the response body with a marker. Its `truncated` value is the
+      string `"true"`, and `original_bytesize` is the size of the original log entry in bytes, sent
+      as a string.
     additionalProperties: true
+    example:
+      customer:
+        lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+        external_id: customer_123
   api_version:
     type: string
-    description: API version.
+    description: Version of the Lago API that received the request, `v1` or `v2`.
     example: v2
   logged_at:
     type: string
-    description: Time the event was logged.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When Lago recorded the request and its response, in UTC.
+    example: 2025-03-01T10:15:30.123456Z
     format: date-time
   created_at:
     type: string
-    description: Time the log record was created.
-    example: 2022-04-29T08:59:51.123456Z
+    description: When Lago stored the log entry, in UTC. It can be slightly later than `logged_at`.
+    example: 2025-03-01T10:15:31.654321Z
     format: date-time

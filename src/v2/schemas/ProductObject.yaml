@@ -1,5 +1,5 @@
 type: object
-description: Product.
+description: Item of the product catalog that rate cards price. A billable metric measures its usage, or it bills one fee per billing period.
 required:
   - lago_id
   - name
@@ -15,29 +15,29 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the product.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   name:
     type: string
-    description: Name.
-    example: example
+    description: Name of the product, shown in the Lago app. Invoices use it when `invoice_display_name` is blank.
+    example: API requests
   code:
     type: string
-    description: Code.
-    example: example
+    description: Unique code of the product in the organization. Rate cards and the product endpoints refer to the product by this code.
+    example: api_requests
   description:
     type:
       - string
       - "null"
-    description: Description.
-    example: Example
+    description: Free-text description of the product. `null` when none is set.
+    example: Requests made to the public API.
   invoice_display_name:
     type:
       - string
       - "null"
-    description: Invoice display name.
-    example: example
+    description: Name of the product on invoices. `null` or blank when invoices use `name`.
+    example: API requests
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
@@ -52,26 +52,26 @@ properties:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: UTC deletion timestamp, with microsecond precision. `null` until the product is deleted.
     example: null
     format: date-time
   product_category_code:
     type:
       - string
       - "null"
-    description: Code of the category, or null for an uncategorized product.
+    description: Code of the category the product belongs to. `null` when the product has no category.
     example: compute
   billable_metric_code:
     type:
       - string
       - "null"
-    description: Code of the billable metric. Required for metered products and
-      absent for fixed products.
+    description: Code of the billable metric that measures the usage of a `metered` product. `null` for a `fixed` product.
     example: api_requests
   product_type:
     type: string
-    description: Type of product. Metered products require a billable metric; fixed
-      products must not reference one.
+    description: >-
+      How the product is billed. A `metered` product prices the usage that its billable metric
+      measures. A `fixed` product has no billable metric and bills one fee per billing period.
     example: metered
     enum:
       - metered
@@ -80,9 +80,13 @@ properties:
     anyOf:
       - $ref: ./ProductCategoryObject.yaml
       - type: "null"
-    description: Present only with expands[]=product_category on retrieval.
+    description: >-
+      Category the product belongs to, or `null` when it has none. Request
+      `expands[]=product_category` to include it.
   billable_metric:
     anyOf:
       - $ref: ./BillableMetricObject.yaml
       - type: "null"
-    description: Present only with expands[]=billable_metric on retrieval.
+    description: >-
+      Billable metric that measures the usage of the product, or `null` for a `fixed` product. It
+      can be a deleted metric. Request `expands[]=billable_metric` to include it.

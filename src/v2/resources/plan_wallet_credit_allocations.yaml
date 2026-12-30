@@ -1,0 +1,80 @@
+parameters:
+  - name: plan_code
+    in: path
+    required: true
+    description: Code of the catalog plan.
+    schema:
+      type: string
+      description: Code of the catalog plan.
+      example: standard
+  - name: wallet_code
+    in: path
+    required: true
+    description: Code of the wallet template, unique within the plan.
+    schema:
+      type: string
+      description: Code of the wallet template, unique within the plan.
+      example: prepaid
+get:
+  tags:
+    - plan_wallet_credit_allocations
+  summary: List all credit allocations
+  description: |-
+    Lists all the credit allocations of a plan wallet, newest first. The list is not paginated, and pagination parameters are rejected.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` read permission on the API key.
+  operationId: findAllPlanWalletCreditAllocations
+  responses:
+    "200":
+      description: Plan wallet credit allocations
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWalletCreditAllocationsCollection.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+post:
+  tags:
+    - plan_wallet_credit_allocations
+  summary: Create a credit allocation
+  description: |-
+    Adds a credit allocation to a plan wallet. Contract wallets already copied from the template do not change.
+
+    Requires the product catalog and catalog wallets to be enabled for the organization, and `plan_wallet` write permission on the API key.
+  operationId: createPlanWalletCreditAllocation
+  requestBody:
+    required: true
+    description: Credit allocation creation parameters
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/CatalogWalletCreditAllocationCreateInput.yaml
+  responses:
+    "200":
+      description: Plan wallet credit allocation
+      headers:
+        X-Lago-Endpoint-Status:
+          $ref: ../headers/EndpointStatus.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/PlanWalletCreditAllocation.yaml
+    "400":
+      $ref: ../responses/BadRequest.yaml
+    "401":
+      $ref: ../responses/Unauthorized.yaml
+    "403":
+      $ref: ../responses/Forbidden.yaml
+    "404":
+      $ref: ../responses/NotFound.yaml
+    "422":
+      $ref: ../responses/UnprocessableEntity.yaml

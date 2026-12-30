@@ -1,22 +1,24 @@
 type: object
-description: Estimate a credit note.
+description: Request body to estimate a credit note before creating it.
 required:
   - credit_note
 properties:
   credit_note:
     type: object
-    description: Invoice and fee credits.
+    description: Invoice and fees to credit in the estimate.
     required:
       - invoice_id
       - items
     properties:
       invoice_id:
         type: string
-        description: Invoice identifier.
+        description: >-
+          Lago ID of the invoice to credit. An invoice that is `pending` or `failed`, or a
+          `credit_purchase` invoice, returns 422 `invalid_type_or_status`.
         example: 1a901a90-1a90-1a90-1a90-1a901a901a90
         format: uuid
       items:
         type: array
-        description: Fees to credit.
+        description: Fees of the invoice to credit, with the amount to credit on each.
         items:
           $ref: ./CreditNoteItemInput.yaml

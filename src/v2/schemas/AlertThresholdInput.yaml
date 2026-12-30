@@ -1,5 +1,5 @@
 type: object
-description: Alert threshold configuration.
+description: Threshold of an alert, a value that triggers the alert when crossed.
 required:
   - value
 properties:
@@ -7,30 +7,31 @@ properties:
     type:
       - string
       - "null"
-    description: Threshold code. Required and unique when resolved notifications are
-      enabled.
+    description: Code identifying the threshold inside the alert. Required when `notify_on` includes
+      `resolved`, and then unique among the thresholds of the alert.
     example: warning
   value:
     type:
       - number
       - string
-    description: Threshold value, as a number or a decimal string. A recurring
-      threshold requires a positive value.
+    description: Value that triggers the alert when crossed, as a number or a decimal string. A
+      recurring threshold requires a value greater than 0.
     example: "100.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   recurring:
     type: boolean
-    description: Whether this value is a recurring interval. At most one recurring
-      threshold is allowed.
+    description: When `true`, the threshold is recurring and triggers again each time the value grows
+      by `value` past the highest one-time threshold. An alert accepts at most one recurring threshold.
     example: false
     default: false
   notify_on:
     type: array
-    description: Notification events. Must include triggered. Resolved is supported
-      only for a non-recurring threshold with a code.
+    description: Events to send for this threshold. It must include `triggered`. Add `resolved` to
+      also be notified when the threshold is no longer crossed, which needs a `code` and is not
+      supported on a recurring threshold. Defaults to `["triggered"]`.
     items:
       type: string
-      description: Notification event.
+      description: "Event to send: `triggered` when the threshold is crossed, `resolved` when it is no longer crossed."
       example: triggered
       enum:
         - triggered

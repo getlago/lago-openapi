@@ -2,25 +2,26 @@ parameters:
   - name: lago_id
     in: path
     required: true
-    description: Unique identifier created by Lago.
+    description: Lago ID of the invoice to pay.
     schema:
       type: string
-      description: Unique identifier created by Lago.
+      description: Lago ID of the invoice to pay.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 post:
   tags:
     - invoices
   summary: Create an invoice payment URL
-  description: >-
-    Creates a payment URL for a catalog invoice. A payment provider rate limit
-    returns 429.
+  description: |-
+    Returns the URL of a payment page hosted by the customer's payment provider, where the customer can pay the invoice. Lago reuses the open payment page of the invoice until it expires.
 
-    Requires the product catalog to be enabled and invoice write permission on the API key.
+    The invoice must be finalized and not paid yet, otherwise Lago returns 422 `invalid_invoice_status_or_payment_status`. The customer needs a payment provider and a customer account at that provider: without them, Lago returns 422 `no_linked_payment_provider`, `missing_payment_provider` or `missing_payment_provider_customer`. GoCardless returns 422 `invalid_payment_provider`. A Stripe customer that pays only with shared payment tokens returns 422 `payment_url_not_available_for_shared_payment_token`. When Stripe limits the request rate, Lago returns 429: retry later.
+
+    Requires the product catalog to be enabled and `invoice` write permission on the API key.
   operationId: createInvoicePaymentUrl
   responses:
     "200":
-      description: Successful response
+      description: Invoice payment URL
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

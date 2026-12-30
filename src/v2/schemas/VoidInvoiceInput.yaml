@@ -1,14 +1,24 @@
 type: object
+description: Request body to void an invoice. Without it, Lago voids the invoice without issuing a credit note.
 properties:
   generate_credit_note:
     type: boolean
-    description: Whether to generate credit notes. Requires a premium license.
-    example: false
+    description: >-
+      Whether to issue a credit note for the voided invoice. Requires a premium license. Lago
+      issues a credit note for `credit_amount` plus `refund_amount`, then a voided credit note for
+      what remains creditable. Defaults to `false`.
+    example: true
   refund_amount:
     type: integer
-    description: Requested refund amount, in cents.
+    description: >-
+      Part of the credit note to refund to the customer, in cents. Used only when
+      `generate_credit_note` is `true`. It cannot exceed the refundable amount of the invoice.
+      Defaults to `0`.
     example: 0
   credit_amount:
     type: integer
-    description: Requested credit amount, in cents.
-    example: 0
+    description: >-
+      Part of the credit note to issue as credit for the customer's next invoices, in cents. Used
+      only when `generate_credit_note` is `true`. With `refund_amount`, it cannot exceed the
+      creditable amount of the invoice. Defaults to `0`.
+    example: 12000

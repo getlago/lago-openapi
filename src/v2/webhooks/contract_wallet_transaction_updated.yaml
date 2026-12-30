@@ -1,0 +1,89 @@
+post:
+  operationId: contractWalletTransactionUpdated
+  summary: A contract wallet transaction has changed status
+  description: A change to the status of a contract wallet transaction
+  parameters:
+    - $ref: "../parameters/webhook_signature.yaml"
+    - $ref: "../parameters/webhook_signature_algorithm.yaml"
+    - $ref: "../parameters/webhook_unique_key.yaml"
+    - $ref: "../parameters/standard_webhooks_id.yaml"
+    - $ref: "../parameters/standard_webhooks_timestamp.yaml"
+    - $ref: "../parameters/standard_webhooks_signature.yaml"
+  requestBody:
+    description: Details of the contract wallet transaction
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+            - webhook_type
+            - object_type
+            - organization_id
+            - contract_wallet_transaction
+          properties:
+            webhook_type:
+              type: string
+              description: |-
+                Lago sends this event when a transaction settles or fails, or when retrying a tax calculation returns it to `pending`.
+                A late payment can move a `failed` transaction to `settled`.
+                `remaining_credit_amount_cents`, `remaining_credit_amount` and `lago_invoice_id` reflect the transaction at the time of the event.
+                Lago sends no update for a change to the remaining credit or invoice visibility alone.
+                The transaction includes `metadata`. Timestamps use whole seconds.
+                Sent only to organizations with the product catalog and catalog wallets enabled.
+              enum:
+                - contract_wallet_transaction.updated
+              example: contract_wallet_transaction.updated
+            object_type:
+              type: string
+              description: Name of the payload field containing the contract wallet transaction.
+              enum:
+                - contract_wallet_transaction
+              example: contract_wallet_transaction
+            organization_id:
+              type: string
+              format: "uuid"
+              description: Lago ID of the organization that the event belongs to.
+              example: "1a901a90-1a90-1a90-1a90-1a901a901a90"
+            contract_wallet_transaction:
+              $ref: "../schemas/ContractWalletTransactionObject.yaml"
+              required:
+                - metadata
+        example:
+          webhook_type: contract_wallet_transaction.updated
+          object_type: contract_wallet_transaction
+          organization_id: 1a901a90-1a90-1a90-1a90-1a901a901a90
+          contract_wallet_transaction:
+            lago_id: 1a901a90-1a90-1a90-1a90-1a901a901a95
+            external_id: top_up_2025_03
+            lago_wallet_id: 1a901a90-1a90-1a90-1a90-1a901a901a92
+            wallet_code: prepaid
+            lago_contract_id: 1a901a90-1a90-1a90-1a90-1a901a901a93
+            external_contract_id: contract_123
+            contract_code: initial
+            external_customer_id: customer_123
+            lago_invoice_id: 1a901a90-1a90-1a90-1a90-1a901a901a96
+            purchase_order_number: null
+            lago_credit_allocation_id: null
+            credit_allocation_code: null
+            direction: inbound
+            status: settled
+            reason: top_up
+            allocation_type: null
+            currency: USD
+            purchase_amount_cents: 10000
+            invoice_requires_successful_payment: true
+            credit_amount_cents: 10000
+            credit_amount: "100.00"
+            remaining_credit_amount_cents: 10000
+            remaining_credit_amount: "100.00"
+            priority: 50
+            settled_at: "2025-03-02T10:01:00Z"
+            failed_at: null
+            created_at: "2025-03-02T10:00:00Z"
+            updated_at: "2025-03-02T10:01:00Z"
+            metadata:
+              order_reference: order_123
+  responses:
+    "200":
+      description: Return a 200 status to indicate that the data was received successfully

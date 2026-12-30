@@ -2,32 +2,40 @@ parameters:
   - name: external_id
     in: path
     required: true
-    description: External id.
+    description: >-
+      The customer's `external_id`, its ID in your system. A deleted customer cannot be found by it
+      and returns a 404 error.
     schema:
       type: string
-      description: External id.
-      example: external_123
+      description: >-
+        The customer's `external_id`, its ID in your system. A deleted customer cannot be found by it
+        and returns a 404 error.
+      example: customer_123
 get:
   tags:
     - customers
   summary: Retrieve customer
-  description: >-
-    Returns the record without nested relationships unless a supported expansion
-    is requested.
+  description: |-
+    Retrieves a customer by its `external_id`, with its shipping address. Use `expands[]` to include its metadata, taxes or integration mappings.
 
-    Requires the product catalog to be enabled and customer read permission on the API key.
+    Requires the product catalog to be enabled and `customer` read permission on the API key.
   operationId: findCustomer
   parameters:
     - name: expands[]
       in: query
       required: false
-      description: Relationships to include in this response. Only one expansion level
-        is supported.
+      description: >-
+        Related records to include in this response. Repeat `expands[]` to request several. An
+        unsupported name returns a 400 `invalid_expand` error.
       schema:
         type: array
-        description: Relationships to include.
+        description: >-
+          Related records to include in this response. Repeat `expands[]` to request several. An
+          unsupported name returns a 400 `invalid_expand` error.
         items:
           type: string
+          description: >-
+            Name of a related record: `metadata`, `taxes` or `integration_customers`.
           enum:
             - metadata
             - taxes
@@ -35,7 +43,7 @@ get:
           example: metadata
   responses:
     "200":
-      description: Successful response
+      description: Customer
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -55,27 +63,25 @@ put:
   tags:
     - customers
   summary: Update customer
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
-    When metadata or integration_customers is supplied, it replaces the entire
-    corresponding list. Send each existing entry with its id to keep or update
-    it; omitted entries are deleted. Use the response lago_id as the request id.
-    An empty array removes all entries.
+  description: |-
+    Updates the customer and sends the `customer.updated` webhook. Send only the fields to change: omitted fields keep their value, and `null` clears a nullable field.
 
-    The path identifies the existing customer. A missing customer returns 404. Billing and payment settings are top-level fields. Relationships are not expanded in the update response.
+    `metadata` and `integration_customers` replace the whole list when sent. Send the `lago_id` of each existing entry as its `id` to keep or change it. Entries sent without `id` are created, and existing entries left out are deleted. An empty array deletes every entry.
 
-    Requires the product catalog to be enabled and customer write permission on the API key.
+    `external_id` and `account_type` change only while the customer has no subscription, invoice, add-on, wallet or fixed amount coupon. Otherwise Lago ignores them. Changing the grace period or the issuing date settings also moves the dates of the customer's draft invoices. Expansions are not supported on this operation.
+
+    Requires the product catalog to be enabled and `customer` write permission on the API key.
   operationId: updateCustomer
   requestBody:
     required: true
-    description: Request payload
+    description: Customer update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/CustomerUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Customer
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -97,27 +103,25 @@ patch:
   tags:
     - customers
   summary: Update customer
-  description: >-
-    PUT and PATCH both accept partial updates. Omitted fields are unchanged.
-    When metadata or integration_customers is supplied, it replaces the entire
-    corresponding list. Send each existing entry with its id to keep or update
-    it; omitted entries are deleted. Use the response lago_id as the request id.
-    An empty array removes all entries.
+  description: |-
+    Updates the customer and sends the `customer.updated` webhook. Send only the fields to change: omitted fields keep their value, and `null` clears a nullable field.
 
-    The path identifies the existing customer. A missing customer returns 404. Billing and payment settings are top-level fields. Relationships are not expanded in the update response.
+    `metadata` and `integration_customers` replace the whole list when sent. Send the `lago_id` of each existing entry as its `id` to keep or change it. Entries sent without `id` are created, and existing entries left out are deleted. An empty array deletes every entry.
 
-    Requires the product catalog to be enabled and customer write permission on the API key.
+    `external_id` and `account_type` change only while the customer has no subscription, invoice, add-on, wallet or fixed amount coupon. Otherwise Lago ignores them. Changing the grace period or the issuing date settings also moves the dates of the customer's draft invoices. Expansions are not supported on this operation.
+
+    Requires the product catalog to be enabled and `customer` write permission on the API key.
   operationId: patchCustomer
   requestBody:
     required: true
-    description: Request payload
+    description: Customer update parameters
     content:
       application/json:
         schema:
           $ref: ../schemas/CustomerUpdateInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Customer
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -139,15 +143,16 @@ delete:
   tags:
     - customers
   summary: Delete customer
-  description: >-
-    Soft-deletes the customer and queues the related termination work. The
-    response includes deleted_at.
+  description: |-
+    Deletes the customer and returns it with `deleted_at` set. The customer no longer appears in lists and lookups. In a background job, Lago also terminates the customer's active subscriptions, cancels its pending subscriptions, finalizes its draft invoices, and terminates its active coupons and wallets.
 
-    Requires the product catalog to be enabled and customer write permission on the API key.
+    A new customer can then reuse the same `external_id`.
+
+    Requires the product catalog to be enabled and `customer` write permission on the API key.
   operationId: destroyCustomer
   responses:
     "200":
-      description: Successful response
+      description: Customer
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml

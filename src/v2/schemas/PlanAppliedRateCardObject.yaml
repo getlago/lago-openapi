@@ -1,5 +1,5 @@
 type: object
-description: Plan Applied Rate Card.
+description: Rate card attached to a catalog plan, which contracts on the plan copy.
 required:
   - lago_id
   - plan_code
@@ -13,48 +13,50 @@ required:
 properties:
   lago_id:
     type: string
-    description: Unique identifier created by Lago.
+    description: Unique Lago ID of the applied rate card.
     example: 1a901a90-1a90-1a90-1a90-1a901a901a90
     format: uuid
   plan_code:
     type: string
-    description: Code of the plan.
+    description: Code of the catalog plan that holds the rate card.
     example: standard
   rate_card_code:
     type: string
-    description: Code of the applied rate card.
+    description: Code of the attached rate card. Use it as `code` in the applied rate card paths.
     example: compute_usd
   product_code:
     type: string
-    description: Code of the product priced by the applied rate card.
+    description: Code of the product that the rate card prices.
     example: api_requests
   product_filter_code:
     type:
       - string
       - "null"
-    description: Code of the product filter priced by the applied rate card, or null for the product default.
+    description: Code of the product filter that the rate card prices, or `null` when it prices the product without a filter.
     example: eu
   units:
     type:
       - string
       - "null"
-    description: Quantity. Sent as a decimal string.
-    example: "1.5"
+    description: >-
+      Number of units of a fixed product that contracts on the plan bill, sent as a decimal string.
+      `null` when no quantity is set.
+    example: "10.0"
     pattern: ^-?[0-9]+(\.[0-9]+)?$
   created_at:
     type: string
     description: UTC creation timestamp, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   updated_at:
     type: string
     description: UTC timestamp of the last update, with microsecond precision.
-    example: 2022-04-29T08:59:51.123456Z
+    example: 2025-03-01T00:00:00.000000Z
     format: date-time
   deleted_at:
     type:
       - string
       - "null"
-    description: UTC deletion timestamp, with microsecond precision. Null until deletion.
+    description: UTC timestamp when the rate card was removed from the plan, with microsecond precision. `null` until then.
     example: null
     format: date-time

@@ -2,34 +2,34 @@ parameters:
   - name: credit_note_id
     in: path
     required: true
-    description: Credit note identifier.
+    description: Lago ID of the finalized credit note whose metadata to change.
     schema:
       type: string
-      description: Credit note identifier.
+      description: Lago ID of the finalized credit note whose metadata to change.
       example: 1a901a90-1a90-1a90-1a90-1a901a901a90
       format: uuid
 post:
   tags:
     - credit_notes
   summary: Replace credit note metadata
-  description: >-
-    The credit note must be finalized. POST replaces all metadata; PUT and PATCH
-    merge keys; DELETE clears all metadata. The response contains only the
-    metadata object or null.
+  description: |-
+    Replaces all the metadata of a credit note with the object in the body. Keys missing from the body are removed. An omitted `metadata` sets an empty object. The response holds only the metadata.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    A draft credit note returns 404. More than 50 keys, a key over 100 characters or a value over 255 characters returns 422.
+
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: postCreditNoteMetadata
   x-lago-cli-action: replace-metadata
   requestBody:
     required: false
-    description: Request payload
+    description: Metadata to set
     content:
       application/json:
         schema:
           $ref: ../schemas/MetadataInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Metadata
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -51,24 +51,24 @@ put:
   tags:
     - credit_notes
   summary: Merge credit note metadata
-  description: >-
-    The credit note must be finalized. POST replaces all metadata; PUT and PATCH
-    merge keys; DELETE clears all metadata. The response contains only the
-    metadata object or null.
+  description: |-
+    Adds or changes the metadata keys in the body and keeps the other keys of the credit note. PUT and PATCH behave the same. The response holds only the metadata.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    A draft credit note returns 404. More than 50 keys in total, a key over 100 characters or a value over 255 characters returns 422.
+
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: putCreditNoteMetadata
   x-lago-cli-action: merge-metadata
   requestBody:
     required: false
-    description: Request payload
+    description: Metadata to set
     content:
       application/json:
         schema:
           $ref: ../schemas/MetadataInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Metadata
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -90,24 +90,24 @@ patch:
   tags:
     - credit_notes
   summary: Merge credit note metadata
-  description: >-
-    The credit note must be finalized. POST replaces all metadata; PUT and PATCH
-    merge keys; DELETE clears all metadata. The response contains only the
-    metadata object or null.
+  description: |-
+    Adds or changes the metadata keys in the body and keeps the other keys of the credit note. PUT and PATCH behave the same. The response holds only the metadata.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    A draft credit note returns 404. More than 50 keys in total, a key over 100 characters or a value over 255 characters returns 422.
+
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: patchCreditNoteMetadata
   x-lago-cli-action: patch-metadata
   requestBody:
     required: false
-    description: Request payload
+    description: Metadata to set
     content:
       application/json:
         schema:
           $ref: ../schemas/MetadataInput.yaml
   responses:
     "200":
-      description: Successful response
+      description: Metadata
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
@@ -129,17 +129,17 @@ delete:
   tags:
     - credit_notes
   summary: Delete all credit note metadata
-  description: >-
-    The credit note must be finalized. POST replaces all metadata; PUT and PATCH
-    merge keys; DELETE clears all metadata. The response contains only the
-    metadata object or null.
+  description: |-
+    Deletes all the metadata of a credit note. The response returns `metadata` as `null`.
 
-    Requires the product catalog to be enabled and credit_note write permission on the API key.
+    A draft credit note returns 404.
+
+    Requires the product catalog to be enabled and `credit_note` write permission on the API key.
   operationId: deleteCreditNoteMetadata
   x-lago-cli-action: delete-metadata
   responses:
     "200":
-      description: Successful response
+      description: Metadata
       headers:
         X-Lago-Endpoint-Status:
           $ref: ../headers/EndpointStatus.yaml
