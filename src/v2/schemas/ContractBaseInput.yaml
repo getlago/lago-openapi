@@ -91,8 +91,11 @@ properties:
       Start of the contract, as an ISO 8601 date and time. A value without a UTC offset is read in the
       timezone of the customer. Omitted or `null`, the contract starts at its creation. A start in the
       future creates a `pending` contract, which Lago activates when the start arrives. A start in the
-      past bills the periods elapsed since then. Required for a draft. Without a plan, a contract that
-      is not a draft must start in the future.
+      past bills the periods elapsed since then, except what an earlier contract or subscription with
+      the same `external_id` already billed: the start then moves to the end of that billing when the
+      contract becomes active, and the billing cycles keep aligning to the date you sent. Usage events
+      dated before the start are not billed. Required for a draft. Without a plan, a contract that is not
+      a draft must start in the future.
     example: 2025-03-01T00:00:00Z
     format: date-time
   ended_at:

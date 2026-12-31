@@ -127,7 +127,8 @@ properties:
       - "null"
     description: >-
       Billing anchor set on the contract. The billing cycles of the rate cards align to this date. `null`
-      when none was set: the rate cards then align to the start date. See
+      when none was set: the rate cards then align to the start date. Lago sets it to the date of the start
+      you sent when it moves `started_at` to a later day. See
       `effective_billing_anchor_date` for the date in use.
     example: "2025-03-15"
     format: date
@@ -151,7 +152,9 @@ properties:
       - "null"
     description: >-
       Start of the contract, in UTC, with microsecond precision. Lago activates a pending contract at
-      this time, and the rate cards start on this day in the timezone of the customer.
+      this time, and the rate cards start on this day in the timezone of the customer. Usage events dated
+      before it are not billed. It is later than the start you sent when an earlier contract or
+      subscription with the same `external_id` had already billed that time.
     example: 2025-03-01T00:00:00.000000Z
     format: date-time
   ended_at:

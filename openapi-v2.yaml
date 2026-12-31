@@ -15434,7 +15434,7 @@ components:
           type:
             - string
             - 'null'
-          description: 'Billing anchor set on the contract. The billing cycles of the rate cards align to this date. `null` when none was set: the rate cards then align to the start date. See `effective_billing_anchor_date` for the date in use.'
+          description: 'Billing anchor set on the contract. The billing cycles of the rate cards align to this date. `null` when none was set: the rate cards then align to the start date. Lago sets it to the date of the start you sent when it moves `started_at` to a later day. See `effective_billing_anchor_date` for the date in use.'
           example: '2025-03-15'
           format: date
         effective_billing_anchor_date:
@@ -15452,7 +15452,7 @@ components:
           type:
             - string
             - 'null'
-          description: Start of the contract, in UTC, with microsecond precision. Lago activates a pending contract at this time, and the rate cards start on this day in the timezone of the customer.
+          description: Start of the contract, in UTC, with microsecond precision. Lago activates a pending contract at this time, and the rate cards start on this day in the timezone of the customer. Usage events dated before it are not billed. It is later than the start you sent when an earlier contract or subscription with the same `external_id` had already billed that time.
           example: '2025-03-01T00:00:00.000000Z'
           format: date-time
         ended_at:
@@ -15585,7 +15585,7 @@ components:
           type:
             - string
             - 'null'
-          description: Start of the contract, as an ISO 8601 date and time. A value without a UTC offset is read in the timezone of the customer. Omitted or `null`, the contract starts at its creation. A start in the future creates a `pending` contract, which Lago activates when the start arrives. A start in the past bills the periods elapsed since then. Required for a draft. Without a plan, a contract that is not a draft must start in the future.
+          description: 'Start of the contract, as an ISO 8601 date and time. A value without a UTC offset is read in the timezone of the customer. Omitted or `null`, the contract starts at its creation. A start in the future creates a `pending` contract, which Lago activates when the start arrives. A start in the past bills the periods elapsed since then, except what an earlier contract or subscription with the same `external_id` already billed: the start then moves to the end of that billing when the contract becomes active, and the billing cycles keep aligning to the date you sent. Usage events dated before the start are not billed. Required for a draft. Without a plan, a contract that is not a draft must start in the future.'
           example: '2025-03-01T00:00:00Z'
           format: date-time
         ended_at:
@@ -15702,7 +15702,7 @@ components:
               type:
                 - string
                 - 'null'
-              description: 'New start of the contract, as an ISO 8601 date and time. A value without a UTC offset is read in the timezone of the customer. `null` keeps the current start. A pending contract whose new start is now or earlier becomes active at once, unless it has neither a plan nor a rate card. A draft stays a draft until it is published. Only for a draft or pending contract: an active contract accepts only its current value.'
+              description: 'New start of the contract, as an ISO 8601 date and time. A value without a UTC offset is read in the timezone of the customer. `null` keeps the current start. A pending contract whose new start is now or earlier becomes active at once, unless it has neither a plan nor a rate card. The start then moves past what an earlier contract or subscription with the same `external_id` already billed, as at creation. A draft stays a draft until it is published. Only for a draft or pending contract: an active contract accepts only its current value.'
               example: '2025-03-01T00:00:00Z'
               format: date-time
             ended_at:
