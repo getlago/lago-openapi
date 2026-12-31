@@ -16,7 +16,7 @@ get:
 
     One response covers one subscription. When the requested period crosses a plan change, only the usage of the newer
     subscription is returned, starting at the returned `from_datetime`. To get the earlier part, send a second request
-    with `to_datetime` set to that value.
+    with `to_datetime` set to that value and `from_datetime` set to the start of the earlier part.
   operationId: findCustomerAttributedUsage
   parameters:
     - $ref: '../parameters/external_customer_id_path.yaml'
@@ -26,7 +26,7 @@ get:
         The unique identifier of the subscription within your application. When several active or terminated
         subscriptions share it, for example after a plan change, the active one is used, or the most recently terminated
         one when none is active. When `to_datetime` is sent, only the subscriptions that started before it are
-        considered.
+        considered, and an `invalid_date_range` validation error is returned when none did.
       required: true
       explode: true
       schema:
