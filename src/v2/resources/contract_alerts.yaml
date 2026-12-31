@@ -52,9 +52,11 @@ post:
     - contract_alerts
   summary: Create a contract alert
   description: |-
-    Creates a usage alert on the contract. The alert watches the usage of every metered product on the contract, of one product or of one product filter, and sends `alert.triggered` when the usage crosses one of its thresholds. Lago evaluates the usage of the active contract with this `external_id` only. A new alert is evaluated soon after its creation, so a usage already above a threshold triggers it without waiting for a new event.
+    Creates a usage alert on the contract. The alert watches the usage of every metered product on the contract, of one product or of one product filter, and sends `alert.triggered` when the usage crosses one of its thresholds. Lago evaluates the alert only while a contract with this `external_id` is active. `window` sets the period of usage that the alert measures: the current billing period of each rate card by default, or the lifetime of the contract. A new alert is evaluated soon after its creation, so a usage already above a threshold triggers it without waiting for a new event.
 
-    The contract must be `draft`, `pending` or `active` (403 `contract_not_live`), and a rate card of the contract must price the product and the product filter of the scope (404 `resource_not_found`). A contract has one alert per type and scope: a second one returns 422 `alert_already_exists`. Validation errors name the field of the request, such as `scope[0].product_filter_codes` or `thresholds[1].value`.
+    The contract must be `draft`, `pending` or `active` (403 `contract_not_live`), and a rate card of the contract must price the product and the product filter of the scope (404 `resource_not_found`). A contract has one alert per type, scope and window: a second one returns 422 `alert_already_exists`, but the same scope can have one alert for each window. Validation errors name the field of the request, such as `scope[0].product_filter_codes` or `thresholds[1].value`.
+
+    A `usage_units` alert cannot use the `lifetime` window when the billable metric of the product is a custom aggregation or a non-recurring unique count. The request returns 422 `value_is_invalid` on `window.type`, with `contract_interval` as the only value in `meta.allowed_values`. `usage_amount` alerts accept these products.
 
     Requires a premium license, the product catalog to be enabled, and `alert` write permission on the API key.
   operationId: createContractAlert
@@ -65,27 +67,48 @@ post:
       application/json:
         schema:
           $ref: ../schemas/ContractAlertCreateInput.yaml
-        example:
-          alert:
-            alert_type: usage_units
-            code: opus_tokens
-            name: Opus tokens
-            scope:
-              - type: contract
-                product_code: llm_tokens
-                product_filter_codes:
-                  - opus
-            thresholds:
-              - code: warn
-                value: "1000000"
-              - code: high
-                value: "2000000"
-                notify_on:
-                  - triggered
-                  - resolved
-              - code: every_500k
-                value: "500000"
-                recurring: true
+        examples:
+          contract_interval:
+            summary: Alert on the current billing period
+            value:
+              alert:
+                alert_type: usage_units
+                code: opus_tokens
+                name: Opus tokens
+                scope:
+                  - type: contract
+                    product_code: llm_tokens
+                    product_filter_codes:
+                      - opus
+                thresholds:
+                  - code: warn
+                    value: "1000000"
+                  - code: high
+                    value: "2000000"
+                    notify_on:
+                      - triggered
+                      - resolved
+                  - code: every_500k
+                    value: "500000"
+                    recurring: true
+          lifetime:
+            summary: Alert on the lifetime of the contract
+            value:
+              alert:
+                alert_type: usage_amount
+                code: lifetime_spend
+                name: Lifetime spend
+                scope: []
+                window:
+                  type: lifetime
+                thresholds:
+                  - code: warn
+                    value: "5000000"
+                  - code: high
+                    value: "10000000"
+                    notify_on:
+                      - triggered
+                      - resolved
   responses:
     "200":
       description: Contract alert created
